@@ -20,7 +20,7 @@ function mouse(p) {
   M.box(g, .11, .12, .06, '#d9303f', 0, .12, -.1, .025); for (const k of [-1, 1]) M.box(g, .014, .12, .1, '#7a1f2c', k * .05, .125, -.02, .005);
   const curve = new T.CatmullRomCurve3([V(0, .04, -.08), V(.02, .02, -.17), V(-.04, .05, -.24), V(.02, .1, -.29)]); M.put(g, new T.TubeGeometry(curve, 14, .008, 6), P);
   const chute = M.group(g, 0, .2, -.08); for (let i = 0; i < 8; i++) { M.put(chute, new T.SphereGeometry(.52, 6, 8, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2.3), new T.MeshStandardMaterial({ color: i % 2 ? '#fff5ee' : '#ec4c86', side: T.DoubleSide, roughness: .7 }), 0, .42, 0); const a = i * Math.PI / 4, l = M.cyl(chute, .003, .003, .74, '#fff5ee', Math.cos(a) * .25, .31, Math.sin(a) * .25); l.quaternion.setFromUnitVectors(V(0, 1, 0), V(Math.cos(a) * .5, .55, Math.sin(a) * .5).normalize()); }
-  chute.scale.setScalar(.001); Object.assign(g.userData, { chute, head: h }); return g;
+  chute.scale.setScalar(.001); Object.assign(g.userData, { chute, hat, head: h }); return g;
 }
 function sleeve(p, side) {
   const g = M.group(p), a = M.group(g); M.cyl(a, .15, .24, 1.1, '#c81f33', 0, -.72, 0); for (let i = 0; i < 12; i++) { const q = i * Math.PI / 6; M.ball(a, .075, M.mat('#fffaf3', 1), Math.cos(q) * .14, -.16, Math.sin(q) * .14); }
@@ -49,13 +49,14 @@ function city(p) { // blocks of New York under the flight
 function clouds(p) {
   const list = []; const puff = (x, y, z, r) => { for (let i = 0; i < 9; i++) { const a = (i / 8 - .5) * 2; list.push([x + a * r * 1.7 + R() * .4, y + (1 - a * a) * r * .35 * R(), z + (R() - .5) * r, r * (.45 + .5 * (1 - a * a)) * (.8 + R() * .4)]); } };
   for (let i = 0; i < 70; i++) { const z = START - 6 + R() * 150, q = rail(z), side = R() > .5 ? 1 : -1; puff(q.x + side * (9 + R() * 38), q.y - 7 + R() * 9, z, 2 + R() * 3); } for (let i = 0; i < 12; i++) { const z = START + 4 + i * 5; puff((R() - .5) * 16, rail(z).y - 7.5 - R() * 2, z, 2.6 + R() * 1.5); }
+  for (let i = list.length; i--;) { const [x, y, z, r] = list[i], q = rail(z); if (Math.abs(x - q.x) < 5.5 + r && y + r * .8 > q.y - 4 && y - r * .8 < q.y + 7) list.splice(i, 1); } // keep the flight path clear
   const o = new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), new T.MeshStandardMaterial({ color: '#e9dcff', roughness: 1, emissive: '#7a4f9c', emissiveIntensity: .45 }), list.length), m4 = new T.Matrix4(); list.forEach(([x, y, z, r], i) => o.setMatrixAt(i, m4.makeScale(r, r * .8, r).setPosition(x, y, z))); o.frustumCulled = false; p.add(o);
 }
 
 window.OPENING = {
   active: false,
   begin(scene, cam, canvas, onDone) {
-    const O = this, sky = M.group(scene), P = { phase: 'hold', t: 0, clock: 0, z: START, off: V(0, 0, 0), vel: V(0, 0, 0), want: new T.Vector2(), stand: new T.Vector2(), boost: 0, wobble: 0, safe: 0, wreaths: 0, bumps: 0, f: 0, moved: false }; O.P = P; O.active = true;
+    const O = this, sky = M.group(scene), P = { phase: 'hold', t: 0, clock: 0, z: START, off: V(0, 0, 0), vel: V(0, 0, 0), want: new T.Vector2(), stand: new T.Vector2(), boost: 0, wobble: 0, safe: 0, cheer: 9, spin: 1, yell: 0, wreaths: 0, bumps: 0, f: 0, moved: false }; O.P = P; O.active = true;
     city(sky); clouds(sky); const moon = new T.Mesh(new T.CircleGeometry(13, 48), new T.MeshBasicMaterial({ color: '#ffe9c4', fog: false, toneMapped: false })); moon.position.set(34, 96, 60); moon.rotation.y = Math.PI; sky.add(moon); glowSprite(sky, '#ffd9b0', 70, .5).position.set(34.5, 97, 63);
     const home = glowSprite(sky, '#ff4f9c', 46, .75), core = glowSprite(sky, '#ff9cc6', 14, .6); home.material.depthTest = core.material.depthTest = false; home.renderOrder = core.renderOrder = 2; home.position.set(0, 3, 0); core.position.set(0, 3, 0);
     const plane = paperPlane(sky), rider = mouse(plane); rider.position.y = .03; rider.scale.setScalar(1.25);
@@ -67,6 +68,14 @@ window.OPENING = {
     const eye = rail(START).add(V(0, .75, -2.3)), gaze = eye.clone().add(V(0, -.42, 3)), arms = [sleeve(sky, 1), sleeve(sky, -1)], scraps = []; arms.forEach(a => a.scale.setScalar(.72));
     const q = new T.Quaternion(), face = V(0, 0, 0), camPos = eye.clone(), camLook = gaze.clone(); cam.fov = 58; $('skip').hidden = false; $('pad').hidden = true; $('tap').hidden = false; SOUND.outdoors(true);
 
+    // Every wreath throws out a burst: lights flying off, two rings of light, and a flash
+    const sparks = [], rings = [], flash = glowSprite(sky, '#ffe2a8', 1, 0), COLORS = ['#ff5c9a', '#ffd34d', '#7fe0ff', '#fff3d0', '#7ff0a8'].map(c => new T.MeshBasicMaterial({ color: c, fog: false, toneMapped: false })), bit = new T.OctahedronGeometry(.12);
+    for (let i = 0; i < 70; i++) { const o = new T.Mesh(bit, COLORS[i % 5]); o.visible = false; o.userData = { v: V(0, 0, 0), life: 0 }; sky.add(o); sparks.push(o); }
+    for (let i = 0; i < 2; i++) { const o = new T.Mesh(new T.TorusGeometry(1.45, .05, 8, 48), new T.MeshBasicMaterial({ color: i ? '#ff8fbd' : '#ffe08a', transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false })); sky.add(o); rings.push(o); }
+    const celebrate = w => {
+      P.boost = 1; P.cheer = 0; P.spin = P.wreaths % 2 ? -1 : 1; const yells = WORDS.yells || []; if (yells.length) { P.yell = 2.1; const b = $('bubble'); b.textContent = yells[P.wreaths % yells.length]; b.hidden = true; b.className = 'yell'; } P.wreaths++; SOUND.fx('jingle'); SOUND.fx('whoosh');
+      sparks.forEach((o, i) => { const a = i / 70 * Math.PI * 2, r = 1.2 + R() * .4; o.visible = true; o.position.copy(w.at).add(V(Math.cos(a) * r, Math.sin(a) * r, .4)); o.userData.v.set(Math.cos(a) * (1.5 + R() * 4), Math.sin(a) * (1.5 + R() * 4) + 1.5, 9 + R() * 9); o.userData.life = 1 + R() * .5; });
+    };
     // Dragging moves the mouse around the plane; so do the arrow keys
     const keys = {}, down = { on: false, x: 0, y: 0 }, listen = (o, e, f) => { o.addEventListener(e, f); O.off.push(() => o.removeEventListener(e, f)); }; O.off = [];
     const aimAt = (x, y) => { P.want.set(clamp(x, -1, 1), clamp(y, -1, 1)); if (P.want.length() > .3) P.moved = true; };
@@ -81,7 +90,7 @@ window.OPENING = {
     const path = new T.CatmullRomCurve3([V(0, 0, 0), V(1, 12.5, -23), V(1.1, 7, -13), V(.98, 2.6, -6.6), SLOT.clone()]);
     const finish = () => { O.off.forEach(f => f()); scene.remove(sky); sky.traverse(o => { if (o.geometry) o.geometry.dispose(); }); O.active = false; for (const n of ['skip', 'pad', 'tap', 'bubble', 'poem']) $(n).hidden = true; cam.fov = 26; onDone(); };
     const read = () => { P.phase = 'read'; P.t = 0; $('bubble').hidden = $('pad').hidden = $('tap').hidden = $('skip').hidden = true; $('verse').textContent = (WORDS.poem || []).join('\n'); $('poem').hidden = false; $('poem').focus(); SOUND.outdoors(false); };
-    $('poem').onclick = finish; $('skip').onclick = read; O.skip = read; O.birds = birds; O.plane = plane;
+    $('poem').onclick = finish; $('skip').onclick = read; O.skip = read; O.birds = birds; O.plane = plane; O.wreaths = wreaths;
 
     O.step = d => {
       P.clock += d; P.t += d; const t = P.clock, A = P.phase;
@@ -94,9 +103,9 @@ window.OPENING = {
         arms.forEach((a, i) => { a.position.y = P.release[i].y - P.t * P.t * 3; a.visible = P.t < 1; });
         P.stand.lerp(P.want, Math.min(1, d * 7)); P.boost = Math.max(0, P.boost - d * .55); P.wobble = Math.max(0, P.wobble - d); P.safe -= d; const gust = clamp((P.z - (GATE - 42)) / 42, 0, 1), sx = -P.stand.x, sy = P.stand.y; // the screen's right is the city's -x
         P.vel.x += (sx * 6.5 - P.vel.x) * Math.min(1, d * 3); P.vel.y += (sy * 5 - P.vel.y) * Math.min(1, d * 3); P.off.addScaledVector(P.vel, d * (1 - gust * .8)); P.off.x = clamp(P.off.x, -9, 9); P.off.y = clamp(P.off.y, -5, 5); P.off.multiplyScalar(1 - Math.min(1, d * (gust * 2.6 + .04))); P.z += d * (6.6 + P.boost * 7 + gust * 3 - Math.min(1, P.wobble) * 2.5) * Math.min(1, .5 + P.t);
-        const here = rail(P.z).add(P.off), ahead = rail(P.z + 1.2).add(P.off); pose(here, ahead.sub(here).add(V(P.vel.x * .07, P.vel.y * .13, 0)), -P.vel.x * .11 + Math.sin(P.wobble * 9) * P.wobble * .55 + (gust ? .12 * Math.sin(t * 13) * gust : 0));
-        rider.position.x += (sx * .27 - rider.position.x) * Math.min(1, d * 9); rider.position.z += (-.12 - sy * .3 - rider.position.z) * Math.min(1, d * 9); rider.position.y = .03 + Math.abs(rider.position.x) * .12 + Math.abs(Math.sin(t * 16)) * .035 * Math.min(1, P.want.distanceTo(P.stand) * 3); rider.rotation.y = Math.sin(t * 1.3) * .3 + sx * .7; rider.rotation.z = sx * .18;
-        for (const w of wreaths) if (!w.hit && Math.abs(P.z - w.at.z) < .7 && Math.hypot(here.x - w.at.x, here.y - w.at.y) < 1.9) { w.hit = 1; P.boost = 1; P.wreaths++; SOUND.fx('jingle'); }
+        const here = rail(P.z).add(P.off), ahead = rail(P.z + 1.2).add(P.off); pose(here, ahead.sub(here).add(V(P.vel.x * .07, P.vel.y * .13, 0)), -P.vel.x * .11 + Math.sin(P.wobble * 9) * P.wobble * .55 + P.spin * Math.PI * 2 * ease(clamp(P.cheer / .95, 0, 1)) + (gust ? .12 * Math.sin(t * 13) * gust : 0));
+        rider.position.x += (sx * .27 - rider.position.x) * Math.min(1, d * 9); rider.position.z += (-.12 - sy * .3 - rider.position.z) * Math.min(1, d * 9); rider.position.y = .03 + Math.abs(rider.position.x) * .12 + Math.abs(Math.sin(t * 16)) * .035 * Math.min(1, P.want.distanceTo(P.stand) * 3); rider.rotation.y = Math.sin(t * 1.3) * .3 + sx * .7; rider.rotation.z = sx * .18; const hop = Math.sin(clamp((P.cheer - .95) / .7, 0, 1) * Math.PI); rider.position.y += hop * .3; rider.rotation.y += hop * 1.2; rider.userData.hat.position.y = .075 + .22 * Math.sin(clamp((P.cheer - .3) / 1.1, 0, 1) * Math.PI);
+        for (const w of wreaths) if (!w.hit && Math.abs(P.z - w.at.z) < .7 && Math.hypot(here.x - w.at.x, here.y - w.at.y) < 1.9) { w.hit = 1; celebrate(w); }
         for (const b of birds) if (P.safe <= 0 && P.z < GATE - 30 && b.g.position.distanceTo(here) < .75) { P.wobble = 1.4; P.safe = 2; P.bumps++; P.vel.x += here.x > b.g.position.x ? 5 : -5; SOUND.fx('flap'); }
         chase(d, 8, 3.4 + P.boost * .9); if (P.moved || P.t > 9) $('pad').hidden = true; if (gust > .05 && !P.blew) { P.blew = true; SOUND.fx('gust'); }
         if (P.z >= GATE) { P.phase = 'jump'; P.t = 0; path.points[0].copy(here); path.updateArcLengths(); $('pad').hidden = true; $('bubble').textContent = WORDS.mouse || ''; }
@@ -114,6 +123,12 @@ window.OPENING = {
       } else if (A === 'land') {
         const k = clamp(P.t / 1.9, 0, 1), at = P.glide.getPoint(ease(k)); if (k < 1) pose(at, P.glide.getTangent(Math.min(.99, ease(k))), .35 * Math.sin(k * 7) * (1 - k)); camLook.lerp(at, Math.min(1, d * 5)); camPos.lerp(V(1.9, 2.4, 5.4), Math.min(1, d * 2.2)); if (P.t > 2.3) read();
       } else { camLook.lerp(V(-.6, .5, 1.6), Math.min(1, d)); }
+      P.cheer += d; P.yell -= d; const shouting = P.phase === 'fly' && P.yell > 0;
+      if (shouting) { const b = $('bubble'), v = plane.position.clone().add(V(0, .62, 0)).project(cam), x = (v.x + 1) / 2 * innerWidth; b.hidden = false; const w = b.offsetWidth, left = clamp(x - w / 2, 24, Math.max(24, innerWidth - w - 24)); b.style.margin = '0'; b.style.right = 'auto'; b.style.left = left + 'px'; b.style.top = Math.max(76, (1 - v.y) / 2 * innerHeight - b.offsetHeight - 26) + 'px'; b.style.setProperty('--x', clamp(x - left, 26, w - 26) + 'px'); }
+      else if ($('bubble').className) { const b = $('bubble'); b.className = ''; b.removeAttribute('style'); b.hidden = true; }
+      for (const o of sparks) if (o.visible) { const u = o.userData; u.life -= d; u.v.y -= d * 5; o.position.addScaledVector(u.v, d); o.rotation.x += d * 9; o.rotation.y += d * 7; o.scale.setScalar(Math.max(.01, Math.min(1, u.life * 1.6))); o.visible = u.life > 0; }
+      rings.forEach((o, i) => { const u = clamp((P.cheer - i * .13) / .8, 0, 1); o.position.copy(plane.position).add(V(0, .1, 1.2 + u * 2)); o.scale.setScalar(.5 + ease(u) * 2.6); o.material.opacity = u > 0 && u < 1 ? .9 * (1 - u) : 0; });
+      flash.position.copy(plane.position).add(V(0, .1, 1)); flash.scale.setScalar(3 + P.cheer * 14); flash.material.opacity = Math.max(0, .6 - P.cheer * 1.5);
       const mv = P.boost + (A === 'fly' ? clamp((P.z - (GATE - 42)) / 42, 0, 1) : A === 'dive' ? .6 : 0);
       for (const o of streaks) { const r = o.userData.r; r.z -= d * 26; if (r.z < -4) r.z += 13; o.position.copy(plane.position).add(r); o.material.opacity = Math.min(.5, mv * .5); }
       for (const m of scraps) { m.userData.v.y -= d * 2.2; m.position.addScaledVector(m.userData.v, d); m.position.y = Math.max(.03, m.position.y); if (m.position.y > .04) { m.rotation.x += d * 7; m.rotation.y += d * 5; } else { m.userData.v.set(0, 0, 0); m.rotation.set(-Math.PI / 2, 0, m.rotation.z); } }
@@ -121,7 +136,7 @@ window.OPENING = {
       for (const b of birds) { const a = t * .75 + b.ph, r = rail(b.z); b.g.position.set(r.x + 7.5 * Math.sin(a), r.y - .6 + b.lift + 3.4 * Math.cos(a) ** 2, b.z); b.g.rotation.set(-.35 * Math.sin(a * 2), Math.cos(a) > 0 ? Math.PI / 2 : -Math.PI / 2, 0); b.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (.15 + .7 * Math.sin(t * 11 + b.ph))); }
       const indoors = ['squeeze', 'land', 'read'].includes(P.phase) || P.phase === 'dive' && camPos.z > 2; flakes.visible = !indoors; rel.forEach((r, i) => { r.y -= d * 1.1; r.z -= d * (P.phase === 'fly' ? 5 + P.boost * 9 : .6); if (r.y < -9) r.y += 18; if (r.z < -4) r.z += 34; sp[i * 3] = camPos.x + r.x; sp[i * 3 + 1] = camPos.y + r.y; sp[i * 3 + 2] = camPos.z + r.z; }); sg.attributes.position.needsUpdate = true;
       home.scale.setScalar(clamp(-P.z * .2, 10, 46) * (1 + .06 * Math.sin(t * 2))); if (indoors) home.visible = core.visible = false;
-      cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < .8 ? 62 : 46; cam.clearViewOffset(); cam.far = 420; cam.position.copy(camPos); cam.lookAt(camLook); cam.updateProjectionMatrix(); scene.fog.near = 45; scene.fog.far = 260;
+      cam.aspect = innerWidth / innerHeight; cam.fov = (cam.aspect < .8 ? 62 : 46) + 13 * Math.sin(clamp(P.cheer / 1.3, 0, 1) * Math.PI); cam.clearViewOffset(); cam.far = 420; cam.position.copy(camPos); cam.lookAt(camLook); cam.updateProjectionMatrix(); scene.fog.near = 45; scene.fog.far = 260;
     };
     O.step(0);
     if (matchMedia('(prefers-reduced-motion:reduce)').matches) read();

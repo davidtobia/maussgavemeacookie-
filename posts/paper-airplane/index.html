@@ -32,6 +32,9 @@ button:focus-visible{outline:3px solid #d62f72}
 @keyframes drag{0%,20%,40%,60%,80%,100%{transform:none}10%{transform:translateX(34px)}30%{transform:translateX(-34px)}50%{transform:translateY(34px)}70%{transform:translateY(-34px)}}
 #bubble{position:fixed;left:24px;right:24px;max-width:380px;margin:auto;padding:14px 18px;text-align:center;font-weight:600;font-size:20px;background:#fff3f3;border-radius:22px;box-shadow:0 6px 24px #1a0d3588}
 #bubble::before{content:'';position:absolute;left:50%;top:-9px;width:20px;height:20px;margin-left:-10px;background:#fff3f3;transform:rotate(45deg)}
+#bubble.yell{width:max-content;max-width:min(320px,calc(100vw - 48px));font-size:27px;line-height:1.15;color:#fff;background:#d62f72;animation:yell .45s cubic-bezier(.2,2.2,.5,1)}
+#bubble.yell::before{left:var(--x,50%);top:auto;bottom:-9px;background:#d62f72}
+@keyframes yell{from{transform:scale(.2) rotate(-14deg)}}
 #poem{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#2b1b5299;border-radius:0}
 #verse{max-width:430px;padding:74px 30px 70px;white-space:pre-line;text-align:center;font:700 29px/1.4 'Mountains of Christmas',Georgia,serif;color:#4a2b52;background:repeating-linear-gradient(#0000 0 39px,#c9b8dd66 39px 40px),#fffaf0;transform:rotate(-2.5deg);animation:unfold .7s cubic-bezier(.2,1.4,.5,1);clip-path:polygon(0 9%,7% 4%,12% 10%,20% 3%,27% 8%,36% 2%,43% 9%,52% 4%,60% 11%,69% 3%,77% 8%,86% 2%,93% 7%,100% 4%,97% 22%,100% 40%,98% 61%,100% 80%,97% 95%,88% 99%,79% 93%,70% 100%,61% 94%,50% 98%,41% 92%,30% 99%,22% 94%,12% 100%,5% 95%,0 97%,2% 74%,0 52%,3% 30%)}
 @keyframes unfold{from{transform:rotate(14deg) scale(.1,.5)}}
@@ -47,10 +50,10 @@ button:focus-visible{outline:3px solid #d62f72}
 <button id="poem" hidden><span id="verse"></span></button>
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26"><path d="M3 10v6h4l6 5V5L7 10z"/><path class="on" d="M17 9q3 4 0 8M20.5 6q5 7 0 14"/><path class="off" d="M18 10l6 6M24 10l-6 6"/></svg></button>
 <section id="box" aria-live="polite" hidden><p id="line"></p><div id="picks"></div></section>
-<script src="three.min.js"></script>
-<script src="words.js?v=2"></script>
-<script src="models.js?v=2"></script>
-<script src="music.js?v=2"></script>
-<script src="opening.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="three.min.js?v=3"></script>
+<script src="words.js?v=3"></script>
+<script src="models.js?v=3"></script>
+<script src="music.js?v=3"></script>
+<script src="opening.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body></html>
