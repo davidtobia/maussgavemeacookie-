@@ -57,13 +57,13 @@ const smoke = { tip: 0, out: 0 }, now = { move: null, u: 0, arms: 0, rest: 6, go
 
 return (d, atRadio, still) => {
   const song = SOUND.on ? SOUND.spinning : null, c = still ? .5 : SOUND.count;
-  // At the radio they never stop. Otherwise they have a little go every so often
+  // The dog never stops. The nutcracker joins in at the radio, and otherwise every so often
   if (atRadio) { now.go = 2.5; now.rest = 9 + Math.random() * 8; } else if (now.go > 0) now.go -= d; else if ((now.rest -= d) <= 0) { now.go = 13; now.rest = 12 + Math.random() * 12; }
-  const want = song && now.go > 0 ? MOVES[song] ? song : 'sway' : null;
+  const want = song ? MOVES[song] ? song : 'sway' : null, march = song && now.go > 0 && !still;
   if (now.move !== want) { now.u -= now.move ? d * 1.6 / MOVES[now.move].takes : 1; if (now.u <= 0) { now.u = 0; now.move = want; } } else if (want) now.u = Math.min(1, now.u + d / MOVES[want].takes);
   D.head.rotation.x = 0; for (const o of [D.shades, D.blunt, D.topper, D.bowtie, D.cowboy, D.bolo, ...D.pills]) o.visible = false; D.mouth.scale.y = 1; D.head.position.z = .4; D.eyes.forEach(e => e.scale.y = 1); D.paws.forEach((p, i) => { p.position.copy(HOME[i]); p.rotation.set(0, 0, 0); p.userData.leg.visible = false; });
   if (now.move) MOVES[now.move].run(now.u, c, d, still);
-  now.arms += ((want && !still ? 1 : 0) - now.arms) * Math.min(1, d * 3); const beat = song === 'trap' || song === 'dubstep' ? c / 2 : c; nut.userData.arms.forEach((a, i) => a.rotation.x = (i ? 1 : -1) * .42 * now.arms * Math.sin(PI * beat));
+  now.arms += ((march ? 1 : 0) - now.arms) * Math.min(1, d * 3); const beat = song === 'trap' || song === 'dubstep' ? c / 2 : c; nut.userData.arms.forEach((a, i) => a.rotation.x = (i ? 1 : -1) * .42 * now.arms * Math.sin(PI * beat));
   for (const o of puffs) if (o.visible) { const s = o.userData, k = (s.age += d) / s.life; if (k >= 1) { o.visible = false; continue; } o.position.addScaledVector(s.v, d * (1 - k * .5)); o.scale.setScalar(s.size * (.5 + 1.7 * k)); o.material.opacity = .8 * Math.min(1, k * 8) * (1 - k); }
 };
 };
