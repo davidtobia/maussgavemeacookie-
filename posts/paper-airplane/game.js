@@ -1,0 +1,123 @@
+// Movement, actions and dialogue. No words live here: they all come from words.js.
+(() => {
+const T = THREE, M = MODELS, $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let renderer; try { renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true }); } catch (e) { $('err').hidden = false; throw e; }
+Object.assign(renderer, { toneMapping: T.ACESFilmicToneMapping, toneMappingExposure: 1.22 }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 1, 160);
+scene.fog = new T.Fog('#4a2f72', 50, 90);
+scene.background = M.tex(512, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); ['#231a4d', '#4a2f72', '#4a2f72'].forEach((c, i) => k.addColorStop(i / 2, c)); g.fillStyle = k; g.fillRect(0, 0, w, h); g.fillStyle = '#ffeecb'; for (let i = 0; i < 40; i++) { g.globalAlpha = .3 + (i % 5) * .15; g.fillRect(i * 197.3 % w, i * 71.7 % (h * .4), 1.5, 1.5); } });
+
+M.shell(scene);
+const bed = M.bed(scene), tree = M.tree(scene), nut = M.nutcracker(scene), tv = M.tv(scene), kitchen = M.kitchen(scene), fridge = M.fridge(scene), table = M.table(scene), stand = M.nightstand(scene), dog = M.dog(scene, .1, .8, .35), clock3d = M.clock(scene), calendar = M.calendar(scene);
+M.kitty(scene, -2.98, .84, -.55, 1.0).scale.setScalar(1.15); M.mouse(scene, -2.98, .84, -1.15, 1.0).scale.setScalar(1.15);
+const hero = M.hero(scene), H = hero.userData; hero.position.set(-1.0, 0, 2.2); hero.rotation.y = .6;
+
+const amb = new T.HemisphereLight('#ffdfe9', '#8a4a78', 1.55), key = new T.DirectionalLight('#ffe0c8', 1.75), lamp = new T.PointLight('#ffb870', 9, 6, 1.7), tvLight = new T.PointLight('#ffe2b0', 4, 4, 1.8), treeLight = new T.PointLight('#ffcf8a', 5, 4, 1.8);
+key.position.set(5, 10, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, far: 30 }); key.shadow.normalBias = .03; key.shadow.bias = -.0005; key.shadow.radius = 5;
+lamp.position.set(-3.1, 1.5, -2.6); tvLight.position.set(-2.4, 1.1, 1.55); treeLight.position.set(-.2, 1.5, -1.5); scene.add(amb, key, lamp, tvLight, treeLight);
+
+// TV channels: silent pictures for now
+const screen = M.tex(96, 64, () => {}), CHANNELS = [
+  (g, w, h) => { for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const v = 60 + Math.random() * 180 | 0; g.fillStyle = `rgb(${v},${v},${v + 15})`; g.fillRect(x, y, 4, 4); } }, M.mountains,
+  (g, w, h) => ['#fff', '#ffe14d', '#4de0e0', '#4fd45e', '#ff5fc1', '#ef3b3b', '#3b52ef'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 7, 0, w / 7 + 1, h); }),
+  (g, w, h) => { g.fillStyle = '#33120f'; g.fillRect(0, 0, w, h); for (const [c, s] of [['#ff5a1f', 1], ['#ffa62b', .7], ['#fff0a0', .4]]) { g.fillStyle = c; for (let i = 0; i < 5; i++) { const x = w * (.2 + i * .15); g.beginPath(); g.moveTo(x - 9 * s, h * .8); g.quadraticCurveTo(x - 6 * s, h * .5, x + (i % 2 ? 4 : -4), h * (.8 - .55 * s)); g.quadraticCurveTo(x + 8 * s, h * .5, x + 9 * s, h * .8); g.fill(); } } g.fillStyle = '#7a4128'; g.fillRect(w * .12, h * .78, w * .76, 9); }];
+tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, carrying: null, sleep: 0, gust: 1, dim: 1, drink: 0, chomp: 0, wag: 0, sway: 0, busy: false, focus: null, minutes: 22 * 60, shown: 22 * 60 };
+const tune = n => { S.channel = n; const g = screen.image.getContext('2d'); if (n < 0) { g.fillStyle = '#2a1d33'; g.fillRect(0, 0, 96, 64); } else CHANNELS[n](g, 96, 64); screen.needsUpdate = true; tvLight.intensity = n < 0 ? 0 : 4; }; tune(-1);
+clock3d.userData.hour.rotation.z = -S.shown / 720 * Math.PI * 2;
+
+// Dialogue box. It opens before each action, and her choice decides whether the action happens.
+const used = {}, ICON = { yes: '<svg viewBox="0 0 26 26"><path d="M5 14l6 6L21 7"/></svg>', no: '<svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg>' };
+function nodeFor(moment) { const list = (window.WORDS || {})[moment]; if (!list || !list.length) return null; const n = Math.min(used[moment] || 0, list.length - 1); used[moment] = (used[moment] || 0) + 1; return list[n]; }
+const later = []; // things to show once an action has finished
+function open(node, act) {
+  if (typeof node === 'string') node = { thought: node };
+  const choices = (node && node.choices || []).filter(c => c.say), blank = !!act && !choices.length;
+  const pick = c => { $('box').hidden = true; S.busy = false; if (c.does && act) { ACT[act].run(); if (!ACT[act].view) S.minutes = Math.min(S.minutes + 8, 23 * 60 + 59); if (c.then) later.push([ACT[act].takes || .8, c.then, act]); else S.focus = null; } else if (c.then) open(c.then, act); else S.focus = null; };
+  const button = (label, c, icon) => { const b = document.createElement('button'); if (icon) { b.innerHTML = icon; b.ariaLabel = label; } else b.textContent = label; b.onclick = e => { e.stopPropagation(); pick(c); }; return b; };
+  $('line').textContent = node && node.thought || ''; $('picks').className = blank ? 'blank' : '';
+  $('picks').replaceChildren(...(blank ? [button('Do it', { does: true }, ICON.yes), button('Walk away', {}, ICON.no)] : choices.map(c => button(c.say, c))));
+  $('picks').hidden = !blank && !choices.length; $('box').onclick = $('picks').hidden ? () => pick({}) : null; $('box').hidden = false; S.busy = true; if (act) S.focus = act;
+}
+const say = moment => { const n = nodeFor(moment); if (n) open(n); };
+const ask = act => open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
+$('sound').onclick = () => $('sound').setAttribute('aria-pressed', SOUND.toggle());
+
+// Things she can carry
+const held = { cookies: M.cookies(H.hold), carrots: M.carrots(H.hold), glass: M.glass(H.hold) }; const carry = k => { S.carrying = k; for (const n in held) held[n].visible = n === k; }; carry(null);
+
+// Actions: where to stand, where the marker floats, what happens
+const ACT = {
+  sleep: { at: [-.85, -.3], mark: [-2.2, 1.75, -1.2], of: [bed], takes: 2.6, run() { SOUND.asleep(true); S.sleep = 2.4; S.back = hero.position.clone(); hero.position.set(-2.15, .74, -2.1); hero.rotation.y = 0; H.body.rotation.x = -Math.PI / 2; H.body.position.set(0, .16, .6); } },
+  tv: { at: [-1.75, 1.6], mark: [-3.1, 2.35, 1.5], of: [tv], run() { tune((S.channel + 1) % CHANNELS.length); const n = nodeFor('tv' + S.channel); if (n) later.push([.7, n, 'tv']); } },
+  lamp: { at: [-1.2, .2], mark: [-3.42, 1.75, -3.0], of: [stand], run() { S.lamp = !S.lamp; } },
+  water: { at: [2.2, -2.0], mark: [2.35, 1.55, -2.9], of: [], takes: 2.4, run() { carry('glass'); S.drink = 2.2; held.glass.userData.water.visible = true; } },
+  takeCookies: { at: [1.75, -2.05], mark: [1.84, 1.62, -2.9], of: [kitchen], ok: () => !table.userData.cookies.visible && S.carrying !== 'cookies', run() { carry('cookies'); } },
+  takeCarrots: { at: [3.1, -1.95], mark: [3.27, 2.45, -2.95], of: [fridge], ok: () => !table.userData.carrots.visible && S.carrying !== 'carrots', run() { carry('carrots'); } },
+  putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => S.carrying === 'cookies' || S.carrying === 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
+  window: { at: [1.35, -2.35], mark: [1.35, 3.0, -3.3], of: [], run() { S.gust = 10; } },
+  nutcracker: { at: [.85, -1.3], mark: [.55, 1.75, -2.0], of: [nut], run() { S.chomp = 1.4; } },
+  dog: { at: [.75, 1.75], mark: [.1, 1.05, .8], of: [dog], run() { S.wag = 2.4; } },
+  clock: { at: [-2.55, .5], mark: [-3.35, 3.0, .35], of: [clock3d], view: [1.2, .3, .55], wide: 2.6, eye: [-3.3, 1.95, .4], run() {} },
+  calendar: { at: [-.85, -1.05], mark: [-2.0, 3.85, -3.35], of: [calendar], view: [.35, .3, 1.2], wide: 2.3, eye: [-2.0, 2.55, -3.4], run() { S.sway = 1.4; } }
+};
+for (const [k, a] of Object.entries(ACT)) { a.of.forEach(g => g.traverse(o => o.userData.act = k)); const m = a.m = M.put(scene, new T.OctahedronGeometry(.1), M.glow('#fff2a8', .8), ...a.mark); m.castShadow = false; m.userData.act = k; }
+const SOLID = [[-2.2, -2.5, 1.15], [-2.2, -1.1, 1.15], [-.4, -2.65, .85], [.55, -2, .3], [2.2, -3, .7], [3.27, -2.95, .7], [2.35, .75, .8], [-3.25, 1.55, .9], [.1, .8, .55], [-3.1, 2.9, .5], [-3.4, .33, .35]];
+
+let goal = null, then = null, stuck = 0, clock = 0, look = new T.Vector3(0, .6, 0), eye = new T.Vector3(.78, .72, 1.12).normalize(), wide = 11, lift = 0, vw, vh;
+function go(act, point) { stuck = 0; const a = ACT[act]; then = a && (!a.ok || a.ok()) ? act : null; goal = a ? new T.Vector3(a.at[0], 0, a.at[1]) : new T.Vector3(T.MathUtils.clamp(point.x, -3.4, 3.4), 0, T.MathUtils.clamp(point.z, -3, 3.1)); }
+function arrive() { const k = then, a = k && ACT[k]; goal = then = null; if (a) { const d = a.m.position.clone().sub(hero.position); hero.rotation.y = Math.atan2(d.x, d.z); ask(k); } }
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function walk(d) {
+  const v = goal.clone().sub(hero.position), n = v.length(), s = 2.7 * d; if (n < s + .03 || stuck > 1) return arrive();
+  const was = hero.position.clone(); hero.position.addScaledVector(v.normalize(), s);
+  for (const [x, z, r] of SOLID) { const q = new T.Vector2(hero.position.x - x, hero.position.z - z), R = r + .2; if (q.length() < R) { const turn = Math.sign(q.x * v.z - q.y * v.x) || 1; q.rotateAround(new T.Vector2(), turn * .05).setLength(R); hero.position.x = x + q.x; hero.position.z = z + q.y; } }
+  hero.position.x = T.MathUtils.clamp(hero.position.x, -3.5, 3.5); hero.position.z = T.MathUtils.clamp(hero.position.z, -3.1, 3.2);
+  stuck = hero.position.distanceTo(was) < s * .25 ? stuck + d * 3 : 0; const m = hero.position.clone().sub(was); hero.rotation.y += wrap(Math.atan2(m.x, m.z) - hero.rotation.y) * Math.min(1, d * 12);
+  H.body.position.y = Math.abs(Math.sin(clock * 11)) * .09; H.body.rotation.z = Math.sin(clock * 11) * .06;
+}
+
+// Snow falls everywhere except inside the room
+const N = 900, pos = new Float32Array(N * 3), fall = []; for (let i = 0; i < N; i++) { let x, z; do { x = Math.random() * 26 - 13; z = Math.random() * 24 - 14; } while (x > -4.1 && x < 4 && z > -3.8 && z < 3.8); pos.set([x, Math.random() * 20 - 10, z], i * 3); fall.push(.7 + Math.random() * 1.3); }
+const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(pos, 3)); scene.add(new T.Points(sg, new T.PointsMaterial({ size: .3, map: M.tex(32, 32, g => { const k = g.createRadialGradient(16, 16, 2, 16, 16, 15); k.addColorStop(0, '#fff'); k.addColorStop(.6, '#fffc'); k.addColorStop(1, '#fff0'); g.fillStyle = k; g.fillRect(0, 0, 32, 32); }), transparent: true, depthWrite: false })));
+
+function step(d) {
+  if (OPENING.active) { clock += d; tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = 1.1 + .7 * Math.sin(clock * 2.4 + i * 1.7)); return OPENING.step(d); }
+  clock += d; const t = clock, arms = S.carrying && S.carrying !== 'glass' ? -1.15 : 0;
+  if (S.sleep > 0) { S.sleep -= d; if (S.sleep <= 0) { S.gust = 12; SOUND.asleep(false); hero.position.copy(S.back); H.body.rotation.set(0, 0, 0); H.body.position.set(0, 0, 0); } }
+  else if (goal && !S.busy) walk(d); else { H.body.position.y = 0; H.body.rotation.z = 0; if (!still) H.body.scale.y = 1 + .012 * Math.sin(t * 2.5); }
+  if (S.drink > 0) { S.drink -= d; held.glass.position.y = Math.min(.38, (2.2 - S.drink) * .5); held.glass.rotation.x = -Math.max(0, Math.min(.9, (1.5 - S.drink))); held.glass.userData.water.visible = S.drink > .6; if (S.drink <= 0) { carry(null); held.glass.position.y = 0; } }
+  H.arms.forEach(a => a.rotation.x = S.drink > 0 ? -1.6 : arms); H.eyes.forEach(e => e.scale.y = S.sleep > 0 || t % 4 > 3.88 ? .15 : 1);
+  for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const [, node, act] = later.splice(i, 1)[0]; if (S.busy) later.push([.2, node, act]); else { open(node); S.focus = act; } }
+  const C = clock3d.userData, sec = still ? 0 : Math.floor(t); S.shown += (S.minutes - S.shown) * Math.min(1, d * 2.5); C.minute.rotation.z = -S.shown / 60 * Math.PI * 2; C.hour.rotation.z = -S.shown / 720 * Math.PI * 2; C.second.rotation.z = -sec / 60 * Math.PI * 2; C.swing.rotation.z = still ? 0 : .2 * Math.sin(t * Math.PI);
+  if (S.sway > 0) S.sway -= d; calendar.rotation.z = S.sway > 0 ? .06 * S.sway * Math.sin(t * 9) : 0;
+  if (S.chomp > 0) S.chomp -= d; nut.userData.jaw.position.y = -.07 - (S.chomp > 0 ? .05 * Math.abs(Math.sin(t * 14)) : 0);
+  if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .42 + (still ? 0 : .012 * Math.sin(t * 2));
+  if (S.channel === 0 && !still) tune(0); tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = still ? 1.3 : 1.1 + .7 * Math.sin(t * 2.4 + i * 1.7));
+  S.gust += (1 - S.gust) * Math.min(1, d * .7); for (let i = 0; i < N; i++) { pos[i * 3 + 1] -= fall[i] * d * S.gust; pos[i * 3] += Math.sin(t + i) * .003 * S.gust; if (pos[i * 3 + 1] < -11) pos[i * 3 + 1] = 11; } sg.attributes.position.needsUpdate = true;
+  S.dim += ((S.sleep > 0 ? .32 : S.lamp ? 1 : .72) - S.dim) * Math.min(1, d * 5); amb.intensity = 1.55 * S.dim; key.intensity = 1.75 * S.dim; lamp.intensity = S.lamp && S.sleep <= 0 ? 9 : 0; stand.userData.shade.material.emissiveIntensity = S.lamp && S.sleep <= 0 ? 1 : .05;
+  for (const a of Object.values(ACT)) { a.m.visible = (!a.ok || a.ok()) && S.sleep <= 0 && !S.busy; a.m.rotation.y = t * 1.6; a.m.position.y = a.mark[1] + (still ? 0 : .06 * Math.sin(t * 2.4 + a.mark[0])); }
+  aim(Math.min(1, d * 3));
+}
+function aim(k) { // follow her; lean in on whatever she is thinking about
+  const tall = vw / vh < .9, f = S.focus && ACT[S.focus], box = S.busy ? $('box').offsetHeight + 12 : 0, all = Math.max(tall ? 10.4 : 13, 11.5 * vw / vh);
+  const want = f ? new T.Vector3(...(f.eye || [(f.mark[0] + hero.position.x) / 2, 1, (f.mark[2] + hero.position.z) / 2])) : new T.Vector3(hero.position.x * (tall ? .22 : .08), .35, hero.position.z * (tall ? .22 : .08));
+  const zoom = f ? Math.max(f.wide || 6.2, (f.wide ? f.wide : 5.4) * vw / Math.max(200, vh - box)) : all; look.lerp(want, k); eye.lerp(new T.Vector3(...(f && f.view || [.78, .72, 1.12])).normalize(), k); wide += ((zoom) - wide) * k; lift += ((box ? box / 2 : tall ? vh * .06 : 0) - lift) * k;
+  const dist = wide / (2 * Math.tan(cam.fov * Math.PI / 360) * vw / vh);
+  cam.aspect = vw / vh; cam.position.copy(look).addScaledVector(eye.clone().normalize(), dist); cam.far = dist + 80; scene.fog.near = Math.max(dist + 4, 30); scene.fog.far = scene.fog.near + 30; cam.lookAt(look); cam.setViewOffset(vw, vh, 0, lift, vw, vh); cam.updateProjectionMatrix();
+}
+const size = () => { vw = innerWidth; vh = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(vw, vh, false); if (!OPENING.active) aim(1); }; addEventListener('resize', size);
+
+const ray = new T.Raycaster();
+$('c').addEventListener('pointerdown', e => {
+  if (OPENING.active || S.busy || S.sleep > 0 || S.drink > 0 || later.length) return; S.focus = null; ray.setFromCamera(new T.Vector2(e.clientX / vw * 2 - 1, 1 - e.clientY / vh * 2), cam);
+  let best = null, near = 30; for (const [k, a] of Object.entries(ACT)) if (a.m.visible) { const v = a.m.position.clone().project(cam), q = Math.hypot((v.x + 1) / 2 * vw - e.clientX, (1 - v.y) / 2 * vh - e.clientY); if (q < near) { near = q; best = k; } }
+  const h = ray.intersectObjects(scene.children, true).find(h => h.object.isMesh && h.object.visible); if (best) go(best); else if (h) h.object.userData.act ? go(h.object.userData.act) : go(null, h.point);
+});
+for (const a of Object.values(ACT)) a.m.visible = false;
+OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
+if (new URLSearchParams(location.search).has('apartment')) { OPENING.skip(); $('poem').click(); } // straight to the apartment, for testing
+const draw = () => renderer.render(scene, cam); let last = 0;
+const loop = ms => { step(Math.min(.05, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(loop); };
+window.GAME = { S, ACT, hero, cam, say, idle: () => !goal, step, draw, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
+if (window.HOLD) GAME.frame(2); else requestAnimationFrame(loop);
+})();

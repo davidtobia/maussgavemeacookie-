@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Paper airplane</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1b52}
+body{font:18px/1.4 Fredoka,system-ui,sans-serif;color:#59203f;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#box{position:fixed;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;padding:18px;background:#fff3f3;border-radius:24px;box-shadow:0 10px 30px #1a0d3588}
+#box p{margin:0;white-space:pre-line}
+#picks{display:grid;gap:8px;margin-top:14px}
+#picks.blank{grid-template-columns:1fr 1fr}
+#picks.blank button{display:grid;place-items:center}
+#line:empty{height:62px;border:2px dashed #e59ab4;border-radius:12px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
+#sound{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
+#sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
+button{font:600 17px/1.25 inherit;font-family:inherit;min-height:48px;padding:10px 16px;text-align:left;color:#59203f;background:#ffd9e2;border:0;border-radius:16px}
+button:focus-visible{outline:3px solid #d62f72}
+[hidden]{display:none!important}
+.round{position:fixed;top:calc(12px + env(safe-area-inset-top));width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
+#skip{left:12px}
+#tap{position:fixed;left:50%;top:70%;width:74px;height:74px;margin:-37px;border:4px solid #fff;border-radius:50%;pointer-events:none;animation:pulse 1.5s infinite}
+#tap::after{content:'';position:absolute;inset:17px;border-radius:50%;background:#fff}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.5}}
+#pad{position:fixed;left:50%;bottom:9%;width:130px;height:130px;margin-left:-65px;pointer-events:none;color:#fff}
+#pad svg{width:130px;height:130px;stroke-width:1.3}
+#pad i{position:absolute;left:46px;top:46px;width:38px;height:38px;border-radius:50%;background:#fff;animation:drag 4s infinite}
+@keyframes drag{0%,20%,40%,60%,80%,100%{transform:none}10%{transform:translateX(34px)}30%{transform:translateX(-34px)}50%{transform:translateY(34px)}70%{transform:translateY(-34px)}}
+#bubble{position:fixed;left:24px;right:24px;max-width:380px;margin:auto;padding:14px 18px;text-align:center;font-weight:600;font-size:20px;background:#fff3f3;border-radius:22px;box-shadow:0 6px 24px #1a0d3588}
+#bubble::before{content:'';position:absolute;left:50%;top:-9px;width:20px;height:20px;margin-left:-10px;background:#fff3f3;transform:rotate(45deg)}
+#poem{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#2b1b5299;border-radius:0}
+#verse{max-width:430px;padding:74px 30px 70px;white-space:pre-line;text-align:center;font:700 29px/1.4 'Mountains of Christmas',Georgia,serif;color:#4a2b52;background:repeating-linear-gradient(#0000 0 39px,#c9b8dd66 39px 40px),#fffaf0;transform:rotate(-2.5deg);animation:unfold .7s cubic-bezier(.2,1.4,.5,1);clip-path:polygon(0 9%,7% 4%,12% 10%,20% 3%,27% 8%,36% 2%,43% 9%,52% 4%,60% 11%,69% 3%,77% 8%,86% 2%,93% 7%,100% 4%,97% 22%,100% 40%,98% 61%,100% 80%,97% 95%,88% 99%,79% 93%,70% 100%,61% 94%,50% 98%,41% 92%,30% 99%,22% 94%,12% 100%,5% 95%,0 97%,2% 74%,0 52%,3% 30%)}
+@keyframes unfold{from{transform:rotate(14deg) scale(.1,.5)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#err{position:fixed;inset:30% 24px auto;color:#fff}
+</style></head><body>
+<canvas id="c" aria-label="A pink apartment on a snowy Christmas Eve in New York"></canvas>
+<div id="err" hidden>This browser could not start 3D graphics.</div>
+<div id="tap" hidden></div>
+<div id="pad" hidden><svg viewBox="0 0 65 65"><path d="M32.5 3l-5 6h10zM32.5 62l-5-6h10zM3 32.5l6-5v10zM62 32.5l-6-5v10z" fill="currentColor"/></svg><i></i></div>
+<div id="bubble" aria-live="polite" hidden></div>
+<button id="skip" class="round" aria-label="Skip the opening" hidden><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button>
+<button id="poem" hidden><span id="verse"></span></button>
+<button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26"><path d="M3 10v6h4l6 5V5L7 10z"/><path class="on" d="M17 9q3 4 0 8M20.5 6q5 7 0 14"/><path class="off" d="M18 10l6 6M24 10l-6 6"/></svg></button>
+<section id="box" aria-live="polite" hidden><p id="line"></p><div id="picks"></div></section>
+<script src="three.min.js"></script>
+<script src="words.js?v=1"></script>
+<script src="models.js?v=1"></script>
+<script src="music.js?v=1"></script>
+<script src="opening.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body></html>
