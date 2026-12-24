@@ -164,7 +164,8 @@ function draw() {
 window.GAME = { S, ACT, hero, cam, dog, say, talk, choose, note, reveal, panel, shut, midnight, stage: null, lift: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
 // For testing: ?apartment=1 skips the opening, ?go=crash, sleigh, presents, northpole or a neighborhood skips further
-const query = new URLSearchParams(location.search), jump = query.get('go'); if (query.has('apartment') || jump) { OPENING.skip(); $('poem').click(); } if (jump === 'crash') midnight(); else if (jump) SLEIGH.start(jump);
+GAME.jump = to => { OPENING.skip(); $('poem').click(); if (to === 'crash') midnight(); else if (to !== 'apartment') SLEIGH.start(to); };
+const query = new URLSearchParams(location.search), jump = query.get('go') || (query.has('apartment') ? 'apartment' : ''); if (jump) GAME.jump(jump);
 let last = 0; const loop = ms => { step(Math.min(.05, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(loop); };
 if (window.HOLD) GAME.frame(2); else requestAnimationFrame(loop);
 })();
