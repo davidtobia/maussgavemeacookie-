@@ -4,7 +4,7 @@
 // node   = { thought: '', choices: [ choice, ... ] }
 // choice = { say: '', does: true, then: '' }
 //   does: true  she goes through with the action        does: false  she doesn't
-//   song: 'trap'   switches the music: ballet, trap, dubstep, violin or screwed
+//   song: 'trap'   switches the music: ballet, trap, dubstep, orchestra or country
 //   then: what appears afterwards. Either text, or another node with its own choices.
 //
 // Before an action: sleep, tv, water, takeCookies, putCookies, takeCarrots, putCarrots,

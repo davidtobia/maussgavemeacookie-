@@ -1,0 +1,4 @@
+orchestra.mp3 and country.mp3 were made with instrument samples from the FluidR3 GM soundfont
+by Frank Wen, as rendered at https://github.com/gleitz/midi-js-soundfonts
+Licensed under Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+The samples were arranged, mixed and given reverb.

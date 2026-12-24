@@ -1,6 +1,7 @@
-// One tune, five ways, played live by the browser. No recordings.
+// One tune, five ways. The ballet, trap and dubstep are played live by the browser; the orchestra and
+// country versions are recordings made from sampled instruments (see CREDITS.txt).
 // The tune opens with Tchaikovsky's Sugar Plum Fairy (1892, public domain); the rest is new.
-// SOUND.play('ballet' | 'trap' | 'dubstep' | 'violin' | 'screwed') changes the song from anywhere.
+// SOUND.play('ballet' | 'trap' | 'dubstep' | 'orchestra' | 'country') changes the song from anywhere.
 (() => {
 const midi = n => { const [, l, s, o] = n.match(/([A-G])(#?)(\d)/); return 12 * (+o + 1) + 'C D EF G A B'.indexOf(l) + (s ? 1 : 0); };
 const CHORDS = Object.fromEntries(Object.entries({ Em: 'E3 G4 B4 E5', 'Em/D': 'D3 G4 B4 E5', 'A/C#': 'C#3 G4 A4 E5', 'Am/C': 'C3 A4 C5 E5', B7: 'B2 F#4 A4 D#5', Am: 'A2 A4 C5 E5', G: 'G2 G4 B4 D5', D: 'D3 F#4 A4 D5', C: 'C3 G4 C5 E5' }).map(([k, v]) => [k, v.split(' ').map(midi)]));
@@ -19,15 +20,6 @@ const SONGS = {
     chords(Array(4).fill(CHORDS.Em)); next(16); for (const p of [A1, A2, A1, A2]) part(p, 'bell'); part(B, 'string'); part(A1, 'bell'); part(A2, 'bell'); part(B, 'string');
   }, 'hall'),
 
-  violin: song(.29, ({ add, next }) => { // a string quartet and a harp at a ball: slow, swooning, and not remotely subtle
-    const SIXTH = n => n - ([0, 2, 7].includes(n % 12) ? 8 : 9), sweep = (t, key, len, down) => { const run = []; for (let o = 52; o <= 88; o += 12) for (const i of [0, 3, 7, 10]) run.push(o + i + key); if (down) run.reverse(); run.forEach((n, i) => add(t + (i / run.length) ** .8 * len, n, 'harp', .35 + .3 * i / run.length, 1)); };
-    const part = (p, key, { full = false, storm = false } = {}) => {
-      let last = null; p.notes.forEach(([t, n, l]) => { n += key; const long = l >= 4, x = { from: last && Math.abs(last - n) > 1 ? last : n - 1, slide: long ? .22 : .1, swell: long, trill: l >= 6 && storm }; add(t, n, 'bow', 1, l * 1.04, x); if (full) add(t, SIXTH(n), 'bow', .5, l * 1.04, { ...x, from: SIXTH(n) - 1, trill: false }); if (storm) add(t, n - 12, 'bow', .5, l * 1.04, { from: n - 13, slide: .1, swell: long }); last = n; });
-      p.chords.forEach(([b, ...up], i) => { const t = i * 4; add(t, b - 12 + key, 'bow', storm ? .95 : .7, 4.1, { from: b - 12 + key, swell: true, low: true }); [b, ...up].forEach((n, j) => add(t + j * (full ? .5 : 1), n + key, 'harp', .5, 1)); if (full) for (let q = 0; q < 4; q++) up.slice(0, 2).forEach(n => add(t + q, n - 12 + key, 'bow', q ? .26 : .42, .55, { short: true })); if (storm) { up.forEach(n => add(t, n - 12 + key, 'bow', .22, 4, { shiver: true })); add(t, 40 + key, 'timpani', i % 2 ? .5 : .9); } });
-      next(p.size); };
-    const gasp = (key, up) => { for (let i = 0; i < 14; i++) add(i * .25, 47 + key, 'timpani', .12 + i * .05); add(0, 83 + key, 'bow', .8, 3.6, { from: 71 + key, slide: .5, swell: true, trill: true }); sweep(1, key, 2.6); next(up ? 5.5 : 6); }; // a trill, a harp, and everyone holds their breath
-    sweep(0, 0, 3); next(4.5); part(A1, 0); part(A2, 0, { full: true }); part(B, 0, { full: true }); gasp(0, true); part(A1, 1, { full: true, storm: true }); part(A2, 1, { full: true, storm: true }); add(0, 53, 'bow', .8, 6, { from: 53, swell: true, low: true }); [65, 68, 72, 77, 89].forEach((n, i) => add(i * .15, n, 'bow', i > 3 ? .7 : .4, 6, { from: n - 2, slide: .3, swell: true, trill: i === 3 })); sweep(1, 1, 3.5, true); add(0, 41, 'timpani', 1); next(9);
-  }, 'ballroom'),
 
   trap: song(60 / 140 / 4, ({ add, next }) => {
     const rise = p => { p.notes.forEach(([t, n, l]) => { add(t * 2, n, 'bell', 1.1, l); add(t * 2 + 3, n + 12, 'bell', .25, l); }); for (let t = 0; t < 64; t += 16) { p.chords[t / 8].slice(1).forEach(n => add(t, n - 12, 'pad', .7, 15)); add(t, p.chords[t / 8][0] - 12, 'sub808', .5, 12); add(t + 4, 0, 'hey', .35); add(t + 12, 0, 'hey', .35); }
@@ -49,14 +41,8 @@ const SONGS = {
     build(A1, 2); drop(A1, 0); drop(A2, 1); build(B, 1); drop(A2, 2); drop(A1, 3);
   }, 'club'),
 
-  // The finished record that gets screwed: music box and strings over a slow Houston beat
-  slab: song(.15, ({ add, next }) => { for (const p of [A1, A2, B]) {
-    p.notes.forEach(([t, n, l]) => { add(t, n, 'bell', 1.5, l); add(t, n - 12, 'bell', .8, l); if (l > 1) add(t, n, 'string', .45, l); }); p.chords.forEach(([b, ...up], i) => up.forEach(n => add(i * 4, n - 12, 'pad', .9, 4)));
-    for (let t = 0; t < p.size; t += 16) { const r = s => p.chords[(t + s) / 4 | 0][0] - 5 - 7; for (const [s, l] of [[0, 5], [7, 2.5], [10, 5]]) { add(t + s, r(s), 'big808', .8, l, r(s)); add(t + s, 0, 'kick', 1); } for (const s of [4, 12]) { add(t + s, 0, 'clap', 1); add(t + s, 0, 'snare', .4); } for (let s = 0; s < 16; s += 2) add(t + s + (s % 4 ? .35 : 0), 0, 'hat', s % 4 ? .4 : .6); add(t + 14.3, 0, 'openhat', .3); } next(p.size); } }, 'club'),
-  screwed: song(.15 / .7, ({ add, next }) => { // that record at 70% speed, cut on the beat the way a DJ doubles it with two copies
-    const CUTS = { play: [[0, 16]], echo: [[0, 8], [6, 2], [6, 2], [12, 4]], again: [[0, 4], [0, 4], [8, 8]], stutter: [[0, 12], [12, 1], [12, 1], [12, 1], [12, 1]], back: [[0, 6], [4, 2], [4, 2], [4, 2], [12, 4]], stop: [[0, 12], [12, 4, 'stop']] };
-    ['play', 'echo', 'play', 'again', 'play', 'stutter', 'back', 'stop', 'play', 'again', 'echo', 'play', 'stutter', 'play', 'back', 'stop'].forEach((cut, bar) => { let t = 0; for (const [from, len, how] of CUTS[cut]) { add(t, bar % 8 * 16 + from, 'clip', 1, len, how); t += len; } if (cut !== 'play' && cut !== 'stop') add(12, bar % 8 * 16 + 12, 'clip', .3, 4, 'throw'); next(16); });
-  }, 'syrup')
+  orchestra: { record: 'orchestra.mp3', step: .41 }, // step only sets how fast the radio bounces
+  country: { record: 'country.mp3', step: 60 / 138 / 4 }
 };
 
 let noiseBuffer; const noise = ac => { if (!noiseBuffer || noiseBuffer.sampleRate !== ac.sampleRate) { noiseBuffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuffer; };
@@ -75,20 +61,10 @@ function voice(ac, bus, t, note, kind, vel, len = 2, step = .15, x = 0) {
     case 'reed': osc('square', f, filter('lowpass', 700, 1, hold(.16, .02, .12)), t + d + .2); break;
     case 'string': osc('sawtooth', f, filter('lowpass', 1500, 1, hold(.16, .12, .12)), t + d + .2); break;
     case 'pad': { const a = filter('lowpass', 900, .5, hold(.07, .3, .5)); osc('sawtooth', f * .997, a, t + d + .6); osc('sawtooth', f * 1.004, a, t + d + .6); break; }
-    case 'bow': { // strings: sliding into notes, swelling, with wide late vibrato
-      x = x || {}; const end = t + d + .3, a = ac.createGain(), g = .17 * vel, up = x.short ? .015 : x.swell ? Math.min(.35, d * .4) : Math.min(.07, d * .4); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(x.swell ? g * .5 : g, t + Math.min(.06, up)); if (x.swell) { a.gain.linearRampToValueAtTime(g * 1.2, t + d * .6); a.gain.linearRampToValueAtTime(g * .75, t + d); } else a.gain.linearRampToValueAtTime(g * (x.short ? .3 : .85), t + d); a.gain.linearRampToValueAtTime(0, t + d + (x.short ? .08 : .16)); a.connect(out);
-      let tone = filter('lowpass', x.low ? 1700 : 4600, .6, a); for (const [fr, db, q] of x.low ? [[230, 5, 1.5], [600, 3, 2]] : [[290, 4, 2], [520, 5, 2], [1150, -4, 1.5], [2700, 6, 1.4]]) { const p = filter('peaking', fr, q, tone); p.gain.value = db; tone = p; } if (x.shiver) { const s = ac.createGain(), v = ac.createOscillator(), m = ac.createGain(); s.gain.value = .55; m.gain.value = .45; v.type = 'triangle'; v.frequency.value = 12.5; v.connect(m).connect(s.gain); s.connect(tone); v.start(t); v.stop(end); tone = s; }
-      const vib = ac.createGain(); vib.gain.setValueAtTime(0, t); if (d > .22 && !x.short) { const v = ac.createOscillator(); v.frequency.setValueAtTime(5, t); v.frequency.linearRampToValueAtTime(6.1, t + d); vib.gain.linearRampToValueAtTime(x.low ? 14 : 30, t + Math.min(.6, d * .7)); v.connect(vib); v.start(t); v.stop(end); } if (x.trill) { const v = ac.createOscillator(), m = ac.createGain(); v.type = 'square'; v.frequency.setValueAtTime(6, t); v.frequency.linearRampToValueAtTime(10, t + d); m.gain.setValueAtTime(0, t); m.gain.setValueAtTime(100, t + d * .25); v.connect(m); v.start(t); v.stop(end); x = { ...x, shake: m }; }
-      for (const k of x.short || x.shiver ? [1] : [.9975, 1.003]) { const o = osc('sawtooth', f * k, tone, end); vib.connect(o.detune); if (x.shake) x.shake.connect(o.detune); if (x.from !== undefined && x.from !== note) { o.frequency.setValueAtTime(f * k * 2 ** ((x.from - note) / 12), t); o.frequency.exponentialRampToValueAtTime(f * k, t + (x.slide || .06)); } }
-      if (!x.shiver) hiss('bandpass', 3000, 1, .02, Math.min(.1, d)); break; }
-    case 'harp': osc('triangle', f, amp(.2, t + 1.5), t + 1.6); ring(2, .08, .7); ring(3, .03, .25); break;
-    case 'timpani': { const o = osc('sine', f * 1.25, amp(.6, t + 1.1), t + 1.2); o.frequency.exponentialRampToValueAtTime(f, t + .06); ring(1.5, .15, .5); hiss('lowpass', 400, .7, .2, .06); break; }
     case 'lead': { const a = filter('lowpass', 5200, 1.5, amp(.17, t + d + .12)); a.frequency.exponentialRampToValueAtTime(1600, t + d + .1); for (const k of [.994, 1.006]) { const o = osc('sawtooth', f * k * 1.06, a, t + d + .2); o.frequency.exponentialRampToValueAtTime(f * k, t + .035); } osc('square', f, a, t + d + .2); break; }
     case 'brass': { const l = filter('lowpass', 500, 1.5, hold(.11, .012, .1)); l.frequency.linearRampToValueAtTime(3400, t + .05); l.frequency.exponentialRampToValueAtTime(1100, t + d + .05); for (const k of [.99, 1, 1.011]) osc('sawtooth', f * k, l, t + d + .15); osc('sawtooth', f / 2, l, t + d + .15); break; }
     case 'hey': { const a = amp(.5, t + .2, .012), v = ac.createGain(); v.gain.value = 1; for (const [fr, q, g] of [[620, 7, 1], [1750, 9, .8], [2600, 9, .4]]) { const m = ac.createGain(); m.gain.value = g; m.connect(a); v.connect(filter('bandpass', fr, q, m)); } for (const h of [196, 233, 247, 294]) { const o = osc('sawtooth', h * 1.12, v, t + .22); o.frequency.exponentialRampToValueAtTime(h * .86, t + .2); } hiss('bandpass', 1900, 2, .16, .12); break; }
     case 'big808': { const w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5)); w.connect(filter('lowpass', 1300, .7, hold(.3, .004, .08))); const o = osc('sine', f * 2.6, w, t + d + .2), to = 440 * 2 ** ((x - 69) / 12); o.frequency.exponentialRampToValueAtTime(f, t + .045); if (x && x !== note) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(to, t + d * .85); } break; }
-    case 'clip': { if (!SOUND.tape) break; const o = ac.createBufferSource(), a = ac.createGain(), throwing = x === 'throw'; o.buffer = SOUND.tape; o.playbackRate.setValueAtTime(.7, t); if (bus.bend) bus.bend.connect(o.playbackRate); if (x === 'stop') { o.playbackRate.setValueAtTime(.7, t + d * .15); o.playbackRate.linearRampToValueAtTime(.03, t + d * .95); }
-      a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel, t + .006); a.gain.setValueAtTime(vel, t + d - .008); a.gain.linearRampToValueAtTime(0, t + d); o.connect(a).connect(throwing ? bus.echo : out); o.start(t, .05 + note * .15); o.stop(t + d + .02); break; }
     case 'sub808': { const w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6)); w.connect(hold(.33, .005, .16)); const o = osc('sine', f * 2.2, w, t + d + .3); o.frequency.exponentialRampToValueAtTime(f, t + .05); break; }
     case 'kick': { const o = osc('sine', 165, amp(.75, t + .24, .002), t + .3); o.frequency.exponentialRampToValueAtTime(46, t + .11); hiss('highpass', 2500, .7, .12, .012); break; }
     case 'clap': hiss('bandpass', 1700, .9, .5, .19); hiss('highpass', 4200, .7, .14, .11); break;
@@ -110,37 +86,34 @@ function hall(ac, out, wetness = .35, size = 1.8) {
 const BUS = {
   hall: (ac, out) => ({ in: hall(ac, out) }),
   club: (ac, out) => { const g = ac.createGain(); g.gain.value = .62; g.connect(out); return { in: hall(ac, g, .1, .9) }; },
-  ballroom: (ac, out) => { const g = ac.createGain(); g.gain.value = 1; g.connect(out); return { in: hall(ac, g, .6, 2.8) }; },
-  syrup: (ac, out) => { // a slow tape: a little warm, a little wobbly, with a swirl and long echoes
-    const stop = [], lfo = (hz, depth) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g); o.start(); stop.push(o); return g; };
-    const bend = ac.createGain(); lfo(.19, .009).connect(bend); lfo(.6, .003).connect(bend); const input = ac.createGain(), warm = ac.createBiquadFilter(), swirl = ac.createDelay(.1), sg = ac.createGain(), echo = ac.createDelay(2), feed = ac.createGain(), dull = ac.createBiquadFilter(), end = ac.createGain();
-    end.gain.value = .7; end.connect(out); warm.type = 'lowpass'; warm.frequency.value = 4200; lfo(.07, 1500).connect(warm.frequency); swirl.delayTime.value = .006; lfo(.13, .0035).connect(swirl.delayTime); sg.gain.value = .6; echo.delayTime.value = 4 * .15 / .7; feed.gain.value = .5; dull.type = 'lowpass'; dull.frequency.value = 1600;
-    input.connect(warm).connect(end); warm.connect(swirl).connect(sg).connect(end); echo.connect(dull).connect(feed).connect(echo); dull.connect(end); return { in: input, bend, echo, stop };
-  }
 };
 
-// Plays a whole song into memory, so it can be slowed down and cut like a record
-function press(name, rate = 32000) { const S = SONGS[name], AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, off = new AC(1, rate * (S.length * S.step + .6) | 0, rate), bus = BUS[S.bus](off, off.destination); S.score.forEach(([w, n, k, v, l, x]) => voice(off, bus, w * S.step + .05, n, k, v, l, S.step, x)); return off.startRendering(); }
 
 let ac, master, music, ticks, room, deck = null, want = 'ballet', tick = 0, tock = 0, on = true, outside = false;
-function load(name) { // fade the old song out and start the new one from the top
-  const t = ac.currentTime; if (deck) { const old = deck; old.fade.gain.cancelScheduledValues(t); old.fade.gain.setValueAtTime(old.fade.gain.value, t); old.fade.gain.linearRampToValueAtTime(0, t + .3); setTimeout(() => { (old.bus.stop || []).forEach(o => o.stop()); old.fade.disconnect(); }, 900); }
-  const fade = ac.createGain(); fade.gain.value = 1; fade.connect(music); deck = { name, song: SONGS[name], fade, bus: BUS[SONGS[name].bus](ac, fade), next: 0, zero: t + .25 };
+const records = {}; // finished recordings, fetched the first time they are wanted
+const fetchRecord = name => records[name] ||= fetch(SONGS[name].record).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(e => { delete records[name]; throw e; });
+function load(name, record) { // fade the old song out and start the new one from the top
+  const t = ac.currentTime; if (deck) { const old = deck; old.fade.gain.cancelScheduledValues(t); old.fade.gain.setValueAtTime(old.fade.gain.value, t); old.fade.gain.linearRampToValueAtTime(0, t + .3); setTimeout(() => { if (old.tape) old.tape.stop(); old.fade.disconnect(); }, 900); }
+  const fade = ac.createGain(), song = SONGS[name]; fade.gain.value = 1; fade.connect(music); deck = { name, song, fade, next: 0, zero: t + .25 };
+  if (record) { const o = deck.tape = ac.createBufferSource(), level = ac.createGain(); level.gain.value = 1.2; o.buffer = record; o.loop = true; o.connect(level).connect(fade); o.start(deck.zero); } else deck.bus = BUS[song.bus](ac, fade);
+}
+async function change(name) { // the old song keeps playing until the new one is ready
+  try { const record = SONGS[name].record ? await fetchRecord(name) : null; if (want === name && deck.name !== name) load(name, record); }
+  catch { if (want === name) want = deck.name; }
 }
 const SOUND = window.SOUND = {
-  SONGS, BUS, voice, press,
+  SONGS, BUS, voice,
   start() { // browsers only allow sound after a tap
-    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; music.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); if (want === 'screwed') { load('ballet'); SOUND.ready(want).then(() => want === 'screwed' && load(want)); } else load(want); setInterval(SOUND.fill, 100); }
+    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; music.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); if (SONGS[want].record) { load('ballet'); change(want); } else load(want); setInterval(SOUND.fill, 100); }
     if (ac.state !== 'running') ac.resume();
   },
-  play(name) { if (!SONGS[name] || name === want) return; want = name; if (ac) { SOUND.fx('dial'); SOUND.ready(name).then(() => { if (want === name && deck.name !== name) load(name); }); } },
-  async ready(name) { if (name === 'screwed' && !SOUND.tape) SOUND.tape = await (SOUND.pressing ||= press('slab')); }, // cutting the record takes a moment, once
+  play(name) { if (!SONGS[name] || name === want) return Promise.resolve(); want = name; if (!ac) return Promise.resolve(); SOUND.fx('dial'); return change(name); },
   get playing() { return want; },
   get spinning() { return deck && deck.name; }, // what is actually coming out
   get beat() { if (!ac || !on || !deck) return 0; const s = (ac.currentTime - deck.zero) / deck.song.step / 4; return s < 0 ? 0 : 1 - s % 1; }, // 1 on each beat, falling to 0
   fill() {
     if (ac.state !== 'running') return; const now = ac.currentTime, ahead = now + .4, { song: s, bus } = deck;
-    for (;;) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.zero += s.length * s.step; } }
+    while (!deck.tape) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.zero += s.length * s.step; } }
     while (tick < ahead) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'square'; o.frequency.value = tock++ % 2 ? 1150 : 1500; a.gain.setValueAtTime(.35, tick); a.gain.exponentialRampToValueAtTime(.0001, tick + .035); o.connect(a).connect(ticks); if (tick > now) { o.start(tick); o.stop(tick + .05); } tick++; }
   },
   asleep(yes) { if (!ac) return; music.gain.setTargetAtTime(yes ? .12 : .5, ac.currentTime, .25); ticks.gain.setTargetAtTime(yes ? .9 : .25, ac.currentTime, .25); }, // in bed, the clock gets loud
