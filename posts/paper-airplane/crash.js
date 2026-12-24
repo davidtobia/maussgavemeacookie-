@@ -17,17 +17,18 @@ const spot = k => { // the way in: through the window, one bounce, and a slide a
   if (k < .68) { const u = (k - .42) / .26; return V(1.05, .3, -.6).lerp(V(1.0, .3, .8), u).add(V(0, Math.sin(u * PI) * .7, 0)); }
   return V(1.0, .3, .8).lerp(V(1.0, .3, 2.0), 1 - (1 - (k - .68) / .32) ** 2);
 };
-// The phone lights up her face, and changes color with every post
-let phone, shine; const TINT = ['#bcd4ff', '#ffc2d6', '#e0c8ff', '#b9c4ff', '#ff9a86'];
+// The phone lights up her face, in the color of whatever is on it
+let phone, shine;
+const putDown = () => { S.phone = false; carry(null); scene.remove(shine); phone.end(); phone = null; };
 function pickUp() {
-  shine = new T.PointLight('#bcd4ff', 0, 3.4, 1.6); shine.position.set(-2.15, 1.75, -2.35); scene.add(shine); S.phone = true; carry('phone'); look({ eye: [-2.12, 1.0, -2.55], view: [.16, .78, 1], wide: 2.7 });
-  phone = PHONE({ onPost(i, last) { S.minutes = 23 * 60 + 45 + 15 * i / last; shine.color.set(TINT[i]); if (!i) think('phone'); }, done() { S.phone = false; carry(null); scene.remove(shine); think('cantSleep'); look({ eye: [-1.7, 1.0, -2.0], view: [.62, .55, 1.2], wide: 4 }); next('restless'); } });
+  shine = new T.PointLight('#bcd4ff', 0, 3.4, 1.6); shine.position.set(-2.15, 1.75, -2.35); scene.add(shine); S.phone = true; carry('phone'); look({ eye: [-2.12, 1.0, -2.55], view: [.16, .78, 1], wide: 2.7 }); think('phone');
+  phone = PHONE({ time(k) { S.minutes = 23 * 60 + 45 + 15 * k; }, tint(c) { shine.color.set(c); }, trouble() { S.done.trouble = true; }, done() { putDown(); think('cantSleep'); look({ eye: [-1.7, 1.0, -2.0], view: [.62, .55, 1.2], wide: 4 }); next('restless'); } });
 }
 S.over = true; walkTo(-.85, -.3); if (straight) SOUND.fx('dong');
 // Skipping: from bed to midnight, and from the crash to the sleigh
 const skip = () => {
   GAME.shut(); $('idea').hidden = true; if (F.phase === 'gone') return; const late = glow || F.phase === 'asleep' && F.t > .1; if (late) { F.phase = 'gone'; return SLEIGH.globe(); }
-  if (phone) { S.phone = false; carry(null); scene.remove(shine); $('phone').hidden = true; phone = null; } S.minutes = 24 * 60; lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep');
+  if (phone) putDown(); S.minutes = 24 * 60; lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep');
 };
 return { F, get skip() { return F.phase === 'gone' ? null : skip; }, step(d, still) {
   F.t += d; F.clock += d; const t = F.t, C = F.clock;

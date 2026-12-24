@@ -1,38 +1,90 @@
-// In bed with her phone: she swipes through a few posts, the battery runs down and midnight gets closer.
-// The captions come from words.js (post1 to post5); an unwritten one shows its number.
-window.PHONE = ({ onPost, done }) => {
-const T = THREE, M = MODELS, $ = id => document.getElementById(id), el = (tag, cls, ...inside) => { const o = document.createElement(tag); if (cls) o.className = cls; o.append(...inside); return o; };
-const W = 360, H = 620;
-function photo(sky, build) {
-  const set = new T.Scene(), eye = new T.PerspectiveCamera(32, W / H, .1, 60); set.background = SLEIGH.kit.sky(sky); SLEIGH.kit.lights(set); build(set, eye); const c = GAME.snap(set, eye, W, H);
-  set.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return c;
+// In bed with her phone. A home screen with apps she can open: Instagram plays three videos, Messages has everyone who wants something.
+//   PHONE({ time(k), tint(color), trouble(), done() })   k runs from 0 to 1 while the battery runs down, and then it dies
+// The videos are little 3D scenes (reels.js), drawn by the game straight into the gap in the phone's glass.
+window.PHONE = ({ time, tint, trouble, done }) => {
+const T = THREE, M = MODELS, $ = id => document.getElementById(id), el = (tag, cls, ...inside) => { const o = document.createElement(tag); if (cls) o.className = cls; o.append(...inside); return o; }, svg = (d, box = 26) => { const o = el('span', 'art'); o.innerHTML = `<svg viewBox="0 0 ${box} ${box}">${d}</svg>`; return o; }, btn = (cls, label, run, ...inside) => { const b = el('button', cls, ...inside); b.ariaLabel = label; b.onclick = run; return b; };
+const LIFE = 100, words = window.WORDS || {}, S = { life: LIFE, app: 'home', idle: 0, dead: 0, seen: 0, watched: false, wicked: false, sent: 0 };
+
+// The lock screen picture: the dog, much too close to the camera
+function wallpaper() { const set = new T.Scene(), eye = new T.PerspectiveCamera(32, .58, .1, 60); set.background = SLEIGH.kit.sky(['#7a4fc0', '#f9a9c6']); SLEIGH.kit.lights(set); const d = M.dog(set, 0, 0, 0); d.position.set(0, 0, 0); d.rotation.set(0, .12, .1); eye.position.set(.03, .9, 3.5); eye.lookAt(-.02, .5, 0); const c = GAME.snap(set, eye, 360, 620); set.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return c; }
+
+// ---- Home
+const clock = el('b'), cell = el('i'), bar = el('div', 'bar', clock, el('span', 'cell', cell)), big = el('div', 'big'), day = el('div', 'day', 'Thursday, December 24'), badge = el('em', '', '4');
+const LENS = '<rect x="4" y="4" width="18" height="18" rx="5.5"/><circle cx="13" cy="13" r="4.4"/><path d="M18.3 7.7h.01"/>', TALK = '<path d="M13 4.500c5.500 0 9.500 3.400 9.500 7.700S18.500 20 13 20c-1 0-2-.1-2.900-.3L5 22l1.300-4C4.600 16.600 3.500 14.500 3.500 12.200 3.500 7.900 7.500 4.500 13 4.500z" fill="currentColor" stroke="none"/>'.replace(/(\d)00\b/g, '$1');
+const apps = [['Instagram', 'lens', LENS, () => watch()], ['Messages', 'bubble', TALK, () => inbox()]].map(([name, cls, art, run]) => { const icon = svg(art); icon.classList.add(cls); const b = btn('app', name, () => { SOUND.fx('click'); run(); }, icon, el('span', '', name)); if (cls === 'bubble') icon.append(badge); return b; });
+const home = el('div', 'home', wallpaper(), el('div', 'top', big, day), el('div', 'apps', ...apps));
+
+// ---- Instagram: three videos, one after another. They move on by themselves, or she can flick through
+const LINES = words.videos || [], HEART = '<path d="M13 22S3 16 3 9.5a5 5 0 0 1 10-2 5 5 0 0 1 10 2C23 16 13 22 13 22z"/>';
+const clips = LINES.map((pieces, n) => {
+  const say = el('p', 'say'), like = btn('like', 'Like', () => { const on = like.getAttribute('aria-pressed') !== 'true'; like.setAttribute('aria-pressed', on); if (on) { SOUND.fx('pop'); burst(card); } }, svg(HEART)), track = el('i'), card = el('article', '', say, like, el('div', 'track', track)); like.setAttribute('aria-pressed', false); card.ondblclick = () => { if (like.getAttribute('aria-pressed') !== 'true') like.click(); };
+  const spans = pieces.map(p => p.split(' ').map(w => el('span', '', w))), count = spans.reduce((a, p) => a + p.length, 0); return { n, card, say, track, pieces, spans, count, t: 0, over: 0, at: -1, piece: -1, reel: null };
+});
+const feed = el('div', 'feed', ...clips.map(c => c.card)); feed.tabIndex = 0; feed.setAttribute('aria-label', 'Videos');
+const burst = card => { const h = svg(HEART); h.className = 'love'; card.append(h); setTimeout(() => h.remove(), 900); };
+// Her phone reads the lines out loud where the browser can. Without a voice the words still come at the same pace
+const synth = window.speechSynthesis; let speaking = null;
+const hush = () => { speaking = null; if (synth) synth.cancel(); };
+function speak(c) {
+  hush(); if (!synth || !SOUND.on || !synth.getVoices().length) return; const who = REELS.who[c.n], me = speaking = { word: -1, began: false, ended: false }, all = synth.getVoices(), runs = []; let from = 0;
+  c.pieces.forEach((text, i) => { const w = who[i] === 'both' ? 'A' : who[i], last = runs[runs.length - 1], n = c.spans[i].length; if (last && last.w === w) { last.text += ' ' + text; } else runs.push({ w, text, from }); from += n; });
+  runs.forEach((r, i) => { const u = new SpeechSynthesisUtterance(r.text), v = REELS.voice[c.n][r.w], fit = all.filter(q => q.lang.replace('_', '-').startsWith(v.lang || 'en-US')), pool = fit.length ? fit : all.filter(q => q.lang.startsWith('en')); u.voice = pool.find(q => v.like.test(q.name)) || pool[r.w === 'B' ? pool.length - 1 : 0] || null; u.lang = u.voice ? u.voice.lang : 'en-US'; u.pitch = v.pitch; u.rate = v.rate; u.volume = .95;
+    u.onstart = () => { if (speaking === me) { me.began = true; me.word = Math.max(me.word, r.from); } }; u.onboundary = e => { if (speaking === me && e.name !== 'sentence') me.word = r.from + r.text.slice(0, e.charIndex).split(' ').length - 1; me.marks = true; }; u.onend = u.onerror = () => { if (speaking === me && i === runs.length - 1) me.ended = true; }; synth.speak(u); });
 }
-const paint = draw => { const c = el('canvas'); c.width = W; c.height = H; draw(c.getContext('2d')); return c; };
-const POSTS = [
-  () => paint(g => { M.mountains(g, W, H); }),
-  () => photo(['#ff9cc0', '#ffd9a8'], (set, eye) => { // a raw chicken in a Santa hat
-    const c = M.group(set); FRIDGE.model.chicken(c); c.rotation.y = -.5; const hat = M.group(c, -.02, .62, .02); hat.rotation.z = .22; M.put(hat, new T.ConeGeometry(.2, .46, 24), '#d9344f', 0, .22, 0); M.put(hat, new T.TorusGeometry(.2, .055, 10, 26), '#ffffff', 0, 0, 0).rotation.x = Math.PI / 2; M.ball(hat, .075, '#ffffff', 0, .47, 0);
-    const table = M.put(set, new T.CylinderGeometry(3, 3, .1, 40), '#e2683f', 0, -.05, 0); table.receiveShadow = true; for (let i = 0; i < 9; i++) M.ball(set, .06, M.glow(['#ffd34d', '#ff8fbd', '#7fe0ff'][i % 3], 1.2), Math.cos(i * .7) * 1.05, .06, Math.sin(i * .7) * 1.05); eye.position.set(0, 1.35, 4.1); eye.lookAt(0, .42, 0); }),
-  () => photo(['#7a4fc0', '#f9a9c6'], (set, eye) => { // the dog, much too close to the camera
-    const d = M.dog(set, 0, 0, 0); d.position.set(0, 0, 0); d.rotation.set(0, .12, .16); eye.position.set(.06, .72, 2.1); eye.lookAt(-.04, .58, 0); }),
-  () => photo(['#1f2a5c', '#5a3b8c'], (set, eye) => { // the nutcracker, staring
-    const n = M.nutcracker(set); n.position.set(0, 0, 0); n.rotation.set(0, 0, -.1); n.userData.jaw.position.y -= .05; const top = new T.Box3().setFromObject(n).max.y; eye.position.set(0, top * .8, 2.3); eye.lookAt(.03, top * .76, 0); }),
-  () => paint(g => { // a red light over the rooftops
-    const k = g.createLinearGradient(0, 0, 0, H); k.addColorStop(0, '#120d33'); k.addColorStop(1, '#55386f'); g.fillStyle = k; g.fillRect(0, 0, W, H); g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { g.globalAlpha = .25 + i % 4 * .2; g.beginPath(); g.arc(i * 97.3 % W, i * 61.7 % (H * .72), 1 + i % 3 * .7, 0, 7); g.fill(); } g.globalAlpha = 1;
-    for (const [r, c] of [[120, '#ff3b2f22'], [70, '#ff4a3544'], [34, '#ff6a4acc'], [14, '#fff0d8']]) { g.fillStyle = c; g.beginPath(); g.ellipse(212, 214, r * 1.5, r, -.35, 0, 7); g.fill(); } g.strokeStyle = '#ff8a6a55'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(196, 220); g.quadraticCurveTo(90, 262, 20, 330); g.stroke();
-    for (let i = 0; i < 8; i++) { const h = 110 + i * 53 % 120, x = i * 48 - 10; g.fillStyle = i % 2 ? '#1d1440' : '#2a1c52'; g.fillRect(x, H - h, 52, h); g.fillStyle = '#ffd98f'; for (let y = 0; y < h / 26 - 1; y++) for (let q = 0; q < 3; q++) if ((i * 7 + y * 5 + q * 3) % 4 === 0) g.fillRect(x + 8 + q * 14, H - h + 12 + y * 26, 8, 12); } })
-];
-const HEART = '<svg viewBox="0 0 26 26"><path d="M13 22S3 16 3 9.500a5 5 0 0 1 10-2 5 5 0 0 1 10 2C23 16 13 22 13 22z"/></svg>'.replace('9.500', '9.5'), feed = el('div', 'feed'), clock = el('b'), cell = el('i'), bar = el('div', 'bar', clock, el('span', 'cell', cell)), glass = el('div', 'glass', feed, bar), more = el('button', 'more'); more.ariaLabel = 'Next post'; more.innerHTML = '<svg viewBox="0 0 26 26"><path d="M5 17l8-8 8 8"/></svg>';
-feed.tabIndex = 0; feed.setAttribute('aria-label', 'Her phone'); POSTS.forEach((make, i) => { const { text, n } = GAME.line('post' + (i + 1)), like = el('button', 'like'), caption = el('p', text ? '' : 'todo', String(text || n)); caption.hidden = !text && !n; like.ariaLabel = 'Like'; like.innerHTML = HEART; like.setAttribute('aria-pressed', false); like.onclick = () => { const on = like.getAttribute('aria-pressed') !== 'true'; like.setAttribute('aria-pressed', on); if (on) SOUND.fx('pop'); }; feed.append(el('article', '', make(), like, caption)); });
-glass.append(more); $('phone').replaceChildren(glass); $('phone').className = ''; $('phone').hidden = false;
-let at = -1, idle = 0, over = 0, dead = false; const LAST = POSTS.length - 1;
-const see = i => { if (i <= at) { idle = 0; return; } at = i; idle = 0; cell.style.width = [34, 22, 12, 6, 2][i] + '%'; cell.className = i > 2 ? 'low' : ''; if (i) SOUND.fx('swipe'); more.hidden = i === LAST; onPost(i, LAST); };
-const page = () => Math.min(LAST, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight))), next = () => feed.scrollTo({ top: (page() + 1) * feed.clientHeight, behavior: 'smooth' }); more.onclick = next; feed.onscroll = () => { idle = 0; see(page()); };
-let grab = null; feed.onpointerdown = e => { idle = 0; if (e.pointerType === 'mouse') { grab = { y: e.clientY, top: feed.scrollTop }; feed.setPointerCapture(e.pointerId); } }; feed.onpointerup = e => { if (grab && Math.abs(e.clientY - grab.y) > 24) feed.scrollTo({ top: (Math.round(grab.top / feed.clientHeight) + Math.sign(grab.y - e.clientY)) * feed.clientHeight, behavior: 'smooth' }); grab = null; }; // a mouse can flick it too
-see(0); setTimeout(() => feed.focus({ preventScroll: true }), 60);
-return { get at() { return at; }, next, step(d, now) {
-  if (clock.textContent !== now) clock.textContent = now; idle += d;
-  if (at < LAST) { if (idle > 7) { idle = 0; next(); } return; } // it moves on by itself if she only stares at it
-  over += d; if (over > 3.2 && !dead) { dead = true; $('phone').className = 'dead'; SOUND.fx('click'); } if (over > 4.1 && $('phone').className === 'dead') { $('phone').className = 'dead drop'; SOUND.fx('thud'); } if (over > 4.8 && !$('phone').hidden) { $('phone').hidden = true; done(); }
-} };
+const PACE = [2.5, 2.7, 2.05], page = () => Math.min(clips.length - 1, Math.max(0, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight)))), turn = n => feed.scrollTo({ top: n * feed.clientHeight, behavior: self.HOLD ? 'auto' : 'smooth' });
+let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1 }); speak(c); };
+function watch() { S.app = 'insta'; show(); clips.forEach(c => c.reel ||= REELS.build(c.n)); feed.scrollTop = 0; start(clips[0]); }
+function play(c, d) { // one frame of the video that is on
+  c.t += d; const lead = .45, v = speaking, est = Math.max(0, (c.t - lead) * PACE[c.n]); let w = c.t < lead ? -1 : Math.floor(est); if (v && v.began) { if (v.marks) w = v.word; if (v.ended) w = c.count; else w = Math.min(w, c.count - 1); if (c.t > c.count / PACE[c.n] * 2.2 + 4) w = c.count; }
+  const ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
+  if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !(v && v.began)) SOUND.fx('talk' + { A: [330, 300, 130][c.n], B: 150, both: 230 }[REELS.who[c.n][i]]); }
+  c.track.style.width = Math.min(1, ended ? 1 : Math.max(0, (w + .5) / c.count)) * 100 + '%'; c.reel.step(d, { t: c.t, piece: c.piece, over: c.over, talk: ended || w < 0 ? 0 : .3 + .7 * Math.abs(Math.sin(c.t * 10.5 + Math.sin(c.t * 4))) });
+  if (c.over > [2.5, 2.1, 3.4][c.n] && page() === c.n) { S.seen = Math.max(S.seen, c.n + 1); if (c.n < clips.length - 1) turn(c.n + 1); else { if (!S.watched) { S.watched = true; if (!S.wicked) nudge(); } start(c); } }
+}
+let grab = null; feed.onpointerdown = e => { S.idle = 0; if (e.pointerType === 'mouse') { grab = { y: e.clientY, top: feed.scrollTop }; } }; feed.onpointerup = e => { if (grab && Math.abs(e.clientY - grab.y) > 24) turn(Math.round(grab.top / feed.clientHeight) + Math.sign(grab.y - e.clientY)); grab = null; }; // a mouse can flick it too
+
+// ---- Messages
+const face = i => { const c = ['#f29bb5', '#8fd0c4', '#ffc56b', '#a8b6f0', '#c9a2e8'][i], o = svg('<circle cx="13" cy="10.5" r="4.3" fill="#fff" stroke="none"/><path d="M4.500 24c.6-5.600 4-8 8.500-8s7.900 2.400 8.500 8z" fill="#fff" stroke="none"/>'.replace(/(\d)00\b/g, '$1')); o.className = 'face'; o.style.background = c; return o; };
+const number = key => window.FINISHED ? 0 : (words.list || []).indexOf(key) + 1, people = (words.contacts || []).map((p, i) => { const own = p.from ? (words[p.from] || []).map(n => typeof n === 'string' ? n : n.thought) : p.texts; return { ...p, i, texts: own, n: own.length ? 0 : number(p.from), fresh: !!own.length, laughed: new Set() }; });
+const rows = el('div', 'rows'), list = el('div', 'inbox', el('h3', '', 'Messages'), rows), talk = el('div', 'thread'), titleOf = el('b'), back = btn('back', 'Back', () => { SOUND.fx('swipe'); inbox(); }, svg('<path d="M16 5l-8 8 8 8"/>')), head = el('header', '', back, titleOf), chat = el('div', 'chat', head, talk);
+function inbox() {
+  S.app = 'inbox'; rows.replaceChildren(...people.map(p => { const last = p.texts[p.texts.length - 1], line = el('span', p.n ? 'todo' : '', String(last || p.n || '')); line.hidden = !last && !p.n; const b = btn('row' + (p.fresh ? ' fresh' : ''), p.name, () => { SOUND.fx('click'); read(p); }, face(p.i), el('div', '', el('b', '', p.name), line)); return b; })); show();
+}
+let open = null; const later = []; // bubbles drop in one after another
+function read(p) {
+  open = p; S.app = 'chat'; p.fresh = false; titleOf.textContent = p.name; talk.replaceChildren(); later.length = 0; const first = !p.read; p.read = true; let at = .15;
+  const drop = make => { if (first) { later.push([at, make]); at += .55; } else make(); };
+  p.texts.forEach((text, i) => { drop(() => { talk.append(bubble(p, text, i)); SOUND.fx(first ? 'pop' : 'none'); }); if (p.reply && p.reply.after === i) drop(() => { talk.append(el('div', 'mine', p.reply.text)); SOUND.fx(first ? 'swipe' : 'none'); }); });
+  if (p.haha && p.laughed.size < p.haha.length) { const up = () => { const o = talk.querySelector('.haha:not(.on)'); if (o) setTimeout(() => talk.scrollTo({ top: Math.max(0, o.parentNode.offsetTop - talk.offsetTop - 24), behavior: self.HOLD ? 'auto' : 'smooth' }), 30); }; first ? later.push([at + .5, up]) : up(); } // a short screen shows the first one she can laugh at
+  if (p.n) talk.append(el('div', 'theirs todo', String(p.n))); if (p.laughed.size === (p.haha || [0]).length && S.wicked) fume(); show();
+}
+function bubble(p, text, i) { // the ones she can laugh at have a small haha waiting beside them
+  const o = el('div', 'theirs', text); if (!(p.haha || []).includes(i)) return o; const b = btn('haha', 'haha', () => { if (p.laughed.has(i)) return; p.laughed.add(i); b.classList.add('on'); SOUND.fx('squeak'); S.idle = 0; if (p.laughed.size === p.haha.length) { later.push([.9, () => { fume(); if (!S.wicked) { S.wicked = true; trouble(); cross(); } }]); } }, 'haha'); if (p.laughed.has(i)) b.classList.add('on'); o.append(b); o.classList.add('can'); o.onclick = () => b.click(); return o;
+}
+function fume() { if (talk.querySelector('.dots')) return; const o = el('div', 'theirs dots', el('i'), el('i'), el('i')); talk.append(o); talk.scrollTop = 9e3; SOUND.fx('buzz'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); } // typing, and thinking better of it
+// The last line of her journal, crossed off
+function cross() { const last = (words.journal || []).slice(-1)[0]; if (!last) return; const o = el('div', 'slip', el('span', '', last)); glass.append(o); setTimeout(() => o.remove(), 3400); }
+function nudge() { const p = people[0]; if (!p || !p.texts.length) return; const o = btn('note', 'New message', () => { o.remove(); hush(); read(p); }, face(0), el('div', '', el('b', '', p.name), el('span', '', p.texts[0]))); glass.append(o); SOUND.fx('buzz'); setTimeout(() => o.remove(), 9000); }
+
+// ---- The phone itself
+const pill = btn('pill', 'Home screen', () => { SOUND.fx('swipe'); S.app = 'home'; show(); }, el('i')), glass = el('div', 'glass', home, feed, list, chat, bar, pill), shell = $('phone'); shell.replaceChildren(glass); shell.className = ''; shell.hidden = false; shell.onpointerdown = () => S.idle = 0;
+const TINT = { home: '#ffc2d6', insta: '#ffe0c8', inbox: '#e6ecff', chat: '#e6ecff' };
+function show() { S.idle = 0; home.hidden = S.app !== 'home'; feed.hidden = S.app !== 'insta'; list.hidden = S.app !== 'inbox'; chat.hidden = S.app !== 'chat'; pill.hidden = S.app === 'home'; glass.className = 'glass ' + S.app; if (S.app !== 'insta') { on = null; hush(); } const n = people.filter(p => p.fresh).length; badge.textContent = n; badge.hidden = !n; tint(TINT[S.app]); }
+show(); if (synth) synth.getVoices(); // iPhones only load the list once asked
+GAME.screen = (renderer, vw, vh) => { // the videos, drawn into the gap. Two of them while she is between two
+  if (S.app !== 'insta' || S.dead || shell.hidden) return; const f = feed.getBoundingClientRect(); if (f.top >= vh) return; const x0 = Math.max(0, f.left), y1 = Math.min(vh, f.bottom); renderer.setScissorTest(true);
+  for (const c of clips) { const r = c.card.getBoundingClientRect(), a = Math.max(f.top, r.top), b = Math.min(y1, r.bottom); if (!c.reel || b - a < 1) continue; if (c !== on) c.reel.step(0, { t: c.t, piece: Math.max(0, c.piece), over: c.over, talk: 0 }); c.reel.cam.aspect = r.width / r.height; c.reel.cam.fov = r.width / r.height < .6 ? 37 : 34; c.reel.cam.updateProjectionMatrix(); renderer.setViewport(x0, vh - r.bottom, r.width, r.height); renderer.setScissor(x0, vh - b, r.width, b - a); renderer.render(c.reel.scene, c.reel.cam); }
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh);
+};
+return { S, apps, clips, people, turn, watch, inbox, read, page, get on() { return on; },
+  end() { hush(); GAME.screen = null; shell.hidden = true; clips.forEach(c => c.reel && c.reel.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); })); },
+  step(d, now) {
+    if (clock.textContent !== now) { clock.textContent = now; big.textContent = now.replace(/ .M/, ''); } S.idle += d; for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const run = later.splice(i, 1)[0][1]; run(); talk.scrollTop = 9e3; }
+    if (!SOUND.on && speaking) hush(); if (on && !S.dead) { const n = page(); if (clips[n] !== on && Math.abs(feed.scrollTop - n * feed.clientHeight) < 3) start(clips[n]); play(on, d); }
+    apps[0].classList.toggle('look', S.app === 'home' && !S.seen && S.idle > 6); apps[1].classList.toggle('look', S.app === 'home' && !!S.seen && !S.wicked && S.idle > 4);
+    // The battery: about a minute and a half. It goes faster once she has seen everything, or if she only stares at it
+    S.life = Math.max(0, S.life - d * (S.watched && S.wicked && (S.app === 'home' || S.idle > 6 || people.every(p => p.read || !p.texts.length) && S.app !== 'chat') ? 12 : S.app !== 'insta' && S.idle > 12 ? 4 : 1)); const k = 1 - S.life / LIFE; time(k); cell.style.width = 4 + 30 * (1 - k) + '%'; cell.className = k > .75 ? 'low' : '';
+    if (S.life > 0) return; const was = S.dead; S.dead += d; if (!was) { hush(); shell.className = 'dead'; SOUND.fx('click'); } if (S.dead > .9 && was <= .9) { shell.className = 'dead drop'; SOUND.fx('thud'); } if (S.dead > 1.6 && was <= 1.6) done();
+  }
+};
 };

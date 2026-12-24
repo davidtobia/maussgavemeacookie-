@@ -7,22 +7,38 @@
 //   song: 'trap'   switches the music: ballet, trap, dubstep, orchestra or country
 //   then: what appears afterwards. Either text, or another node with its own choices.
 //
-// Before an action: sleep, tv, water, takeCookies, putCookies, takeCarrots, putCarrots,
-//                   lamp, window, nutcracker, dog, clock, calendar, radio and stockings (thought only)
-//                   takeBall (the ball on the shelf), throwBall (at the dog)
+// Before an action: sleep, water, takeCookies, putCookies, takeCarrots, putCarrots,
+//                   lamp, window, dog, clock, calendar, radio and stockings (thought only)
+//                   takeBall (the ball on the shelf), throwBall (at the dog), nutcracker (as the close-up opens, thought only)
 // In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken (thought only)
 // On the radio's display:     stationBallet, stationTrap, stationDubstep, stationOrchestra, stationCountry (thought only)
-// On their own:     start (when the game opens), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, midnight (getting into bed),
-//                   phone (picking up her phone in bed), post1 to post5 (captions on her phone), cantSleep (once the battery dies),
-//                   crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
+// If she stands still:        hintJournal (before she has read it), then one for each thing she hasn't done yet: hintMusic, hintSanta, hintStockings,
+//                   hintEat, hintPray, hintMovie, and hintBed when only bed is left
+// On their own:     start (when the game opens), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, pray (on her knees),
+//                   nutCracked, nutShattered, midnightSnack (after the last bite), midnight (getting into bed), phone (picking up her phone in bed),
+//                   cantSleep (once the battery dies), crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
 //                   morning (she wakes up on Christmas day), prize (Santa), lastWords (the very end)
+// Messages on her phone:     contacts, below. textHo2 is still to be written, one piece of text for each message: textHo2: ['...', '...']
 // Optional:         elfAsk, elfWork, elfJoy (the elf she meets when she skips a scene). Nothing shows until they are written
 window.WORDS = {
   // The writing list, in order. A blank box shows its number
-  list: ['start', 'sleep', 'tv', 'tv0', 'tv1', 'tv2', 'tv3', 'water', 'takeCookies', 'putCookies', 'takeCarrots', 'putCarrots', 'lamp', 'window', 'nutcracker', 'dog', 'clock', 'calendar', 'radio', 'takeBall', 'throwBall', 'dogCaught', 'midnight', 'crash', 'santa', 'takeOff', 'herPresents', 'welcomeNorth',
+  list: ['start', 'sleep', 'hintJournal', 'tv0', 'tv1', 'tv2', 'tv3', 'water', 'takeCookies', 'putCookies', 'takeCarrots', 'putCarrots', 'lamp', 'window', 'nutcracker', 'dog', 'clock', 'calendar', 'radio', 'takeBall', 'throwBall', 'dogCaught', 'midnight', 'crash', 'santa', 'takeOff', 'herPresents', 'welcomeNorth',
     'takeMilk', 'takeGun', 'takeChinese', 'takeChicken', 'stationBallet', 'stationTrap', 'stationDubstep', 'stationOrchestra', 'stationCountry',
-    'stockings', 'tv4', 'phone', 'post1', 'post2', 'post3', 'post4', 'post5', 'cantSleep',
-    'morning', 'prize', 'lastWords'],
+    'stockings', 'tv4', 'phone', 'textHo2', 'pray', 'midnightSnack', 'nutShattered', 'nutCracked', 'cantSleep',
+    'morning', 'prize', 'lastWords',
+    'hintMusic', 'hintSanta', 'hintStockings', 'hintEat', 'hintPray', 'hintMovie', 'hintBed'],
+  // The journal on the table. The first line is the heading, and each line after it is crossed off once she has done it
+  journal: ['checklist before Santa comes:', 'Put on Christmas music', 'Leave out a snack for Santa and his friends', 'Hang stockings', 'Make a midnight snack', 'Pray', 'Put on a Christmas movie', 'Start some shit'],
+  // The three videos on her phone, in the pieces they appear in. Joined together, each one is the whole line
+  videos: [['come with me to', 'the cutest viral', 'saltine shop'],
+    ['every day I create a year', 'by treating each five seconds as a day.', 'You can get through time and space', 'by being in the cloud', 'and then maxxing microdosing macros'],
+    ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a biproduct?']],
+  // Her messages. haha: the ones she can laugh at, counted from 0. reply: what she answered, and after which one. Otherwise she never replies
+  contacts: [{ name: 'Manager Bitch', texts: ['are you coming in?', 'Can you cover a shift today?', 'Where are you', 'come meet us for drinks'], haha: [0, 2] },
+    { name: 'Stupid Ho', texts: ['let’s go to the bar', '11pm', 'everyone drunk', 'are you coming'] },
+    { name: 'Stupid Ho 2', from: 'textHo2' },
+    { name: 'Braindead Dumbass', texts: ['how can I make money without a job', 'can you send me your dentist?', 'Where can I get a sandwich?', 'Do you know any French people?'] },
+    { name: 'How Does Idiot Even Have A Phone', texts: ['festival?', 'Let’s invent a drug', 'I need matches'], reply: { after: 1, text: 'oki' } }],
   // Santa, once her presents are dealt with
   notAll: [{ thought: "that's not all" }],
 
