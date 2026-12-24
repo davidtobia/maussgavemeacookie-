@@ -66,7 +66,7 @@ window.OPENING = {
     const N = 260, sp = new Float32Array(N * 3), rel = []; for (let i = 0; i < N; i++) rel.push(V(R() * 24 - 12, R() * 18 - 9, R() * 34 - 4)); const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(sp, 3)); const flakes = new T.Points(sg, new T.PointsMaterial({ size: .16, map: soft, transparent: true, depthWrite: false })); flakes.frustumCulled = false; sky.add(flakes);
     const streaks = []; for (let i = 0; i < 26; i++) { const o = new T.Mesh(new T.BoxGeometry(.018, .018, 1.7), new T.MeshBasicMaterial({ color: '#fff', transparent: true, opacity: 0, depthWrite: false })); o.userData.r = V(R() * 7 - 3.5, R() * 6 - 3, R() * 12 - 3); sky.add(o); streaks.push(o); }
     const eye = rail(START).add(V(0, .75, -2.3)), gaze = eye.clone().add(V(0, -.42, 3)), arms = [sleeve(sky, 1), sleeve(sky, -1)], scraps = []; arms.forEach(a => a.scale.setScalar(.72));
-    const q = new T.Quaternion(), face = V(0, 0, 0), camPos = eye.clone(), camLook = gaze.clone(); cam.fov = 58; $('skip').hidden = false; $('pad').hidden = true; $('tap').hidden = false; SOUND.outdoors(true);
+    const q = new T.Quaternion(), face = V(0, 0, 0), camPos = eye.clone(), camLook = gaze.clone(); cam.fov = 58; $('pad').hidden = true; $('tap').hidden = false; SOUND.outdoors(true);
 
     // Every wreath throws out a burst: lights flying off, two rings of light, and a flash
     const sparks = [], rings = [], flash = glowSprite(sky, '#ffe2a8', 1, 0), COLORS = ['#ff5c9a', '#ffd34d', '#7fe0ff', '#fff3d0', '#7ff0a8'].map(c => new T.MeshBasicMaterial({ color: c, fog: false, toneMapped: false })), bit = new T.OctahedronGeometry(.12);
@@ -88,9 +88,9 @@ window.OPENING = {
     const pose = (at, dir, roll) => { plane.position.copy(at); face.copy(at).add(dir); plane.lookAt(face); plane.rotateZ(roll); };
     const chase = (d, k, back = 3.4, up = 1.25) => { camPos.lerp(plane.position.clone().add(V(0, up, -back)), Math.min(1, d * k)); camLook.lerp(plane.position.clone().add(V(0, -.55, 5)), Math.min(1, d * k * 1.4)); };
     const path = new T.CatmullRomCurve3([V(0, 0, 0), V(1, 12.5, -23), V(1.1, 7, -13), V(.98, 2.6, -6.6), SLOT.clone()]);
-    const finish = () => { O.off.forEach(f => f()); scene.remove(sky); sky.traverse(o => { if (o.geometry) o.geometry.dispose(); }); O.active = false; for (const n of ['skip', 'pad', 'tap', 'bubble', 'poem']) $(n).hidden = true; cam.fov = 26; onDone(); };
-    const read = () => { P.phase = 'read'; P.t = 0; $('bubble').hidden = $('pad').hidden = $('tap').hidden = $('skip').hidden = true; $('verse').textContent = (WORDS.poem || []).join('\n'); $('poem').hidden = false; $('poem').focus(); SOUND.outdoors(false); };
-    $('poem').onclick = finish; $('skip').onclick = read; O.skip = read; O.birds = birds; O.plane = plane; O.wreaths = wreaths;
+    const finish = () => { O.off.forEach(f => f()); scene.remove(sky); sky.traverse(o => { if (o.geometry) o.geometry.dispose(); }); O.active = false; for (const n of ['pad', 'tap', 'bubble', 'poem']) $(n).hidden = true; cam.fov = 26; onDone(); };
+    const read = () => { P.phase = 'read'; P.t = 0; $('bubble').hidden = $('pad').hidden = $('tap').hidden = true; $('verse').textContent = (WORDS.poem || []).join('\n'); $('poem').hidden = false; $('poem').focus(); SOUND.outdoors(false); };
+    $('poem').onclick = finish; O.skip = read; O.birds = birds; O.plane = plane; O.wreaths = wreaths;
 
     O.step = d => {
       P.clock += d; P.t += d; const t = P.clock, A = P.phase;

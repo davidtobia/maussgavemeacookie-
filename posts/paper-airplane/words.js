@@ -15,6 +15,7 @@
 // On their own:     start (when the game opens), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, midnight (getting into bed),
 //                   phone (picking up her phone in bed), post1 to post5 (captions on her phone), cantSleep (once the battery dies),
 //                   crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth
+// Optional:         elfAsk, elfWork, elfJoy (the elf she meets when she skips a scene). Nothing shows until they are written
 window.WORDS = {
   // The writing list, in order. A blank box shows its number
   list: ['start', 'sleep', 'tv', 'tv0', 'tv1', 'tv2', 'tv3', 'water', 'takeCookies', 'putCookies', 'takeCarrots', 'putCarrots', 'lamp', 'window', 'nutcracker', 'dog', 'clock', 'calendar', 'radio', 'takeBall', 'throwBall', 'dogCaught', 'midnight', 'crash', 'santa', 'takeOff', 'herPresents', 'welcomeNorth',

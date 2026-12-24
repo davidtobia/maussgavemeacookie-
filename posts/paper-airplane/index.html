@@ -46,7 +46,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #phone.dead .glass::after{content:'';position:absolute;inset:0;background:#000}#phone.drop{transform:translate(-50%,110%) rotate(16deg)}
 @media(min-aspect-ratio:1/1){#phone{left:72%;height:min(88vh,640px);width:min(calc(88vh*.56),350px)}}
 #hud{position:fixed;inset:0;pointer-events:none}#hud>*{pointer-events:auto}
-#score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:72px;height:48px;padding:0 18px;border-radius:24px;background:#fff3f3;font-weight:600;font-size:20px;line-height:48px}#leave{left:12px}
+#score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;height:48px;padding:0 18px;border-radius:24px;background:#fff3f3;font-weight:600;font-size:20px;line-height:48px}
 #points{position:absolute;top:calc(70px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:600;font-size:38px;line-height:1;color:#fff;text-shadow:0 3px 0 #d62f72,0 0 14px #1a0d3599;pointer-events:none;font-variant-numeric:tabular-nums}
 #picks ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow:hidden}#picks ol.scrolls{overflow-y:auto}
 #picks li{display:grid;grid-template-columns:34px 20px 1fr 46px 46px;align-items:center;gap:4px;height:46px;background:#ffe6ec;border-radius:14px;touch-action:none;cursor:grab;transition:transform .16s}#picks .scrolls li{touch-action:pan-y}#picks .still li{transition:none}
@@ -81,7 +81,13 @@ button{font:600 17px/1.25 Fredoka,system-ui,sans-serif;min-height:48px;padding:1
 button:focus-visible{outline:3px solid #d62f72}
 [hidden]{display:none!important}
 .round{position:fixed;top:calc(12px + env(safe-area-inset-top));width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
-#skip{left:12px}
+#skip{right:68px}#skip.low{right:12px;z-index:2}
+#elf{position:fixed;inset:0;z-index:5;background:#5b2c66;-webkit-tap-highlight-color:transparent}#elf canvas{outline:0}#elf.work{cursor:pointer}
+#elfBox{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin:auto;padding:18px;border-radius:24px;background:#fff3f3;box-shadow:0 10px 30px #1a0d3588;text-align:center;touch-action:manipulation}
+#elfBox h2{margin:0;font-size:22px;line-height:1.25;font-weight:600}#elfBox p{margin:0 0 8px;white-space:pre-line}#elfBox .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}#elfBox button{text-align:center;min-height:52px}#elfNo{background:#d62f72;color:#fff}#elfStay{width:100%;margin-top:14px}
+#elfBar{height:22px;margin:12px auto 0;max-width:240px;padding:4px;border-radius:11px;background:#59203f}#elfBar i{display:block;height:100%;width:0;border-radius:7px;background:#ffb92e;transition:width .15s}
+#elf .work,#elf .joy{display:none}#elf.work .ask,#elf.joy .ask{display:none}#elf.work .work{display:block}#elf.joy #elfBox:not(:has(#elfLine:not([hidden]))){visibility:hidden}
+@media(min-aspect-ratio:5/4){#elfBox{left:auto;right:24px;bottom:auto;top:50%;width:min(44vw,400px);transform:translateY(-50%)}}
 #tap{position:fixed;left:50%;top:70%;width:74px;height:74px;margin:-37px;border:4px solid #fff;border-radius:50%;pointer-events:none;animation:pulse 1.5s infinite}
 #tap::after{content:'';position:absolute;inset:17px;border-radius:50%;background:#fff}
 @keyframes pulse{50%{transform:scale(1.25);opacity:.5}}
@@ -107,33 +113,35 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="tap" hidden></div>
 <div id="pad" hidden><svg viewBox="0 0 65 65"><path d="M32.5 3l-5 6h10zM32.5 62l-5-6h10zM3 32.5l6-5v10zM62 32.5l-6-5v10z" fill="currentColor"/></svg><i></i><b id="hint"></b></div>
 <div id="bubble" aria-live="polite" hidden></div>
-<button id="skip" class="round" aria-label="Skip the opening" hidden><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button>
+<button id="skip" class="round" aria-label="Skip this scene" hidden><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button>
 <button id="poem" hidden><span id="verse"></span></button>
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26"><path d="M3 10v6h4l6 5V5L7 10z"/><path class="on" d="M17 9q3 4 0 8M20.5 6q5 7 0 14"/><path class="off" d="M18 10l6 6M24 10l-6 6"/></svg></button>
 <div id="time" hidden></div>
 <nav id="todo" aria-label="Before bed" hidden></nav>
-<section id="hud" hidden><button id="leave" class="round" aria-label="Skip this"><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button><div id="score"></div><div id="points" aria-live="off"></div><div id="power" role="progressbar" aria-label="Special move" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="banner"></div><button id="special" hidden><svg viewBox="0 0 26 26"><path d="M13 2l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L13 19.2l-6.8 3.9 1.5-7.7L2 10.1l7.7-.9z" fill="currentColor"/></svg><span></span></button></section>
+<section id="hud" hidden><div id="score"></div><div id="points" aria-live="off"></div><div id="power" role="progressbar" aria-label="Special move" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="banner"></div><button id="special" hidden><svg viewBox="0 0 26 26"><path d="M13 2l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L13 19.2l-6.8 3.9 1.5-7.7L2 10.1l7.7-.9z" fill="currentColor"/></svg><span></span></button></section>
 <div id="fade"></div>
 <section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
 <section id="reach" hidden><button id="shut" class="round" aria-label="Close the fridge"><svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg></button><div id="tag" hidden></div><div id="thought" aria-live="polite" hidden></div><button id="back" hidden>Put it back</button><button id="keep" hidden>Take it</button></section>
 <section id="phone" aria-label="Phone" hidden></section>
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
-<script src="three.min.js?v=19"></script>
-<script src="words.js?v=19"></script>
-<script src="models.js?v=19"></script>
-<script src="music.js?v=19"></script>
-<script src="dance.js?v=19"></script>
-<script src="land.js?v=19"></script>
-<script src="cast.js?v=19"></script>
-<script src="places.js?v=19"></script>
-<script src="sleigh.js?v=19"></script>
-<script src="ride.js?v=19"></script>
-<script src="rides.js?v=19"></script>
-<script src="crash.js?v=19"></script>
-<script src="catch.js?v=19"></script>
-<script src="opening.js?v=19"></script>
-<script src="fridge.js?v=19"></script>
-<script src="phone.js?v=19"></script>
-<script src="game.js?v=19"></script>
+<section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
+<script src="three.min.js?v=20"></script>
+<script src="words.js?v=20"></script>
+<script src="models.js?v=20"></script>
+<script src="music.js?v=20"></script>
+<script src="dance.js?v=20"></script>
+<script src="land.js?v=20"></script>
+<script src="cast.js?v=20"></script>
+<script src="places.js?v=20"></script>
+<script src="sleigh.js?v=20"></script>
+<script src="ride.js?v=20"></script>
+<script src="rides.js?v=20"></script>
+<script src="crash.js?v=20"></script>
+<script src="catch.js?v=20"></script>
+<script src="opening.js?v=20"></script>
+<script src="fridge.js?v=20"></script>
+<script src="phone.js?v=20"></script>
+<script src="skip.js?v=20"></script>
+<script src="game.js?v=20"></script>
 </body></html>

@@ -1,6 +1,6 @@
 // The end of chapter 1: bed, her phone until midnight, and Santa coming through the window.
 window.FINALE = ({ scene, S, hero, dog, walkTo, lie, wake, dark, look, carry, think, wrote, straight }) => {
-const T = THREE, M = MODELS, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = () => Math.random() - .5;
+const $ = id => document.getElementById(id), T = THREE, M = MODELS, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = () => Math.random() - .5;
 const W = scene.userData.window, HOLE = V(1.35, 2.05, -3.5), REST = V(1.0, .1, 2.0), F = { phase: 'walk', t: 0, clock: 0 }, stars = [], bits = [], flakes = []; let santa, glow, deer;
 const next = p => { F.phase = p; F.t = 0; };
 function smash() {
@@ -24,7 +24,12 @@ function pickUp() {
   phone = PHONE({ onPost(i, last) { S.minutes = 23 * 60 + 45 + 15 * i / last; shine.color.set(TINT[i]); if (!i) think('phone'); }, done() { S.phone = false; carry(null); scene.remove(shine); think('cantSleep'); look({ eye: [-1.7, 1.0, -2.0], view: [.62, .55, 1.2], wide: 4 }); next('restless'); } });
 }
 S.over = true; walkTo(-.85, -.3); if (straight) SOUND.fx('dong');
-return { F, step(d, still) {
+// Skipping: from bed to midnight, and from the crash to the sleigh
+const skip = () => {
+  GAME.shut(); $('idea').hidden = true; if (F.phase === 'gone') return; const late = glow || F.phase === 'asleep' && F.t > .1; if (late) { F.phase = 'gone'; return SLEIGH.globe(); }
+  if (phone) { S.phone = false; carry(null); scene.remove(shine); $('phone').hidden = true; phone = null; } S.minutes = 24 * 60; lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep');
+};
+return { F, get skip() { return F.phase === 'gone' ? null : skip; }, step(d, still) {
   F.t += d; F.clock += d; const t = F.t, C = F.clock;
   if (F.phase === 'walk') { if (walkTo.done() || t > 6) { next('tuck'); const inBed = () => { lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next(straight ? 'asleep' : 'lying'); }; if (straight || !wrote('midnight')) { think('midnight'); inBed(); } else GAME.talk('midnight', inBed); } }
   else if (F.phase === 'lying') { if (t > 1.7) { next('phone'); pickUp(); } }

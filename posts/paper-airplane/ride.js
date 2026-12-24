@@ -64,7 +64,7 @@ function dive(key) {
       const k = ease(t, LEAP, LEAP + 1.1), tall = innerHeight > innerWidth, up = tall ? 13 : 10; eye.lerpVectors(V(7, TOP + 4, 10), V(pos.x * .75, pos.y + up, pos.z * .75 + 5), k); look.lerpVectors(V(0, TOP + 1, -2), V(pos.x * .85, pos.y - 16, pos.z * .85 - 2), k); cam.position.copy(eye); cam.lookAt(look); cam.fov = (tall ? 62 : 52) + 8 * k; X.step(d, V(0, t > LEAP ? -fall : 0, 0));
       if (!done && pos.y < R.top + 26) { done = true; fade(() => run(key, points)); }
     } };
-  show(stage); $('hud').hidden = false; $('score').hidden = $('power').hidden = $('special').hidden = true; $('banner').className = ''; $('points').textContent = ''; $('leave').onclick = () => { if (!done) { done = true; fade(() => run(key, points)); } }; SOUND.play(R.song); return stage;
+  show(stage); $('hud').hidden = false; $('score').hidden = $('power').hidden = $('special').hidden = true; $('banner').className = ''; $('points').textContent = ''; stage.skip = () => { if (!done) { done = true; fade(() => run(key, points)); } }; SOUND.play(R.song); return stage;
 }
 
 // ---------- Down the course ----------
@@ -177,7 +177,7 @@ function run(key, start = 0) {
       cam.fov = (tall ? 70 : 56) + S.boost * 5; cam.position.set(cx(cs) + cu, Math.max(camY, low), -cs); const q = k ** 4 * (1 - ease(ended, 0, .9)), ahead = S.s + 12 * q; cam.lookAt(lerp(cx(S.s) + S.u, cx(ahead) + S.u * .8, q), lerp(S.y + 1, (S.y + base(ahead) + R.shape(ahead, 0, t)) / 2 + .6, q), -ahead); X.step(d, V(0, 0, -S.v * .75), cam);
     } };
   const finish = () => { $('hud').hidden = $('pad').hidden = true; SLEIGH.STORY.points += S.points; SLEIGH.STORY.delivered += S.hits; SLEIGH.STORY.wanted += homes.length; GAME.choose('after', `${P.name}: ${S.hits} of ${homes.length} delivered, ${S.points.toLocaleString()} points`, [['Back to the sky', () => SLEIGH.decide(key, 'gifts')], ['Ride it again', () => fade(() => run(key))]]); };
-  show(stage); $('hud').hidden = $('score').hidden = $('power').hidden = false; $('special').hidden = true; $('special').lastChild.textContent = matchMedia('(pointer: coarse)').matches ? 'Special' : 'Special: E'; $('special').onpointerdown = special; $('special').onclick = e => { if (!e.detail) special(); }; $('score').textContent = `0 / ${homes.length}`; $('points').textContent = start || ''; $('leave').onclick = () => { if (!S.over) { S.over = stage.told = true; SLEIGH.decide(key, 'skip'); } }; if (!RIDE.rode) hint('Drag to steer, swipe up to jump', 'Arrow keys steer, space jumps'); SOUND.play(R.song); return stage;
+  show(stage); $('hud').hidden = $('score').hidden = $('power').hidden = false; $('special').hidden = true; $('special').lastChild.textContent = matchMedia('(pointer: coarse)').matches ? 'Special' : 'Special: E'; $('special').onpointerdown = special; $('special').onclick = e => { if (!e.detail) special(); }; $('score').textContent = `0 / ${homes.length}`; $('points').textContent = start || ''; Object.defineProperty(stage, 'skip', { get: () => S.over ? null : () => { S.over = stage.told = true; SLEIGH.decide(key, 'skip'); } }); if (!RIDE.rode) hint('Drag to steer, swipe up to jump', 'Arrow keys steer, space jumps'); SOUND.play(R.song); return stage;
 }
 window.RIDE = { dive, run, fell: false, rode: false };
 })();

@@ -245,11 +245,16 @@ $('c').addEventListener('pointerdown', e => {
 for (const a of Object.values(ACT)) a.m.visible = false;
 // A stage is a chapter with its own scene and camera; the apartment shows when there isn't one
 function draw() {
-  const G = GAME.stage; if (GAME.paused) return; signs(); if (!G) return renderer.render(scene, cam); $('time').hidden = true; const B = $('box'), beside = !B.hidden && B.className === 'route' && vw >= 900, box = B.hidden || beside ? 0 : B.offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; GAME.slide += ((beside ? B.offsetWidth / 2 : 0) - GAME.slide) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, GAME.slide, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
+  const G = GAME.stage; if (GAME.paused) return; signs(); SKIP.look(); if (!G) return renderer.render(scene, cam); $('time').hidden = true; const B = $('box'), beside = !B.hidden && B.className === 'route' && vw >= 900, box = B.hidden || beside ? 0 : B.offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; GAME.slide += ((beside ? B.offsetWidth / 2 : 0) - GAME.slide) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, GAME.slide, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
 }
-// A photo of another little scene, taken with the same camera equipment between two frames
+// The skip arrow leads from the opening to the poem, from the evening to bed, and then wherever the scene on screen says
+function skipTo() {
+  if (OPENING.active) return $('poem').hidden ? OPENING.skip : null; if (GAME.stage) return GAME.stage.skip || null; if (finale) return finale.skip; if (S.chase || S.sleep > 0) return null;
+  return () => { shut(); $('idea').hidden = true; S.hang = null; goal = then = null; for (const h of HOOKS) h.s.visible = true; for (const s of STEPS) S.done[s.key] = true; bedtime(); };
+}
+// A photo of another little scene, taken between two frames
 function snap(set, eye, w, h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); eye.aspect = w / h; eye.updateProjectionMatrix(); renderer.render(set, eye); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(renderer.domElement, 0, 0); size(); return c; }
-window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, upNext, HOOKS, stage: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
+window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, upNext, HOOKS, skipTo, stage: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 tune(-1); clock3d.userData.hour.rotation.z = -S.shown / 720 * Math.PI * 2;
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
 // For testing: ?apartment=1 skips the opening, ?go=bed, crash, sleigh, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive
