@@ -102,7 +102,7 @@ async function change(name) { // the old song keeps playing until the new one is
   try { const record = SONGS[name].record ? await fetchRecord(name) : null; if (want === name && deck.name !== name) load(name, record); }
   catch { if (want === name) want = deck.name; }
 }
-let fuzz = null;
+let fuzz = null, wind = null, quiet = false;
 const SOUND = window.SOUND = {
   SONGS, BUS, voice,
   start() { // browsers only allow sound after a tap
@@ -111,9 +111,9 @@ const SOUND = window.SOUND = {
   },
   play(name) { if (!SONGS[name] || name === want) return Promise.resolve(); want = name; if (!ac) return Promise.resolve(); SOUND.fx('dial'); return change(name); },
   get playing() { return want; },
-  get spinning() { return deck && deck.name; }, // what is actually coming out
+  get spinning() { return quiet ? null : deck && deck.name; }, // what is actually coming out
   get count() { // how many beats into the song we are; a waltz counts in bars
-    if (!ac || !on || !deck) return 0; const { song: s, tape, zero } = deck; let t = ac.currentTime - zero; if (t < 0) { if (!deck.looped) return 0; t += s.length * s.step; } if (tape) t %= tape.buffer.duration;
+    if (!ac || !on || !deck || quiet) return 0; const { song: s, tape, zero } = deck; let t = ac.currentTime - zero; if (t < 0) { if (!deck.looped) return 0; t += s.length * s.step; } if (tape) t %= tape.buffer.duration;
     if (!s.bars) return t / s.step / 4; const i = Math.max(0, s.bars.filter(b => b <= t).length - 1), next = s.bars[i + 1] || Infinity; return i + (t - s.bars[i]) / (next - s.bars[i]);
   },
   get beat() { const c = SOUND.count; return c ? 1 - c % 1 : 0; }, // 1 on each beat, falling to 0
@@ -130,6 +130,11 @@ const SOUND = window.SOUND = {
     if (fuzz) fuzz.gain.setTargetAtTime(on ? .16 * loud * hiss : 0, t, .04);
   },
   asleep(yes) { if (!ac) return; music.gain.setTargetAtTime((yes ? .12 : .5) * SOUND.loud, ac.currentTime, .25); ticks.gain.setTargetAtTime(yes ? .9 : .25, ac.currentTime, .25); }, // in bed, the clock gets loud
+  hush(yes) { // for praying: the music and the clock die away and there is only a little wind outside
+    quiet = yes; if (!ac) return; const t = ac.currentTime; music.gain.setTargetAtTime(yes ? 0 : .5 * SOUND.loud, t, yes ? .7 : 1.1); ticks.gain.setTargetAtTime(yes ? 0 : .25, t, .5);
+    if (!wind) { wind = ac.createGain(); wind.gain.value = 0; wind.connect(master); for (const [f0, sway, every, g] of [[260, 110, 9, 1], [620, 240, 14, .34]]) { const o = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(), slow = ac.createOscillator(), much = ac.createGain(), swell = ac.createGain(); o.buffer = noise(ac); o.loop = true; o.playbackRate.value = .8 + f0 / 3000; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.value = f0; a.gain.value = g * .6; slow.frequency.value = 1 / every; much.gain.value = sway; swell.gain.value = g * .35; slow.connect(much).connect(f.frequency); slow.connect(swell).connect(a.gain); o.connect(f).connect(a).connect(wind); o.start(); slow.start(); } }
+    wind.gain.setTargetAtTime(yes ? .22 : 0, t, yes ? 1.2 : .8);
+  },
   outdoors(yes) { outside = yes; if (ac) ticks.gain.setTargetAtTime(yes ? 0 : .25, ac.currentTime, .4); },
   fx(kind) { // small one-off noises
     if (!ac || !on) return; const t = ac.currentTime, air = (dur, from, to, g) => { const o = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); o.buffer = noise(ac); o.loop = true; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + dur * .3); a.gain.linearRampToValueAtTime(0, t + dur); o.connect(f).connect(a).connect(master); o.start(t); o.stop(t + dur); };

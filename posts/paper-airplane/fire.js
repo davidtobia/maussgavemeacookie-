@@ -1,0 +1,81 @@
+// Santa's landing set fire to the apartment. She points, and the reindeer at the window blows snow on the flames.
+// Then the presents he dropped go back on the sleigh: she tosses each one to the window and the reindeer heads it up.
+//   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, done })   light(k) starts flame k, begin() hands her the snow
+window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, done }) => {
+const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = (a, b) => a + Math.random() * (b - a), how = $('how'), canvas = $('c');
+const ROOM = { eye: [.35, .75, -.1], view: [.42, .62, 1.2], wide: 7.6 }; // the window and everything that burns, all in one picture
+const NOSE = V(1.35, 2.13, -3.05), F = { on: false, phase: 'burn', t: 0, clock: 0, idle: 0, aim: null, loaded: 0 }; let calls = 0;
+const tell = text => { if (how.textContent !== text) how.textContent = text; how.hidden = !text; };
+const next = p => { F.phase = p; F.t = 0; F.idle = 0; };
+
+// ---- Flames: three licks each, a cooler color outside and a hot one in front
+const lick = new T.LatheGeometry([[0, 0], [.15, .03], [.225, .15], [.2, .31], [.115, .5], [.04, .66], [0, .76]].map(p => new T.Vector2(...p)), 14), skin = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), HOT = [skin('#ff4a12', .86), skin('#ff981c', .92), skin('#ffe88a', .95)], FRONT = V(.78, .3, 1.12).normalize();
+const flame = (p, x, y, z, size) => { const g = M.group(p, x, y, z), tongues = [[0, 0, 1], [-.2, .06, .62], [.2, -.05, .7]].map(([a, b, h], i) => { const t = M.group(g, a, 0, b); HOT.forEach((m, k) => { const o = new T.Mesh(lick, m); o.position.copy(FRONT).multiplyScalar(k * .1); o.scale.setScalar(1 - k * .27); o.renderOrder = 3 + k; t.add(o); }); t.userData = { h, s: i * 2.1 }; return t; }), glow = M.halo(g, '#ff7a26', 2.2, .4); glow.position.y = .35; g.visible = false; return { g, tongues, glow, size, k: 0, want: 0, hp: 1, wet: 0, mid: V(x, y + .3 * size, z), drift: null }; };
+const SPOTS = [[.3, .02, -1.0, 1.4], [2.45, .86, .95, 1], [-2.2, .92, -.75, 1.35], [-.35, .75, -2.05, 1.2], [2.45, .02, 2.7, 1.3], [-2.35, .02, 1.75, 1.25], [2.35, .95, -2.75, 1.05]], fires = SPOTS.map(p => flame(scene, ...p)), hat = flame(santa.userData.head, 0, .34, -.02, .62); hat.hp = 1.35;
+const light = new T.PointLight('#ff8a3c', 0, 9, 1.3); light.position.set(.2, 1.7, .2); scene.add(light);
+const smoke = Array.from({ length: 16 }, (_, i) => { const o = M.halo(scene, '#6a5570', 1, 0, false); o.userData = { t: i / 16 * 1.8, of: null }; return o; }), steam = Array.from({ length: 14 }, () => { const o = M.halo(scene, '#ffffff', 1, 0, false); o.userData = { t: 9, v: V(0, 0, 0) }; return o; }); let puffed = 0;
+const hiss = p => { SOUND.fx('hiss'); for (let i = 0; i < 6; i++) { const o = steam[puffed++ % steam.length]; o.position.copy(p).add(V(R(-.25, .25), R(0, .3), R(-.25, .25))); o.userData = { t: 0, v: V(R(-.5, .5), R(.7, 1.5), R(-.5, .5)) }; } };
+// Snow that stays where it landed
+const heaps = [], heap = f => { const g = M.group(f === hat ? santa.userData.head : scene); g.position.copy(f.g.position); if (f === hat) g.position.y -= .16; for (const [x, z, r] of [[0, 0, .26], [-.22, .06, .18], [.2, .1, .2], [.05, -.2, .17]]) M.ball(g, r, M.mat('#f6f3ff', .95), x, 0, z).scale.y = .55; g.scale.setScalar(.01); g.userData.size = f.size * (f === hat ? .95 : 1.1); heaps.push(g); return g; };
+
+// ---- The snow itself, from his nose to her finger
+const N = 170, flakes = new T.InstancedMesh(new T.SphereGeometry(1, 7, 6), new T.MeshStandardMaterial({ color: '#ffffff', emissive: '#cfe0ff', emissiveIntensity: .55, roughness: 1 }), N), dummy = new T.Object3D(), snow = Array.from({ length: N }, () => ({ t: 9, T: 1, a: V(0, 0, 0), b: V(0, 0, 0), r: .05, h: 0 })); flakes.frustumCulled = false; flakes.castShadow = false; scene.add(flakes); let spare = 0, due = 0, breath = 0;
+const nose = V(0, 0, 0), ray = new T.Raycaster(), ground = new T.Plane(V(0, 1, 0), -.15), v = V(0, 0, 0), at = V(0, 0, 0), seen = p => { v.copy(p).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+const near = (list, x, y, reach) => { let best = null, r = reach; for (const o of list) { const [a, b] = seen(o.where()), q = Math.hypot(a - x, b - y); if (q < r) { r = q; best = o; } } return best; };
+for (const f of fires) f.where = () => f.mid; hat.where = () => hat.g.getWorldPosition(at).setY(at.y + .15);
+
+// ---- The presents
+const SPREAD = [[-1.9, 2.75], [-1.35, 1.35], [-.8, .15], [.3, -1.15], [1.45, -1.05], [1.45, .55], [.3, 3.05], [2.0, 2.85], [-.55, -1.0]], gifts = bits.filter(o => o.userData.low).map((o, i) => { const g = { o, i, state: 'floor', t: 0, from: V(0, 0, 0), home: V(SPREAD[i % 9][0], .17, SPREAD[i % 9][1]), hop: 0, where: () => o.position }; return g; });
+const sleigh = M.sleigh(scene), pile = M.group(sleigh); sleigh.scale.setScalar(.82); sleigh.rotation.y = -PI / 2 - .25; sleigh.userData.sack.visible = false; sleigh.visible = false; const DOCK = V(.3, 4.25, -4.6), slot = i => V(-.36 + i % 3 * .36, .98 + (i / 3 | 0) * .02 + .1 * (i % 2), -.55 + (i / 3 | 0) * .46), spark = Array.from({ length: 20 }, (_, i) => { const o = M.put(scene, new T.OctahedronGeometry(.05), M.glow(['#ffd34d', '#ff8fbd', '#7fe0ff', '#ffffff'][i % 4], 1.4)); o.visible = false; o.castShadow = false; o.userData = { v: V(0, 0, 0), life: 0 }; return o; }); let lit = 0;
+const burst = (p, n) => { for (let i = 0; i < n; i++) { const o = spark[lit++ % spark.length], a = R(0, PI * 2); o.visible = true; o.position.copy(p); o.userData.v.set(Math.cos(a) * R(.6, 1.8), R(1, 2.6), Math.sin(a) * R(.6, 1.8)); o.userData.life = .7; } };
+let thief = null; const loop = V(-.3, .0, .3), send = g => { if (g.state === 'mouth') { thief = null; S.chase = null; SOUND.fx('bark'); S.wag = 3; dog.rotation.x = 0; dog.position.y = .06; } g.state = 'toss'; g.t = 0; g.from.copy(g.o.position); g.spin = V(R(-8, 8), R(-8, 8), R(-8, 8)); SOUND.fx('swipe'); burst(g.o.position, 5); };
+const steal = g => { // one of the last three is the dog's, he thinks
+  thief = { g, a: Math.atan2(dog.position.z - loop.z, dog.position.x - loop.x), t: 0, barks: 0 }; g.state = 'mouth'; SOUND.fx('bark'); S.follow = false; S.chase = { step(d) {
+    if (!thief) return; thief.t += d; thief.a += d * 2.3; const k = ease(thief.t, 0, .5), x = lerp(dog.position.x, loop.x + Math.cos(thief.a) * 1.0, Math.max(.12, k)), z = lerp(dog.position.z, loop.z + Math.sin(thief.a) * 1.0, Math.max(.12, k)), dx = x - dog.position.x, dz = z - dog.position.z; S.trot = (S.trot || 0) + d * 13; dog.position.set(x, .06 + Math.abs(Math.sin(S.trot)) * .15, z); if (Math.hypot(dx, dz) > .001) dog.rotation.y = Math.atan2(dx, dz); dog.rotation.x = Math.sin(S.trot * 2) * .1; if (thief.t > 1.2 + thief.barks * 1.5) { thief.barks++; SOUND.fx('bark'); }
+  } }; };
+
+// ---- Her finger
+const press = e => { if (!F.on) return; F.idle = 0; if (F.phase === 'gifts') { const g = near(gifts.filter(g => g.state === 'floor' || g.state === 'mouth'), e.clientX, e.clientY, 64) || (thief && near([{ where: () => dog.position, g: thief.g }], e.clientX, e.clientY, 90) || {}).g; if (g) { F.used = true; send(g); } return; } F.aim = [e.clientX, e.clientY]; F.used = true; }, drag = e => { if (F.on && F.aim) { F.aim = [e.clientX, e.clientY]; F.idle = 0; } }, let_go = () => { F.aim = null; }, EVENTS = [['pointerdown', press], ['pointermove', drag], ['pointerup', let_go], ['pointercancel', let_go]];
+for (const [name, f] of EVENTS) canvas.addEventListener(name, f);
+const end = () => { for (const [name, f] of EVENTS) canvas.removeEventListener(name, f); tell(''); S.chase = null; F.on = false; };
+
+const burnt = () => fires.every(f => f.want === 0);
+return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.want) { f.want = .8; f.g.visible = true; SOUND.fx('hiss'); } }, count: SPOTS.length,
+  begin() { F.on = true; look(ROOM); fires.forEach(f => { f.want = 1; f.g.visible = true; }); next('snow'); F.how = 'Hold and drag to aim the snow'; },
+  step(d, still) {
+    F.t += d; F.clock += d; F.idle += d; const C = F.clock, all = [...fires, hat], head = deer() && deer().userData.head; let heat = 0, hit = null;
+    // where she is pointing: a flame if one is close, or the floor
+    if (head) head.updateWorldMatrix(true, false), nose.set(0, -.01, .36).applyMatrix4(head.matrixWorld); else nose.copy(NOSE); const blow = F.on && F.aim && (F.phase === 'snow' || F.phase === 'hat'); let to = null;
+    if (blow) { const burning = (F.phase === 'hat' ? [hat] : fires).filter(f => f.want > 0); hit = near(burning, ...F.aim, Math.max(58, Math.min(innerWidth, innerHeight) * .16)); if (hit) to = hit.where().clone(); else { ray.setFromCamera(new T.Vector2(F.aim[0] / innerWidth * 2 - 1, 1 - F.aim[1] / innerHeight * 2), cam); to = ray.ray.intersectPlane(ground, V(0, 0, 0)) || V(0, 0, 0); to.set(clamp(to.x, -3.4, 3.4), .1, clamp(to.z, -2.9, 3.2)); }
+      due += d * 110; breath -= d; if (breath <= 0) { breath = .13; SOUND.fx('swipe'); } while (due > 1) { due--; const s = snow[spare++ % N]; s.t = 0; s.a.copy(nose); s.b.copy(to).add(V(R(-.22, .22), R(-.12, .2), R(-.22, .22))); const far = s.a.distanceTo(s.b); s.T = .16 + far * .062; s.r = R(.05, .135); s.h = R(.05, .3) + far * .06; }
+      hero.rotation.y += Math.atan2(Math.sin(Math.atan2(to.x - hero.position.x, to.z - hero.position.z) - hero.rotation.y), Math.cos(Math.atan2(to.x - hero.position.x, to.z - hero.position.z) - hero.rotation.y)) * Math.min(1, d * 8); }
+    if (head) { const a = to || (F.phase === 'gifts' ? null : null), dx = a ? a.x - 1.35 : 0, dy = a ? a.y - 2.13 : 0, dz = a ? a.z + 3.4 : 1, yaw = a ? clamp(Math.atan2(dx, dz), -1.1, 1.1) : .35 * Math.sin(C * .9), pitch = a ? clamp(Math.atan2(-dy, Math.hypot(dx, dz)), -.3, .8) : .12 * Math.sin(C * 1.6), k = Math.min(1, d * 12); F.yaw = lerp(F.yaw || 0, yaw, k); F.pitch = lerp(F.pitch || 0, pitch, k); F.nod = Math.max(0, (F.nod || 0) - d * 3.2); head.rotation.set(F.pitch - 1.1 * Math.sin(F.nod * PI), F.yaw, blow ? .05 * Math.sin(C * 46) : 0); }
+    for (let i = 0; i < N; i++) { const s = snow[i]; s.t += d; const u = s.t / s.T; if (u < 1.25 && s.T < 5) { const q = Math.min(1, u); dummy.position.lerpVectors(s.a, s.b, q); dummy.position.y += s.h * Math.sin(q * PI); dummy.scale.setScalar(s.r * (u > 1 ? 1 - (u - 1) * 4 : .55 + .6 * q)); } else dummy.scale.setScalar(0); dummy.updateMatrix(); flakes.setMatrixAt(i, dummy.matrix); } flakes.instanceMatrix.needsUpdate = true;
+
+    for (const f of all) {
+      if (hit === f) { f.wet = Math.min(1, f.wet + d * 5); f.hp -= d * 1.15; f.heap ||= heap(f); if (f.hp <= 0) { f.want = 0; hiss(f.where()); burst(f.where(), 6); } } else { f.wet = Math.max(0, f.wet - d * 3); if (f.want && f.hp < 1) f.hp = Math.min(1, f.hp + d * .07); }
+      const goal = f.want ? f.want * (.45 + .55 * clamp(f.hp, 0, 1)) : 0; f.k = lerp(f.k, goal, Math.min(1, d * (f.want ? 4 : 9))); f.g.visible = f.k > .02; if (!f.g.visible) continue; heat += f.k * f.size; f.g.scale.setScalar(f.k * f.size * (1 + (still ? 0 : .04 * Math.sin(C * 17 + f.size * 9)))); f.glow.material.opacity = .32 + .1 * Math.sin(C * 13 + f.size * 7);
+      for (const t of f.tongues) { const u = t.userData, w = C * (6 + u.h * 3) + u.s + f.size * 5; t.scale.set(1 + .1 * Math.sin(w * 1.3), u.h * (1.12 + (still ? 0 : .2 * Math.sin(w * 1.7) + .1 * Math.sin(w * 3.1))) * (1 - .3 * f.wet), 1 + .1 * Math.cos(w)); t.rotation.z = (still ? 0 : .13 * Math.sin(w)) + .3 * f.wet * Math.sin(C * 31); t.rotation.x = .1 * Math.cos(w * .8); }
+    }
+    light.intensity += ((heat ? 3 + heat * 1.6 : 0) * (1 + (still ? 0 : .12 * Math.sin(C * 19) + .08 * Math.sin(C * 31))) - light.intensity) * Math.min(1, d * 12); for (const g of heaps) g.scale.setScalar(lerp(g.scale.x, g.userData.size, Math.min(1, d * 2.6)));
+    const burning = all.filter(f => f.k > .1); smoke.forEach((o, i) => { const u = o.userData; u.t += d; if (u.t > 1.8) { u.t = 0; u.of = burning.length ? burning[(i + (C * 3 | 0)) % burning.length].where().clone() : null; if (u.of) o.position.copy(u.of).add(V(R(-.1, .1), .35, R(-.1, .1))); } const k = u.t / 1.8; o.visible = !!u.of; if (u.of) { o.position.y += d * 1.1; o.position.x += d * .12 * Math.sin(C + i); o.scale.setScalar(.3 + k * .9); o.material.opacity = .22 * Math.sin(k * PI); } });
+    for (const o of steam) { const u = o.userData; u.t += d; const k = u.t / 1.1; o.visible = k < 1; if (k < 1) { o.position.addScaledVector(u.v, d); o.scale.setScalar(.4 + k * 1.1); o.material.opacity = .7 * (1 - k); } } for (const o of spark) if (o.visible) { const u = o.userData; u.life -= d; u.v.y -= d * 5; o.position.addScaledVector(u.v, d); o.scale.setScalar(clamp(u.life * 1.7, .01, 1)); o.visible = u.life > 0; }
+
+    if (F.on && (F.phase === 'snow' || F.phase === 'hat')) tell(!F.used || F.idle > 5 ? F.how : '');
+    if (F.phase === 'snow' && burnt()) next('sigh'); // all out. Except for one
+    else if (F.phase === 'sigh') { if (F.t > .7 && !hat.want) { hat.want = 1; SOUND.fx('launch'); look({ eye: [.95, 1.25, 1.6], view: [.45, .4, 1.25], wide: 4.4 }); } if (F.t > 1.3) next('hat'); }
+    else if (F.phase === 'hat' && !hat.want) { next('cold'); F.aim = null; SOUND.fx('bark'); S.wag = 3; }
+    else if (F.phase === 'cold' && F.t > 1.5) { next('gifts'); F.used = false; look(ROOM); sleigh.visible = true; SOUND.fx('jingle'); SOUND.fx('whoosh'); gifts.forEach((g, i) => { g.t = -i * .05; g.from.copy(g.o.position); g.state = 'hop'; g.o.userData.v = null; }); }
+    if (sleigh.visible) { const k = F.phase === 'gifts' ? ease(F.t, 0, 1.3) : 1, off = F.phase === 'off' ? ease(F.t, .9, 2.2) : 0; F.dip = Math.max(0, (F.dip || 0) - d * 3); sleigh.position.set(DOCK.x + (1 - k) * 9, DOCK.y + (1 - k) * 1.5 + .07 * Math.sin(C * 1.7) - .14 * Math.sin(F.dip * PI) + off * .6, DOCK.z); sleigh.rotation.z = .04 * Math.sin(C * 1.3); }
+    if (F.phase === 'gifts') {
+      for (const g of gifts) { g.t += d; const o = g.o;
+        if (g.state === 'hop') { const k = clamp(g.t / .55, 0, 1); if (g.t > 0) { o.position.lerpVectors(g.from, g.home, k); o.position.y += .7 * Math.sin(k * PI); o.rotation.set(0, g.i * .7 + k * PI * 2, 0); } if (k >= 1) { g.state = 'floor'; g.t = 0; } }
+        else if (g.state === 'floor') { const wait = (C * .9 + g.i * .37) % 1.6; o.position.copy(g.home); o.position.y += !still && wait < .35 ? .1 * Math.sin(wait / .35 * PI) * (F.idle > 4 ? 2.4 : 1) : 0; }
+        else if (g.state === 'mouth') { o.position.copy(dog.localToWorld(at.set(0, .5, .82))); o.rotation.set(0, dog.rotation.y, .12 * Math.sin(C * 9)); }
+        else if (g.state === 'toss') { const k = clamp(g.t / .5, 0, 1); o.position.lerpVectors(g.from, nose.lengthSq() ? nose : NOSE, k); o.position.y += .9 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.y += g.spin.y * d; if (k > .75) F.nod = Math.max(F.nod || 0, .9); if (k >= 1) { g.state = 'head'; g.t = 0; g.from.copy(o.position); SOUND.fx('twang'); } }
+        else if (g.state === 'head') { const k = clamp(g.t / .6, 0, 1), goal = sleigh.localToWorld(at.copy(slot(g.i))); o.position.lerpVectors(g.from, goal, k); o.position.y += 1.2 * Math.sin(k * PI); o.position.z += .5 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.z += g.spin.z * d; if (k >= 1) { g.state = 'in'; pile.attach(o); o.position.copy(slot(g.i)); o.rotation.set(0, g.i * .5, 0); F.loaded++; F.dip = 1; SOUND.fx('pop'); SOUND.fx('clink'); burst(goal, 6); } } }
+      const left = gifts.filter(g => g.state === 'floor'); if (left.length <= 3 && left.length && !F.stolen && F.t > 1.5) { F.stolen = true; steal(left.reduce((a, b) => a.o.position.distanceTo(dog.position) < b.o.position.distanceTo(dog.position) ? a : b)); }
+      tell(F.t < .8 ? '' : F.loaded === gifts.length ? '' : !F.used || F.idle > 5 ? thief ? 'Tap the dog' : 'Tap the presents to load the sleigh' : `${F.loaded} of ${gifts.length}`); if (F.loaded === gifts.length) { next('off'); SOUND.fx('jingle'); F.nod = 1; }
+    } else if (F.phase === 'off' && F.t > 1.7 && !calls++) { end(); done(); }
+  } };
+};

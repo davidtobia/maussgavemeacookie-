@@ -12,8 +12,9 @@
 //                   takeBall (the ball on the shelf), throwBall (at the dog), nutcracker (as the close-up opens, thought only)
 // In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken (thought only)
 // On the radio's display:     stationBallet, stationTrap, stationDubstep, stationOrchestra, stationCountry (thought only)
+// Little things she can tap:   tree, teddy, pic, pack, boots, rad, mug, sock, hero (thought only)
 // Thoughts that come by themselves: optional, below
-// On their own:     start (her thoughts right after the poem, one after the other), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, pray (on her knees),
+// On their own:     start (her thoughts right after the poem, one after the other), tv0 to tv3 (one channel each, instead of tv), tv4 (the Christmas movie), dogCaught, pray (on her knees),
 //                   nutCracked, nutShattered, midnightSnack (after the last bite), midnight (getting into bed), phone (picking up her phone in bed),
 //                   cantSleep (once the battery dies), crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
 //                   morning (she wakes up on Christmas day), prize (Santa), lastWords (the very end)
@@ -49,6 +50,12 @@ window.WORDS = {
     { name: 'Stupid Ho 2', from: 'textHo2' },
     { name: 'Braindead Dumbass', texts: ['how can I make money without a job', 'can you send me your dentist?', 'Where can I get a sandwich?', 'Do you know any French people?'] },
     { name: 'How Does Idiot Even Have A Phone', texts: ['festival?', 'Let’s invent a drug', 'I need matches'], reply: { after: 1, text: 'oki' } }],
+  // The clock by the bed. X is the time that is left, such as 1 hour and 52 minutes
+  clock: ['only X left before midnight!'],
+  // The TV, whatever is on
+  tv: ['stim stim stim stim'],
+  // What she taps to get up from praying
+  amen: ['done praying, I hope He listens'],
   // The note tied to the gun when it comes back through the window
   returned: 'we already have this, throw us some chicken',
   // The dog, whenever she talks to him. It depends on the station that is on. With the ballet, which is on from the start, it also depends on whether he has had anything to eat

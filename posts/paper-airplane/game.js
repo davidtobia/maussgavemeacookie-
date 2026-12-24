@@ -103,7 +103,7 @@ function tuneRadio(act) {
 }
 // The TV: every tap turns it over. The Christmas movie comes third
 const TURNS = [1, 0, MOVIE, 3, 2, -1];
-function flip(act) { const n = TURNS[S.flips++ % TURNS.length]; tune(n); SOUND.fx('click'); S.focus = act; S.rest = 3.4; if (n >= 0) muse('tv' + n); did(n === MOVIE ? 'movie' : act); }
+function flip(act) { const n = TURNS[S.flips++ % TURNS.length]; tune(n); SOUND.fx('click'); S.focus = act; S.rest = 3.4; if (n >= 0) muse((WORDS['tv' + n] || []).length ? 'tv' + n : 'tv'); did(n === MOVIE ? 'movie' : act); }
 
 // The journal: a page in her own hand, with a line through whatever is done
 function readJournal(act) {
@@ -113,9 +113,14 @@ $('journal').onclick = () => { $('journal').hidden = true; S.busy = false; S.foc
 
 // On her knees beside the bed. The lights go down for a moment
 const motes = Array.from({ length: 16 }, (_, i) => { const o = new T.Mesh(new T.OctahedronGeometry(.022), new T.MeshBasicMaterial({ color: ['#ffe9a8', '#ffd0e4', '#ffffff'][i % 3], transparent: true, opacity: 0 })); scene.add(o); return o; });
-function kneel() { S.pray = 5.4; S.back = hero.position.clone(); hero.position.set(-.9, .1, -1.12); hero.rotation.y = -Math.PI / 2; SOUND.asleep(true); SOUND.fx('pray'); muse('pray'); }
+// The music fades, there is only a little wind outside, and she stays there until she says she is done
+const AMEN = 1; // where the clock on it waits for her
+function kneel() { S.pray = 5.4; S.amen = 0; S.focus = 'pray'; S.back = hero.position.clone(); hero.position.set(-.9, .1, -1.12); hero.rotation.y = -Math.PI / 2; SOUND.hush(true); SOUND.fx('pray'); muse('pray'); }
+function amen() { shut(); $('box').classList.remove('slow'); S.amen = 2; S.pray = Math.min(S.pray, .9); SOUND.hush(false); }
 function praying(d) {
-  const on = S.pray > 0; if (on) { S.pray -= d; const k = Math.min(1, (5.4 - S.pray) * 2.5, Math.max(0, S.pray) * 2.5); H.body.position.y = -.2 * k; H.body.rotation.x = .16 * k; H.head.rotation.x = .3 * k; H.arms.forEach((a, i) => { a.rotation.x = -1.75 * k; a.rotation.z = (i ? 1 : -1) * (.5 - .98 * k); }); if (S.pray <= 0) { hero.position.copy(S.back); H.body.rotation.x = H.head.rotation.x = H.body.position.y = 0; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .5); SOUND.asleep(false); S.focus = null; } }
+  const on = S.pray > 0; if (on) { S.pray = Math.max(S.pray - d, S.amen === 2 ? 0 : AMEN); if (!S.amen && S.pray < 2.2) { S.amen = 1; const say = line('amen').text; if (say) { panel({ kind: 'slow' }); fill(press(say, amen)); } else amen(); }
+    const k = Math.min(1, (5.4 - S.pray) * 1.2, Math.max(0, S.pray) * 2.5), breath = .012 * Math.sin(clock * 1.5); H.body.position.y = -.2 * k + breath * k; H.body.rotation.x = .16 * k; H.head.rotation.x = .3 * k; H.arms.forEach((a, i) => { a.rotation.x = -1.75 * k; a.rotation.z = (i ? 1 : -1) * (.5 - .98 * k); });
+    if (S.pray <= 0) { hero.position.copy(S.back); H.body.rotation.x = H.head.rotation.x = H.body.position.y = 0; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .5); S.focus = null; did('pray'); } }
   grace.intensity += ((on ? 7 : 0) - grace.intensity) * Math.min(1, d * 2.5); motes.forEach((o, i) => { const u = (clock * .28 + i / motes.length) % 1, a = i * 2.4 + clock * .5; o.position.set(-1.0 + .55 * Math.cos(a), .3 + u * 1.7, -1.1 + .5 * Math.sin(a)); o.material.opacity = grace.intensity / 7 * Math.sin(u * Math.PI); o.rotation.y = clock * 2 + i; });
 }
 
@@ -173,7 +178,7 @@ const ACT = {
   putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => ['cookies', 'snack', ...STOCK].includes(S.carrying), simple: () => S.carrying !== 'cookies' && S.carrying !== 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
   journal: { at: [1.5, 1.55], mark: [2.78, 1.08, 1.1], of: [table.userData.journal], view: [.5, 1.1, .8], wide: 2.4, eye: [2.7, .9, 1.05], open: readJournal, run() {} },
   eat: { at: [2.45, 2.25], mark: [3.2, 1.2, 2.42], of: [cart], open: makeSnack, run() {} },
-  pray: { at: [-.8, -1.12], mark: [-1.0, .42, -1.12], of: [pillow], takes: 5.4, view: [.3, .3, 1], wide: 3, eye: [-1.05, .75, -1.05], simple: () => true, run: kneel },
+  pray: { at: [-.8, -1.12], mark: [-1.0, .42, -1.12], of: [pillow], takes: 5.4, view: [.3, .3, 1], wide: 3, eye: [-1.05, .75, -1.05], open: kneel, run() {} },
   radio: { at: [1.3, .5], mark: [2.55, 1.75, .38], of: [table.userData.radio], view: [.75, .5, 1.1], wide: 3.6, eye: [.78, .62, -.2], open: tuneRadio, run() {} },
   window: { at: [1.35, -2.35], mark: [1.2, 2.3, -3.3], of: [scene.userData.things.win], open: act => give.window(() => outside(act)) || outside(act), run() { S.gust = 10; } },
   nutcracker: { at: [.85, -1.3], mark: [.55, 1.62, -2.0], of: [nut], open: crack, run() {} },
@@ -182,7 +187,7 @@ const ACT = {
   takeBall: { part: true, at: [1.35, -2.05], mark: [1.86, 2.4, -3.1], of: [kitchen.userData.ball], ok: () => kitchen.userData.ball.visible, run() { carry('ball'); } },
   throwBall: { part: true, at: [-.45, 1.75], mark: [.1, 1.5, .8], of: [], ok: () => S.carrying === 'ball', takes: 14, run() { S.thrown = true; carry(null); S.shot = { eye: [-.3, .55, 1.6], view: [.6, .75, 1.2], wide: 4.2 }; S.chase = CATCH({ scene, hero, dog, S, done() { S.chase = null; S.follow = FOLLOW(hero, dog, S); S.shot = null; S.focus = null; const n = nodeFor('dogCaught'); if (n && n.choices) talk('dogCaught', null, n); else think(typeof n === 'string' ? n : n && n.thought); did('throwBall'); } }); } },
   stockings: { at: [2.6, -1.75], mark: [.97, .62, -2.7], of: [basket], ok: () => !S.done.stockings, view: [.22, .3, 1], wide: 2.2, eye: [1.22, 1.0, -3.2], open: hangUp, run() {} },
-  clock: { at: [-2.55, .5], mark: [-3.0, 1.35, .35], of: [clock3d], view: [1.2, .3, .55], wide: 2.6, eye: [-3.3, 1.95, .4], run() {} },
+  clock: { at: [-1.45, .62], mark: [-3.0, 1.35, .35], of: [clock3d], view: [1.2, .86, .5], wide: 3.2, eye: [-2.7, 1.4, .45], simple: () => true, run() { think(line('clock').text.replace('X', timeLeft(S.minutes + 1))); } },
   calendar: { at: [-.85, -1.05], mark: [-2.0, 2.5, -3.3], of: [calendar], view: [.35, .3, 1.2], wide: 2.3, eye: [-2.0, 2.55, -3.4], run() { S.sway = 1.4; } }
 };
 kitchen.userData.ball.traverse(o => o.userData.act = 'takeBall');
@@ -231,11 +236,13 @@ const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttri
 const LAST = 24 * 60, BED = LAST - 15, PACE = (BED - 22 * 60) / 90; let finale = null, ending = null;
 const walkTo = (x, z) => { goal = new T.Vector3(x, 0, z); then = null; stuck = 0; }; walkTo.done = () => !goal;
 function bedtime(straight) { // straight to midnight, for testing the crash
-  if (finale) return; S.put = true; S.minutes = straight ? LAST : BED; if (!straight) chime(0); SOUND.loud = 1; /* the radio's volume stays in the apartment */ carry(null); S.drink = 0; S.focus = null; S.think = 0; later.length = 0; if (S.channel !== MOVIE) tune(MOVIE); 
+  if (finale) return; S.put = true; if (S.musing) { S.musing = null; S.busy = false; $('idea').hidden = true; } S.minutes = straight ? LAST : BED; if (!straight) chime(0); SOUND.loud = 1; /* the radio's volume stays in the apartment */ carry(null); S.drink = 0; S.focus = null; S.think = 0; later.length = 0; if (S.channel !== MOVIE) tune(MOVIE); 
   finale = FINALE({ scene, S, hero, dog, walkTo, straight, carry, think: muse, wrote: moment => !!line(moment).text, look: s => S.shot = s, dark: yes => { S.lamp = !yes; SOUND.asleep(yes); S.night = yes; if (!yes) tune(-1); },
     trouble() { S.done.trouble = true; }, lie() { goal = null; S.asleep = true; hero.position.set(-2.15, .74, -2.1); hero.rotation.y = 0; H.body.rotation.x = -Math.PI / 2; H.body.position.set(0, .16, .6); },
     wake(x, z, turn) { S.asleep = S.phone = false; H.body.rotation.set(0, 0, 0); H.body.position.set(0, 0, 0); hero.position.set(x, 0, z); hero.rotation.y = turn; } });
 }
+// How long until midnight, the way she would say it
+const timeLeft = m => { const n = Math.max(1, Math.round(LAST - m)), h = Math.floor(n / 60), q = n % 60, many = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`; return [h && many(h, 'hour'), q && many(q, 'minute')].filter(Boolean).join(' and '); };
 const clockText = m => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(Math.floor(m % 60)).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 function step(d) {
   if (GAME.paused) return; if (GAME.stage) return GAME.stage.step(d);
@@ -296,7 +303,7 @@ function under(x, y) {
   if (u.act && (!ACT[u.act].ok || ACT[u.act].ok() || u.act === 'dog')) return { act: u.act }; if (u.fun) return { fun: u.fun }; act = near(30); return act ? { act } : { point: h && h.point };
 }
 $('c').addEventListener('pointerdown', e => {
-  if (S.musing) return S.musing.next(); if (give.tap()) return; if (S.hang) return hook(e); if (!idle()) return; S.focus = null; S.rest = 0; S.still = 0; const o = under(e.clientX, e.clientY); if (o.act) go(o.act); else if (o.fun) { fun.tap(o.fun); S.tries[o.fun] = (S.tries[o.fun] || 0) + 1; } else if (o.point) go(null, o.point);
+  if (S.musing) return S.musing.next(); if (give.tap()) return; if (S.hang) return hook(e); if (!idle()) return; S.focus = null; S.rest = 0; S.still = 0; const o = under(e.clientX, e.clientY); if (o.act) go(o.act); else if (o.fun) { fun.tap(o.fun); muse(o.fun.replace(/\d+$/, '')); S.tries[o.fun] = (S.tries[o.fun] || 0) + 1; } else if (o.point) go(null, o.point);
 });
 let hovered = 0; $('c').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || GAME.stage || OPENING.active || e.timeStamp - hovered < 60) return; hovered = e.timeStamp; const o = idle() && under(e.clientX, e.clientY); $('c').style.cursor = o && (o.act || o.fun) ? 'pointer' : ''; });
 for (const a of Object.values(ACT)) a.m.visible = false;

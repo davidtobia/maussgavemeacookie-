@@ -11,6 +11,7 @@ body{font:18px/1.4 Fredoka,system-ui,sans-serif;color:#59203f;-webkit-user-selec
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #box{position:fixed;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;padding:18px;background:#fff3f3;border-radius:24px;box-shadow:0 10px 30px #1a0d3588}
 #box p{margin:0;white-space:pre-line}
+#box.slow{background:none;box-shadow:none;padding:0;animation:rise 1.6s ease both}#box.slow #picks button{text-align:center;padding:16px 20px}@keyframes rise{from{opacity:0}}
 #picks{display:grid;gap:8px;margin-top:14px}
 #picks.songs{grid-template-columns:1fr 1fr}
 #picks.songs button{text-align:center;display:grid;place-items:center}
@@ -98,6 +99,7 @@ button:focus-visible{outline:3px solid #d62f72}
 #elfBar{height:22px;margin:12px auto 0;max-width:240px;padding:4px;border-radius:11px;background:#59203f}#elfBar i{display:block;height:100%;width:0;border-radius:7px;background:#ffb92e;transition:width .15s}
 #elf .work,#elf .joy{display:none}#elf.work .ask,#elf.joy .ask{display:none}#elf.work .work{display:block}#elf.joy #elfBox:not(:has(#elfLine:not([hidden]))){visibility:hidden}
 @media(min-aspect-ratio:5/4){#elfBox{left:auto;right:24px;bottom:auto;top:50%;width:min(44vw,400px);transform:translateY(-50%)}}
+#how{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 40px);padding:11px 20px;border-radius:22px;background:#fff3f3;font-weight:600;text-align:center;pointer-events:none;box-shadow:0 6px 20px #1a0d3577}
 #tap{position:fixed;left:50%;top:70%;width:74px;height:74px;margin:-37px;border:4px solid #fff;border-radius:50%;pointer-events:none;animation:pulse 1.5s infinite}
 #tap::after{content:'';position:absolute;inset:17px;border-radius:50%;background:#fff}
 @keyframes pulse{50%{transform:scale(1.25);opacity:.5}}
@@ -121,6 +123,7 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="marks" hidden></div>
 <div id="err" hidden>This browser could not start 3D graphics.</div>
 <div id="tap" hidden></div>
+<div id="how" aria-live="polite" hidden></div>
 <div id="pad" hidden><svg viewBox="0 0 65 65"><path d="M32.5 3l-5 6h10zM32.5 62l-5-6h10zM3 32.5l6-5v10zM62 32.5l-6-5v10z" fill="currentColor"/></svg><i></i><b id="hint"></b></div>
 <div id="bubble" aria-live="polite" hidden></div>
 <button id="skip" class="round" aria-label="Skip this scene" hidden><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button>
@@ -137,28 +140,28 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
 <section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
-<script src="three.min.js?v=25"></script>
-<script src="words.js?v=25"></script>
-<script src="models.js?v=25"></script>
-<script src="music.js?v=25"></script>
-<script src="arms.js?v=25"></script>
-<script src="dance.js?v=25"></script>
-<script src="land.js?v=25"></script>
-<script src="cast.js?v=25"></script>
-<script src="places.js?v=25"></script>
-<script src="sleigh.js?v=25"></script>
-<script src="ride.js?v=25"></script>
-<script src="rides.js?v=25"></script>
-<script src="crash.js?v=25"></script>
-<script src="catch.js?v=25"></script>
-<script src="opening.js?v=25"></script>
-<script src="give.js?v=25"></script>
-<script src="fridge.js?v=25"></script>
-<script src="nut.js?v=25"></script>
-<script src="snack.js?v=25"></script>
-<script src="fun.js?v=25"></script>
-<script src="reels.js?v=25"></script><script src="team.js?v=25"></script>
-<script src="phone.js?v=25"></script>
-<script src="skip.js?v=25"></script>
-<script src="game.js?v=25"></script>
+<script src="three.min.js?v=26"></script>
+<script src="words.js?v=26"></script>
+<script src="models.js?v=26"></script>
+<script src="music.js?v=26"></script>
+<script src="arms.js?v=26"></script>
+<script src="dance.js?v=26"></script>
+<script src="land.js?v=26"></script>
+<script src="cast.js?v=26"></script>
+<script src="places.js?v=26"></script>
+<script src="sleigh.js?v=26"></script>
+<script src="ride.js?v=26"></script>
+<script src="rides.js?v=26"></script>
+<script src="fire.js?v=26"></script><script src="crash.js?v=26"></script>
+<script src="catch.js?v=26"></script>
+<script src="opening.js?v=26"></script>
+<script src="give.js?v=26"></script>
+<script src="fridge.js?v=26"></script>
+<script src="nut.js?v=26"></script>
+<script src="snack.js?v=26"></script>
+<script src="fun.js?v=26"></script>
+<script src="reels.js?v=26"></script><script src="team.js?v=26"></script>
+<script src="phone.js?v=26"></script>
+<script src="skip.js?v=26"></script>
+<script src="game.js?v=26"></script>
 </body></html>
