@@ -4,10 +4,11 @@
 // node   = { thought: '', choices: [ choice, ... ] }
 // choice = { say: '', does: true, then: '' }
 //   does: true  she goes through with the action        does: false  she doesn't
+//   song: 'trap'   switches the music: ballet, trap, dubstep, violin or screwed
 //   then: what appears afterwards. Either text, or another node with its own choices.
 //
 // Before an action: sleep, tv, water, takeCookies, putCookies, takeCarrots, putCarrots,
-//                   lamp, window, nutcracker, dog, clock, calendar
+//                   lamp, window, nutcracker, dog, clock, calendar, radio (thought only)
 // On their own:     start (when the game opens), tv0 to tv3 (after each channel appears)
 window.WORDS = {
   // The opening. The mouse yells one of these at each wreath, in order

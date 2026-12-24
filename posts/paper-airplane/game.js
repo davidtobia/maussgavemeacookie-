@@ -32,14 +32,21 @@ const later = []; // things to show once an action has finished
 function open(node, act) {
   if (typeof node === 'string') node = { thought: node };
   const choices = (node && node.choices || []).filter(c => c.say), blank = !!act && !choices.length;
-  const pick = c => { $('box').hidden = true; S.busy = false; if (c.does && act) { ACT[act].run(); if (!ACT[act].view) S.minutes = Math.min(S.minutes + 8, 23 * 60 + 59); if (c.then) later.push([ACT[act].takes || .8, c.then, act]); else S.focus = null; } else if (c.then) open(c.then, act); else S.focus = null; };
+  const pick = c => { $('box').hidden = true; S.busy = false; if (c.song) SOUND.play(c.song); if (c.does && act) { ACT[act].run(); if (!ACT[act].view) S.minutes = Math.min(S.minutes + 8, 23 * 60 + 59); if (c.then) later.push([ACT[act].takes || .8, c.then, act]); else S.focus = null; } else if (c.then) open(c.then, act); else S.focus = null; };
   const button = (label, c, icon) => { const b = document.createElement('button'); if (icon) { b.innerHTML = icon; b.ariaLabel = label; } else b.textContent = label; b.onclick = e => { e.stopPropagation(); pick(c); }; return b; };
   $('line').textContent = node && node.thought || ''; $('picks').className = blank ? 'blank' : '';
   $('picks').replaceChildren(...(blank ? [button('Do it', { does: true }, ICON.yes), button('Walk away', {}, ICON.no)] : choices.map(c => button(c.say, c))));
   $('picks').hidden = !blank && !choices.length; $('box').onclick = $('picks').hidden ? () => pick({}) : null; $('box').hidden = false; S.busy = true; if (act) S.focus = act;
 }
+// The radio's box: songs change as she taps them, and it stays open until she walks away
+const SONGS = { ballet: 'Ballet', trap: 'Trap', dubstep: 'Dubstep', violin: 'Violin', screwed: 'Chopped & screwed' };
+function tuneRadio(act) {
+  const node = nodeFor(act), names = { ...SONGS, ...(window.WORDS || {}).songs }, close = () => { $('box').hidden = true; S.busy = false; S.focus = null; };
+  const list = Object.keys(SONGS).map(k => { const b = document.createElement('button'); b.textContent = names[k]; b.dataset.song = k; b.onclick = () => { SOUND.play(k); mark(); }; return b; }), mark = () => list.forEach(b => b.setAttribute('aria-pressed', b.dataset.song === SOUND.playing)); mark();
+  const x = document.createElement('button'); x.innerHTML = ICON.no; x.ariaLabel = 'Walk away'; x.onclick = close; $('line').textContent = typeof node === 'string' ? node : node && node.thought || ''; $('picks').className = 'songs'; $('picks').replaceChildren(...list, x); $('picks').hidden = false; $('box').onclick = null; $('box').hidden = false; S.busy = true; S.focus = act;
+}
 const say = moment => { const n = nodeFor(moment); if (n) open(n); };
-const ask = act => open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
+const ask = act => ACT[act].songs ? tuneRadio(act) : open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
 $('sound').onclick = () => $('sound').setAttribute('aria-pressed', SOUND.toggle());
 
 // Things she can carry
@@ -54,6 +61,7 @@ const ACT = {
   takeCookies: { at: [1.75, -2.05], mark: [1.84, 1.62, -2.9], of: [kitchen], ok: () => !table.userData.cookies.visible && S.carrying !== 'cookies', run() { carry('cookies'); } },
   takeCarrots: { at: [3.1, -1.95], mark: [3.27, 2.45, -2.95], of: [fridge], ok: () => !table.userData.carrots.visible && S.carrying !== 'carrots', run() { carry('carrots'); } },
   putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => S.carrying === 'cookies' || S.carrying === 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
+  radio: { at: [1.3, .5], mark: [2.55, 2.0, .38], of: [table.userData.radio], view: [.75, .5, 1.1], wide: 3, eye: [2.5, 1.15, .4], songs: true, run() {} },
   window: { at: [1.35, -2.35], mark: [1.35, 3.0, -3.3], of: [], run() { S.gust = 10; } },
   nutcracker: { at: [.85, -1.3], mark: [.55, 1.75, -2.0], of: [nut], run() { S.chomp = 1.4; } },
   dog: { at: [.75, 1.75], mark: [.1, 1.5, .8], of: [dog], run() { S.wag = 2.4; } },
@@ -89,6 +97,7 @@ function step(d) {
   H.arms.forEach(a => a.rotation.x = S.drink > 0 ? -1.6 : arms); H.eyes.forEach(e => e.scale.y = S.sleep > 0 || t % 4 > 3.88 ? .15 : 1);
   for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const [, node, act] = later.splice(i, 1)[0]; if (S.busy) later.push([.2, node, act]); else { open(node); S.focus = act; } }
   const C = clock3d.userData, sec = still ? 0 : Math.floor(t); S.shown += (S.minutes - S.shown) * Math.min(1, d * 2.5); C.minute.rotation.z = -S.shown / 60 * Math.PI * 2; C.hour.rotation.z = -S.shown / 720 * Math.PI * 2; C.second.rotation.z = -sec / 60 * Math.PI * 2; C.swing.rotation.z = still ? 0 : .2 * Math.sin(t * Math.PI);
+  const D = table.userData.radio.userData, hit = still ? 0 : SOUND.beat ** 3; D.body.scale.set(1 + hit * .03, 1 + hit * .06, 1); D.speaker.scale.y = 1 + hit * .8; D.needle.position.x += (.06 + Object.keys(SONGS).indexOf(SOUND.playing) * .04 - D.needle.position.x) * Math.min(1, d * 6);
   if (S.sway > 0) S.sway -= d; calendar.rotation.z = S.sway > 0 ? .06 * S.sway * Math.sin(t * 9) : 0;
   if (S.chomp > 0) S.chomp -= d; nut.userData.jaw.position.y = -.07 - (S.chomp > 0 ? .05 * Math.abs(Math.sin(t * 14)) : 0);
   if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .56 + (still ? 0 : .012 * Math.sin(t * 2));

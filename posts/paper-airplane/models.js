@@ -145,7 +145,13 @@ M.fridge = p => {
 };
 M.table = p => {
   const g = group(p, 2.35, 0, .75); cyl(g, .78, .78, .09, WOOD, 0, .8, 0); cyl(g, .72, .72, .02, '#c67a4a', 0, .85, 0); cyl(g, .1, .1, .7, WOOD, 0, .42, 0); cyl(g, .36, .42, .08, WOOD, 0, .05, 0);
-  const cookies = M.cookies(g); cookies.position.set(-.25, .87, .05); const carrots = M.carrots(g); carrots.position.set(.2, .9, .3); cookies.visible = carrots.visible = false; Object.assign(g.userData, { cookies, carrots }); return g;
+  const cookies = M.cookies(g); cookies.position.set(-.25, .87, .05); const carrots = M.carrots(g); carrots.position.set(.2, .9, .3); cookies.visible = carrots.visible = false; const radio = M.radio(g); Object.assign(g.userData, { cookies, carrots, radio }); return g;
+};
+M.radio = p => { // an old pink set; the needle moves to each song
+  const g = group(p, .22, .86, -.36, .5), b = group(g); box(b, .62, .4, .24, PINK, 0, .24, 0, .09); box(b, .66, .05, .27, WOOD, 0, .035, 0, .02); const cone1 = cyl(b, .13, .13, .03, '#fff0dc', -.15, .24, .115); cone1.rotation.x = Math.PI / 2; const speaker = cyl(b, .1, .1, .035, '#8a4a5e', -.15, .24, .12); speaker.rotation.x = Math.PI / 2;
+  for (let i = -2; i <= 2; i++) box(b, .2 - Math.abs(i) * .03, .012, .012, GOLD, -.15, .24 + i * .035, .142, .004); box(b, .22, .1, .02, glow('#ffe6ae', .75), .14, .3, .118, .008); for (let i = 0; i < 5; i++) box(b, .006, .035, .006, '#8a4a5e', .06 + i * .04, .315, .131, .002);
+  const needle = box(b, .01, .085, .008, '#d9303f', .06, .3, .134, .002); for (const x of [.08, .2]) cyl(b, .032, .032, .04, GOLD, x, .17, .13).rotation.x = Math.PI / 2; const handle = put(b, new T.TorusGeometry(.17, .016, 8, 24, Math.PI), GOLD, 0, .42, 0); handle.scale.y = .5; const a = cyl(b, .007, .007, .5, '#cfc6d8', .24, .64, -.06); a.rotation.z = -.4; ball(b, .018, '#cfc6d8', .337, .87, -.06);
+  Object.assign(g.userData, { body: b, needle, speaker }); return g;
 };
 M.cookies = p => { const g = group(p); cyl(g, .3, .23, .045, '#ffffff', 0, .02, 0); for (const [x, y, z] of [[-.1, .06, 0], [.1, .06, -.05], [.02, .06, .14], [.01, .11, .03]]) { cyl(g, .11, .11, .05, '#cf8a49', x, y, z); for (let i = 0; i < 4; i++) ball(g, .018, '#4a2318', x + .055 * Math.cos(i * 1.7), y + .027, z + .055 * Math.sin(i * 1.7)); } return g; };
 M.carrots = p => { const g = group(p); for (let i = 0; i < 3; i++) { const c = group(g, 0, 0, i * .12 - .12); c.rotation.z = Math.PI / 2; c.rotation.y = .12 * i; cone(c, .06, .4, '#ff8a2b', 0, 0, 0); for (const s of [-1, 0, 1]) { const l = ball(c, .04, '#45b35c', s * .03, -.25, 0); l.scale.y = 1.9; } } return g; };
