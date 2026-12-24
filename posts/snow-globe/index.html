@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Locked</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{display:grid;place-items:center;padding:20px;overflow:hidden;background:linear-gradient(#2b1b52,#7a3f86 70%,#ff9dbb);color:#fff3f3;font:600 18px/1.4 Fredoka,ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+i{position:fixed;top:-12px;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}@keyframes fall{to{transform:translate(30px,105vh)}}
+form{position:relative;display:grid;gap:12px;width:min(320px,100%);justify-items:center}
+svg{width:170px;height:170px;overflow:visible}#lid{transform-origin:20px 60px;transition:transform .5s cubic-bezier(.3,1.8,.5,1)}.open #lid{transform:translate(-8px,-26px) rotate(-24deg)}.no svg{animation:no .4s}@keyframes no{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+label{font-size:20px}input,button{width:100%;height:56px;border:0;border-radius:18px;font:inherit;font-size:20px;text-align:center}
+input{background:#fff3f3;color:#59203f}input:focus-visible,button:focus-visible{outline:4px solid #ffce6b;outline-offset:2px}
+button{position:relative;overflow:hidden;background:#d62f72;color:#fff;cursor:pointer}button span{position:relative}button b{position:absolute;inset:0 auto 0 0;width:0;background:#ff5c9a}
+p{margin:0;min-height:26px;text-align:center}
+@media(max-height:520px){svg{width:100px;height:100px}}@media(prefers-reduced-motion:reduce){i,.no svg{animation:none}i{display:none}}
+</style></head><body>
+<form id="f"><svg viewBox="0 0 170 170" aria-hidden="true"><rect x="28" y="74" width="114" height="84" rx="8" fill="#ff5c9a"/><rect x="73" y="74" width="24" height="84" fill="#ffd34d"/><g id="lid"><rect x="18" y="50" width="134" height="30" rx="8" fill="#ff86b0"/><rect x="73" y="50" width="24" height="30" fill="#ffe08a"/><path d="M85 50C60 50 40 40 46 24s34 0 39 26c5-26 33-42 39-26s-14 26-39 26z" fill="none" stroke="#ffd34d" stroke-width="10" stroke-linejoin="round"/></g></svg>
+<label for="p">Passcode</label><input id="p" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="b"><b></b><span>Open</span></button><p id="m" role="status"></p></form>
+<script>
+{
+  const $ = i => document.getElementById(i), form = $('f'), note = $('m'), bar = document.querySelector('b'), label = document.querySelector('button span'), tidy = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  for (let n = 0; n < 26; n++) { const s = document.createElement('i'); s.style.cssText = `left:${n * 37 % 100}%;animation-duration:${7 + n % 6}s;animation-delay:-${n * 1.7 % 12}s;scale:${.5 + n % 4 * .25}`; document.body.append(s); }
+  let box = null, busy = false; const kept = { get() { try { return localStorage.getItem('opened') || ''; } catch { return ''; } }, set(v) { try { v ? localStorage.setItem('opened', v) : localStorage.removeItem('opened'); } catch {} } };
+  // The locked box starts loading right away, so it is usually here before the passcode is typed
+  const load = () => box ||= (async () => { const r = await fetch('box.bin?v=de6881c6'); if (!r.ok) throw Error(r.status); const all = +r.headers.get('content-length') || 0, parts = []; let n = 0; for (const s = r.body.getReader(); ;) { const { done, value } = await s.read(); if (done) break; parts.push(value); n += value.length; if (all) bar.style.width = Math.min(100, n / all * 100) + '%'; } bar.style.width = 0; return new Uint8Array(await new Blob(parts).arrayBuffer()); })().catch(e => { box = null; throw e; });
+  async function open(pass) {
+    if (busy || !pass) return; busy = true; form.className = ''; note.textContent = ''; label.textContent = 'Opening'; let data, plain;
+    try { data = await load(); } catch { busy = false; label.textContent = 'Open'; note.textContent = 'Could not load. Check the connection and try again.'; return; }
+    try { const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: data.slice(0, 16), iterations: 1000000 }, await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['decrypt']); plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.slice(16, 28) }, key, data.slice(28))); }
+    catch { busy = false; kept.set(''); label.textContent = 'Open'; note.textContent = 'That passcode did not work.'; form.className = 'no'; setTimeout(() => form.className = '', 500); return; }
+    kept.set(pass); form.className = 'open'; const n = new DataView(plain.buffer).getUint32(0), files = {}; let at = 4 + n, page = ''; for (const [name, size] of JSON.parse(new TextDecoder().decode(plain.subarray(4, at)))) { const b = plain.subarray(at, at += size); if (name === 'page') page = new TextDecoder().decode(b); else files[name] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); }
+    window.FILES = files; setTimeout(() => { document.open(); document.write(page); document.close(); }, 700);
+  }
+  form.onsubmit = e => { e.preventDefault(); $('p').blur(); open(tidy($('p').value)); }; load().catch(() => {});
+  // A link can carry the passcode after a #. It never leaves the phone, and it is taken out of the address bar at once
+  let link = ''; try { link = tidy(decodeURIComponent(location.hash.slice(1))); } catch {} if (link) history.replaceState(null, '', location.pathname + location.search); if (link || kept.get()) { $('p').value = link || kept.get(); open(link || kept.get()); }
+}
+</script></body></html>
