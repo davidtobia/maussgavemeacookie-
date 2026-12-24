@@ -12,9 +12,8 @@
 //                   takeBall (the ball on the shelf), throwBall (at the dog), nutcracker (as the close-up opens, thought only)
 // In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken (thought only)
 // On the radio's display:     stationBallet, stationTrap, stationDubstep, stationOrchestra, stationCountry (thought only)
-// If she stands still:        hintJournal (before she has read it), then one for each thing she hasn't done yet: hintMusic, hintSanta, hintStockings,
-//                   hintEat, hintPray, hintMovie, and hintBed when only bed is left
-// On their own:     start (when the game opens), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, pray (on her knees),
+// Thoughts that come by themselves: optional, below
+// On their own:     start (her thoughts right after the poem, one after the other), tv0 to tv3 (after each channel appears), tv4 (the Christmas movie), dogCaught, pray (on her knees),
 //                   nutCracked, nutShattered, midnightSnack (after the last bite), midnight (getting into bed), phone (picking up her phone in bed),
 //                   cantSleep (once the battery dies), crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
 //                   morning (she wakes up on Christmas day), prize (Santa), lastWords (the very end)
@@ -27,6 +26,21 @@ window.WORDS = {
     'stockings', 'tv4', 'phone', 'textHo2', 'pray', 'midnightSnack', 'nutShattered', 'nutCracked', 'cantSleep',
     'morning', 'prize', 'lastWords',
     'hintMusic', 'hintSanta', 'hintStockings', 'hintEat', 'hintPray', 'hintMovie', 'hintBed'],
+  // Right after the poem, one after the other. The clock starts at 10:00 PM, so midnight is 2 hours away
+  start: ['weird, what crackhead is throwing things through the window now?', 'I can’t get distracted. I have 2 hours to get all my chores done and get to sleep before Santa comes. He won’t come if I’m awake :/'],
+  // Thoughts that come by themselves in the apartment, once each, when everything listed for them is true:
+  //   after: 60            that many minutes have passed on the clock, which starts at 10:00 PM
+  //   still: 7             she has stood still for that many seconds
+  //   unless: 'journal'    she hasn't done this yet: journal (reading it), music, santa, stockings, eat, pray or movie. A list means none of them
+  //   done: 'music'        she has done this. A list means all of them
+  //   tried: 'fridge'      she has used this, or tapped it: any action above, or tree, teddy, pic, pack, boots, rad, hero
+  //   times: 3             ... that many times
+  // One without a thought shows its number from the list, and nothing at all in the finished game
+  optional: [
+    { key: 'hintJournal', after: 60, unless: 'journal', thought: 'I keep getting distracted. I think my journal has my to do list' },
+    { key: 'hintMusic', still: 7, unless: 'music' }, { key: 'hintSanta', still: 7, unless: 'santa' }, { key: 'hintStockings', still: 7, unless: 'stockings' },
+    { key: 'hintEat', still: 7, unless: 'eat' }, { key: 'hintPray', still: 7, unless: 'pray' }, { key: 'hintMovie', still: 7, unless: 'movie' },
+    { key: 'hintBed', still: 7, done: ['music', 'santa', 'stockings', 'eat', 'pray', 'movie'] }],
   // The journal on the table. The first line is the heading, and each line after it is crossed off once she has done it
   journal: ['checklist before Santa comes:', 'Put on Christmas music', 'Leave out a snack for Santa and his friends', 'Hang stockings', 'Make a midnight snack', 'Pray', 'Put on a Christmas movie', 'Start some shit'],
   // The three videos on her phone, in the pieces they appear in. Joined together, each one is the whole line

@@ -29,7 +29,7 @@ const screen = M.tex(96, 64, () => {}), CHANNELS = [
   (g, w, h) => { for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const v = 60 + Math.random() * 180 | 0; g.fillStyle = `rgb(${v},${v},${v + 15})`; g.fillRect(x, y, 4, 4); } }, M.mountains,
   (g, w, h) => ['#fff', '#ffe14d', '#4de0e0', '#4fd45e', '#ff5fc1', '#ef3b3b', '#3b52ef'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 7, 0, w / 7 + 1, h); }),
   (g, w, h) => { g.fillStyle = '#33120f'; g.fillRect(0, 0, w, h); for (const [c, s] of [['#ff5a1f', 1], ['#ffa62b', .7], ['#fff0a0', .4]]) { g.fillStyle = c; for (let i = 0; i < 5; i++) { const x = w * (.2 + i * .15); g.beginPath(); g.moveTo(x - 9 * s, h * .8); g.quadraticCurveTo(x - 6 * s, h * .5, x + (i % 2 ? 4 : -4), h * (.8 - .55 * s)); g.quadraticCurveTo(x + 8 * s, h * .5, x + 9 * s, h * .8); g.fill(); } } g.fillStyle = '#7a4128'; g.fillRect(w * .12, h * .78, w * .76, 9); }, movie], MOVIE = CHANNELS.length - 1;
-tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, carrying: null, sleep: 0, gust: 1, dim: 1, drink: 0, chomp: 0, wag: 0, sway: 0, busy: false, focus: null, shot: null, shake: 0, over: false, follow: false, eaten: [], minutes: 22 * 60, shown: 22 * 60, done: {}, think: 0, rest: 0, hang: null, gong: 0, sting: 0, pray: 0, still: 0, hinted: {}, flips: 0, read: false };
+tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, carrying: null, sleep: 0, gust: 1, dim: 1, drink: 0, chomp: 0, wag: 0, sway: 0, busy: false, focus: null, shot: null, shake: 0, over: false, follow: false, eaten: [], minutes: 22 * 60, shown: 22 * 60, done: {}, think: 0, rest: 0, hang: null, gong: 0, sting: 0, pray: 0, still: 0, hinted: {}, tries: {}, flips: 0, read: false };
 const tune = n => { S.channel = n; const g = screen.image.getContext('2d'); if (n < 0) { g.fillStyle = '#2a1d33'; g.fillRect(0, 0, 96, 64); } else CHANNELS[n](g, 96, 64); screen.needsUpdate = true; tvLight.intensity = n < 0 ? 0 : 4; };
 
 // Dialogue box. It opens before each action, and her choice decides whether the action happens.
@@ -131,6 +131,17 @@ function lookInside() {
     GAME.stage = FRIDGE.open({ missing: STOCK.filter(k => table.userData[k].visible || S.eaten.includes(k)), done(k) { GAME.stage.end(); GAME.stage = null; S.busy = false; if (k) carry(k); } }); });
 }
 const muse = moment => { const n = nodeFor(moment); think(typeof n === 'string' ? n : n && n.thought, moment); }; // a thought and nothing else
+// Several thoughts in a row. A tap brings the next one, and so does waiting
+function musing(moment) {
+  const list = (window.WORDS || {})[moment] || []; if (!list.length) return muse(moment); let i = -1; S.busy = true;
+  S.musing = { left: 0, next() { if (S.musing.left > S.musing.whole - .5) return; const text = list[++i]; if (!text) { S.musing = null; S.busy = false; S.think = 0; $('idea').hidden = true; return; } think(text); S.musing.left = S.musing.whole = S.think = 1.6 + text.length * .07; SOUND.fx('pop'); } }; S.musing.whole = 9; S.musing.next();
+}
+// Her thoughts float beside her head, wherever she is on the screen
+function bubble() {
+  const o = $('idea'); if (o.hidden) return; const by = !S.over && !GAME.stage && !OPENING.active && $('box').hidden; if (o.classList.contains('by') !== by) { o.classList.toggle('by', by); if (!by) o.style.cssText = ''; } if (!by) return;
+  const v = hero.position.clone().setY(1.75).project(cam), x = (v.x + 1) / 2 * vw, y = (1 - v.y) / 2 * vh, w = o.offsetWidth, h = o.offsetHeight, above = y - 34 - h > 66, side = x < vw / 2 ? 1 : -1, clamp = T.MathUtils.clamp, left = above ? clamp(x - w / 2 + 30 * side, 12, vw - 12 - w) : clamp(side > 0 ? x + 46 : x - 46 - w, 12, vw - 12 - w), top = above ? y - 34 - h : clamp(y - h * .4, 66, vh - h - 16), a = above ? [clamp(x - left, 30, w - 30), h + 6] : [side > 0 ? -8 : w + 8, h * .55], b = above ? [a[0] + (x - left - a[0]) * .6, h + 21] : [side > 0 ? -25 : w + 25, h * .62];
+  o.style.cssText = `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;--ax:${a[0].toFixed(1)}px;--ay:${a[1].toFixed(1)}px;--bx:${b[0].toFixed(1)}px;--by:${b[1].toFixed(1)}px`;
+}
 const say = moment => { const n = nodeFor(moment); if (n) open(n); };
 const ask = act => ACT[act].open ? ACT[act].open(act) : ACT[act].simple && ACT[act].simple() ? perform(act) : open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
 $('sound').onclick = () => $('sound').setAttribute('aria-pressed', SOUND.toggle());
@@ -172,18 +183,22 @@ function hook(e) { // any tap hangs the closest one that is still missing
 }
 
 // The journal's list, in its own order. The last one happens on her phone, in bed
-const STEPS = [{ key: 'music', hint: 'hintMusic' }, { key: 'santa', hint: 'hintSanta' }, { key: 'stockings', hint: 'hintStockings' }, { key: 'eat', hint: 'hintEat' }, { key: 'pray', hint: 'hintPray' }, { key: 'movie', hint: 'hintMovie' }, { key: 'trouble' }];
-const FINISH = { radio: 'music', putDown: 'santa', stockings: 'stockings', eat: 'eat', pray: 'pray', movie: 'movie' }, left = () => STEPS.filter(s => s.hint && !S.done[s.key]), ready = () => !left().length;
+const STEPS = [{ key: 'music', room: true }, { key: 'santa', room: true }, { key: 'stockings', room: true }, { key: 'eat', room: true }, { key: 'pray', room: true }, { key: 'movie', room: true }, { key: 'trouble' }];
+const FINISH = { radio: 'music', putDown: 'santa', stockings: 'stockings', eat: 'eat', pray: 'pray', movie: 'movie' }, left = () => STEPS.filter(s => s.room && !S.done[s.key]), ready = () => !left().length;
 // The clock only chimes and jumps ahead when something in the journal gets done. Everything else takes a minute
 function did(act) { const key = FINISH[act]; if (key && !S.done[key]) { S.done[key] = true; chime(8); } else S.minutes = Math.min(S.minutes + 1, LAST); }
-// If she stands still for a while she thinks of something, once each
-function wonder(d) { S.still += d; if (S.still < 7) return; S.still = 0; const next = !S.read && !S.hinted.hintJournal ? 'hintJournal' : (left().find(s => !S.hinted[s.hint]) || {}).hint || (ready() && !S.hinted.hintBed ? 'hintBed' : ''); if (next) { S.hinted[next] = true; muse(next); } }
+// Thoughts that come by themselves. What sets each one off is written next to it in words.js
+function wonder(d, still) {
+  S.still = still ? S.still + d : 0; if (S.think > 0 || S.musing) return; const all = v => [].concat(v || []), did = k => k === 'journal' ? S.read : !!S.done[k];
+  const o = (WORDS.optional || []).find(o => !S.hinted[o.key || o.thought] && S.minutes - 22 * 60 >= (o.after || 0) && S.still >= (o.still || 0) && !all(o.unless).some(did) && all(o.done).every(did) && (!o.tried || (S.tries[o.tried] || 0) >= (o.times || 1)));
+  if (o) { S.hinted[o.key || o.thought] = true; S.still = 0; think(o.thought, o.key); }
+}
 function chime(minutes) { S.minutes = Math.min(S.minutes + minutes, LAST); S.gong = 1; SOUND.fx('chime'); const p = $('time'); p.classList.remove('chime'); void p.offsetWidth; p.classList.add('chime'); }
 let PET; const SOLID = [[-2.2, -2.5, 1.15], [-2.2, -1.1, 1.15], [-.4, -2.65, .85], [.55, -2, .3], [2.2, -3, .7], [3.27, -2.95, .7], [2.35, .75, .8], [-3.25, 1.55, .9], PET = [.1, .8, .55], [3.22, 2.42, .42], [-3.1, 2.9, .5], [-3.4, .33, .35]];
 
 let goal = null, then = null, stuck = 0, clock = 0, look = new T.Vector3(0, .6, 0), eye = new T.Vector3(.78, .72, 1.12).normalize(), wide = 11, lift = 0, side = 0, vw, vh;
 function go(act, point) { if (act === 'dog' && S.carrying === 'ball') act = 'throwBall'; stuck = 0; const a = ACT[act]; if (act === 'dog') { const q = hero.position.clone().sub(dog.position).setY(0); if (S.follow) a.at = q.length() < 1.3 ? [hero.position.x, hero.position.z] : [dog.position.x + q.normalize().x * .9, dog.position.z + q.z * .9]; } then = a && (!a.ok || a.ok()) ? act : null; goal = a ? new T.Vector3(a.at[0], 0, a.at[1]) : new T.Vector3(T.MathUtils.clamp(point.x, -3.4, 3.4), 0, T.MathUtils.clamp(point.z, -3, 3.1)); }
-function arrive() { const k = then, a = k && ACT[k]; goal = then = null; if (a) { tried[k] = true; const d = a.m.position.clone().sub(hero.position); hero.rotation.y = Math.atan2(d.x, d.z); ask(k); } }
+function arrive() { const k = then, a = k && ACT[k]; goal = then = null; if (a) { tried[k] = true; S.tries[k] = (S.tries[k] || 0) + 1; const d = a.m.position.clone().sub(hero.position); hero.rotation.y = Math.atan2(d.x, d.z); ask(k); } }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function walk(d) {
   const v = goal.clone().sub(hero.position), n = v.length(), s = 2.7 * d; if (n < s + .03 || stuck > 1) return arrive();
@@ -212,8 +227,8 @@ function step(d) {
   if (GAME.paused) return; if (GAME.stage) return GAME.stage.step(d);
   if (OPENING.active) { clock += d; tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = 1.1 + .7 * Math.sin(clock * 2.4 + i * 1.7)); return OPENING.step(d); }
   clock += d; const t = clock, arms = S.carrying && S.carrying !== 'glass' ? -1.15 : 0;
-  const free = !S.busy && !S.over && !S.chase && S.sleep <= 0 && S.pray <= 0; if (free) { if (goal) S.minutes = Math.min(BED, S.minutes + d * PACE); if (S.minutes >= BED && !goal && !later.length && S.drink <= 0 && S.rest <= 0) bedtime(); } if (free && !goal && !S.focus && S.think <= 0) wonder(d); else S.still = 0; $('time').hidden = false; const now = clockText(Math.min(Math.round(S.shown), LAST)); if ($('time').textContent !== now) $('time').textContent = now;
-  if (S.rest > 0 && (S.rest -= d) <= 0 && !S.busy && S.pray <= 0) S.focus = null; if (S.think > 0 && (S.think -= d) <= 0) $('idea').hidden = true;
+  const free = !S.busy && !S.over && !S.chase && S.sleep <= 0 && S.pray <= 0; if (free) { if (goal) S.minutes = Math.min(BED, S.minutes + d * PACE); if (S.minutes >= BED && !goal && !later.length && S.drink <= 0 && S.rest <= 0) bedtime(); } if (free && !S.focus && !later.length) wonder(d, !goal); else S.still = 0; $('time').hidden = false; const now = clockText(Math.min(Math.round(S.shown), LAST)); if ($('time').textContent !== now) $('time').textContent = now;
+  if (S.rest > 0 && (S.rest -= d) <= 0 && !S.busy && S.pray <= 0) S.focus = null; if (S.musing) { if ((S.musing.left -= d) <= 0) S.musing.next(); } else if (S.think > 0 && (S.think -= d) <= 0) $('idea').hidden = true;
   if (S.hang && S.hang.t > 0 && (S.hang.t -= d) <= 0) { S.hang = null; S.busy = false; S.focus = null; did('stockings'); } HOOKS.forEach((h, i) => { h.swing *= Math.exp(-d * 1.6); h.s.rotation.z = h.swing * .7 * Math.sin(t * 8 + i); h.s.position.y = 1.19 + Math.max(0, h.swing - .8) * .8; });
   if (finale) finale.step(d, still); if (S.chase) S.chase.step(d);
   if (S.sleep > 0) { S.sleep -= d; if (S.sleep <= 0) { S.gust = 12; SOUND.asleep(false); hero.position.copy(S.back); H.body.rotation.set(0, 0, 0); H.body.position.set(0, 0, 0); } }
@@ -266,24 +281,24 @@ function under(x, y) {
   if (u.act && (!ACT[u.act].ok || ACT[u.act].ok() || u.act === 'dog')) return { act: u.act }; if (u.fun) return { fun: u.fun }; act = near(30); return act ? { act } : { point: h && h.point };
 }
 $('c').addEventListener('pointerdown', e => {
-  if (S.hang) return hook(e); if (!idle()) return; S.focus = null; S.rest = 0; S.still = 0; const o = under(e.clientX, e.clientY); if (o.act) go(o.act); else if (o.fun) fun.tap(o.fun); else if (o.point) go(null, o.point);
+  if (S.musing) return S.musing.next(); if (S.hang) return hook(e); if (!idle()) return; S.focus = null; S.rest = 0; S.still = 0; const o = under(e.clientX, e.clientY); if (o.act) go(o.act); else if (o.fun) { fun.tap(o.fun); S.tries[o.fun] = (S.tries[o.fun] || 0) + 1; } else if (o.point) go(null, o.point);
 });
 let hovered = 0; $('c').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || GAME.stage || OPENING.active || e.timeStamp - hovered < 60) return; hovered = e.timeStamp; const o = idle() && under(e.clientX, e.clientY); $('c').style.cursor = o && (o.act || o.fun) ? 'pointer' : ''; });
 for (const a of Object.values(ACT)) a.m.visible = false;
 // A stage is a chapter with its own scene and camera; the apartment shows when there isn't one
 function draw() {
-  const G = GAME.stage; if (GAME.paused) return; signs(); SKIP.look(); if (!G) { renderer.render(scene, cam); if (GAME.screen) GAME.screen(renderer, vw, vh); return; } $('time').hidden = true; const B = $('box'), beside = !B.hidden && B.className === 'route' && vw >= 900, box = B.hidden || beside ? 0 : B.offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; GAME.slide += ((beside ? B.offsetWidth / 2 : 0) - GAME.slide) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, GAME.slide, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
+  const G = GAME.stage; if (GAME.paused) return; signs(); bubble(); SKIP.look(); if (!G) { renderer.render(scene, cam); if (GAME.screen) GAME.screen(renderer, vw, vh); return; } $('time').hidden = true; const B = $('box'), beside = !B.hidden && B.className === 'route' && vw >= 900, box = B.hidden || beside ? 0 : B.offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; GAME.slide += ((beside ? B.offsetWidth / 2 : 0) - GAME.slide) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, GAME.slide, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
 }
 // The skip arrow leads from the opening to the poem, from the evening to bed, and then wherever the scene on screen says
 function skipTo() {
   if (OPENING.active) return $('poem').hidden ? OPENING.skip : null; if (GAME.stage) return GAME.stage.skip || null; if (finale) return finale.skip; if (S.chase || S.sleep > 0 || S.pray > 0) return null;
-  return () => { shut(); $('idea').hidden = true; S.hang = null; goal = then = null; for (const h of HOOKS) h.s.visible = true; basket.userData.socks.visible = false; $('journal').hidden = true; for (const s of STEPS) if (s.hint) S.done[s.key] = true; bedtime(); };
+  return () => { shut(); $('idea').hidden = true; S.hang = S.musing = null; goal = then = null; for (const h of HOOKS) h.s.visible = true; basket.userData.socks.visible = false; $('journal').hidden = true; for (const s of STEPS) if (s.room) S.done[s.key] = true; bedtime(); };
 }
 // A photo of another little scene, taken between two frames
 function snap(set, eye, w, h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); eye.aspect = w / h; eye.updateProjectionMatrix(); renderer.render(set, eye); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(renderer.domElement, 0, 0); size(); return c; }
 window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, HOOKS, pins, fun, under, go, skipTo, stage: null, screen: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 tune(-1); clock3d.userData.hour.rotation.z = -S.shown / 720 * Math.PI * 2;
-OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
+OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); musing('start'); }); size();
 // For testing: ?apartment=1 skips the opening, ?go=bed, crash, sleigh, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive
 GAME.jump = to => { OPENING.skip(); $('poem').click(); if (to === 'crash') bedtime(true); else if (to === 'bed') bedtime(); else if (to !== 'apartment') SLEIGH.start(to); };
 const query = new URLSearchParams(location.search), jump = query.get('go') || (query.has('apartment') ? 'apartment' : ''); if (jump) GAME.jump(jump);

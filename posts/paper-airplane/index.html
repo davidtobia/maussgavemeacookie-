@@ -35,6 +35,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(max-width:360px){#page{font-size:23px;padding-left:54px;padding-right:14px}}
 @media(max-height:480px){#page{font-size:23px;line-height:29px;padding:16px 22px 14px 58px;background:linear-gradient(90deg,#0000 42px,#f29bb5 42px 44px,#0000 44px),repeating-linear-gradient(#0000 0 28px,#c9d3ee 28px 29px) 0 14px,#fffaf0}#page h2{margin-bottom:0}}
 #idea{position:fixed;z-index:2;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 40px));padding:14px 22px;border-radius:24px;background:#fff3f3;text-align:center;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px #1a0d3577;animation:idea .3s}#idea.todo{border:2px dashed #e59ab4;color:#c9809c;font-weight:600}#idea.high{bottom:auto;top:calc(72px + env(safe-area-inset-top))}@keyframes idea{from{opacity:0;transform:translate(-50%,14px)}}
+#idea.by{bottom:auto;transform:none;max-width:min(330px,calc(100vw - 40px));animation:muse .35s cubic-bezier(.2,1.5,.5,1)}@media(max-width:360px){#idea.by{font-size:16px;padding:10px 14px;max-width:calc(100vw - 24px)}}@keyframes muse{from{opacity:0;transform:scale(.6)}}#idea.by::before,#idea.by::after{content:'';position:absolute;left:var(--ax);top:var(--ay);width:16px;height:16px;margin:-8px;border-radius:50%;background:#fff3f3}#idea.by::after{left:var(--bx);top:var(--by);width:9px;height:9px;margin:-4.5px}
 #phone{position:fixed;left:50%;bottom:-24px;width:min(80vw,350px,calc(72vh*.54));height:min(72vh,650px);transform:translateX(-50%);animation:lift .5s;transition:transform .7s cubic-bezier(.5,0,.9,.6);filter:drop-shadow(0 0 50px #9fc0ff55)}@keyframes lift{from{transform:translate(-50%,100%)}}
 #phone .glass{position:absolute;inset:0;border-radius:38px;overflow:hidden;box-shadow:0 0 0 10px #241a33,0 0 0 13px #57456f}#phone.dead .glass::after{content:'';position:absolute;inset:0;z-index:9;background:#000}#phone.drop{transform:translate(-50%,115%) rotate(16deg)}#phone.buzz{animation:buzz .55s}@keyframes buzz{10%,30%,50%,70%,90%{transform:translate(calc(-50% - 4px))}20%,40%,60%,80%{transform:translate(calc(-50% + 4px))}}
 #phone button{min-height:0}#phone .art{display:block}#phone .bar{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 24px 18px;color:#fff;font-size:15px;pointer-events:none;text-shadow:0 1px 4px #0008}.cell{width:28px;height:14px;padding:2px;border:2px solid;border-radius:5px}.cell i{display:block;height:100%;border-radius:1px;background:currentColor}.cell i.low{background:#ff4a4a}#phone .glass.inbox .bar,#phone .glass.chat .bar{color:#3b2340;text-shadow:none}
@@ -137,26 +138,26 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
 <section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
-<script src="three.min.js?v=22"></script>
-<script src="words.js?v=22"></script>
-<script src="models.js?v=22"></script>
-<script src="music.js?v=22"></script>
-<script src="dance.js?v=22"></script>
-<script src="land.js?v=22"></script>
-<script src="cast.js?v=22"></script>
-<script src="places.js?v=22"></script>
-<script src="sleigh.js?v=22"></script>
-<script src="ride.js?v=22"></script>
-<script src="rides.js?v=22"></script>
-<script src="crash.js?v=22"></script>
-<script src="catch.js?v=22"></script>
-<script src="opening.js?v=22"></script>
-<script src="fridge.js?v=22"></script>
-<script src="nut.js?v=22"></script>
-<script src="snack.js?v=22"></script>
-<script src="fun.js?v=22"></script>
-<script src="reels.js?v=22"></script>
-<script src="phone.js?v=22"></script>
-<script src="skip.js?v=22"></script>
-<script src="game.js?v=22"></script>
+<script src="three.min.js?v=23"></script>
+<script src="words.js?v=23"></script>
+<script src="models.js?v=23"></script>
+<script src="music.js?v=23"></script>
+<script src="dance.js?v=23"></script>
+<script src="land.js?v=23"></script>
+<script src="cast.js?v=23"></script>
+<script src="places.js?v=23"></script>
+<script src="sleigh.js?v=23"></script>
+<script src="ride.js?v=23"></script>
+<script src="rides.js?v=23"></script>
+<script src="crash.js?v=23"></script>
+<script src="catch.js?v=23"></script>
+<script src="opening.js?v=23"></script>
+<script src="fridge.js?v=23"></script>
+<script src="nut.js?v=23"></script>
+<script src="snack.js?v=23"></script>
+<script src="fun.js?v=23"></script>
+<script src="reels.js?v=23"></script>
+<script src="phone.js?v=23"></script>
+<script src="skip.js?v=23"></script>
+<script src="game.js?v=23"></script>
 </body></html>
