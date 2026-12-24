@@ -19,19 +19,26 @@ const SONGS = {
     chords(Array(4).fill(CHORDS.Em)); next(16); for (const p of [A1, A2, A1, A2]) part(p, 'bell'); part(B, 'string'); part(A1, 'bell'); part(A2, 'bell'); part(B, 'string');
   }, 'hall'),
 
-  violin: song(.18, ({ add, next }) => { // one player, close up, over a plucked cello
-    const part = (p, low, double) => { p.notes.forEach(([t, n, l]) => { add(t, n - low, 'violin', 1, l); if (double && l > 1) add(t, n - low - ([0, 2, 7].includes(n % 12) ? 8 : 9), 'violin', .35, l); }); p.chords.forEach((c, i) => { add(i * 4, c[0], 'pluck', .75); if (i % 2) add(i * 4 + 2, c[1] - 12, 'pluck', .35); }); next(p.size); };
-    part(A1, 0); part(A2, 0, true); part(B, 0); part(A1, 12); part(A2, 0, true); part(B, 0, true);
-  }, 'hall'),
+  violin: song(.29, ({ add, next }) => { // a string quartet and a harp at a ball: slow, swooning, and not remotely subtle
+    const SIXTH = n => n - ([0, 2, 7].includes(n % 12) ? 8 : 9), sweep = (t, key, len, down) => { const run = []; for (let o = 52; o <= 88; o += 12) for (const i of [0, 3, 7, 10]) run.push(o + i + key); if (down) run.reverse(); run.forEach((n, i) => add(t + (i / run.length) ** .8 * len, n, 'harp', .35 + .3 * i / run.length, 1)); };
+    const part = (p, key, { full = false, storm = false } = {}) => {
+      let last = null; p.notes.forEach(([t, n, l]) => { n += key; const long = l >= 4, x = { from: last && Math.abs(last - n) > 1 ? last : n - 1, slide: long ? .22 : .1, swell: long, trill: l >= 6 && storm }; add(t, n, 'bow', 1, l * 1.04, x); if (full) add(t, SIXTH(n), 'bow', .5, l * 1.04, { ...x, from: SIXTH(n) - 1, trill: false }); if (storm) add(t, n - 12, 'bow', .5, l * 1.04, { from: n - 13, slide: .1, swell: long }); last = n; });
+      p.chords.forEach(([b, ...up], i) => { const t = i * 4; add(t, b - 12 + key, 'bow', storm ? .95 : .7, 4.1, { from: b - 12 + key, swell: true, low: true }); [b, ...up].forEach((n, j) => add(t + j * (full ? .5 : 1), n + key, 'harp', .5, 1)); if (full) for (let q = 0; q < 4; q++) up.slice(0, 2).forEach(n => add(t + q, n - 12 + key, 'bow', q ? .26 : .42, .55, { short: true })); if (storm) { up.forEach(n => add(t, n - 12 + key, 'bow', .22, 4, { shiver: true })); add(t, 40 + key, 'timpani', i % 2 ? .5 : .9); } });
+      next(p.size); };
+    const gasp = (key, up) => { for (let i = 0; i < 14; i++) add(i * .25, 47 + key, 'timpani', .12 + i * .05); add(0, 83 + key, 'bow', .8, 3.6, { from: 71 + key, slide: .5, swell: true, trill: true }); sweep(1, key, 2.6); next(up ? 5.5 : 6); }; // a trill, a harp, and everyone holds their breath
+    sweep(0, 0, 3); next(4.5); part(A1, 0); part(A2, 0, { full: true }); part(B, 0, { full: true }); gasp(0, true); part(A1, 1, { full: true, storm: true }); part(A2, 1, { full: true, storm: true }); add(0, 53, 'bow', .8, 6, { from: 53, swell: true, low: true }); [65, 68, 72, 77, 89].forEach((n, i) => add(i * .15, n, 'bow', i > 3 ? .7 : .4, 6, { from: n - 2, slide: .3, swell: true, trill: i === 3 })); sweep(1, 1, 3.5, true); add(0, 41, 'timpani', 1); next(9);
+  }, 'ballroom'),
 
   trap: song(60 / 140 / 4, ({ add, next }) => {
-    const part = (p, k, drums) => {
-      const size = p.size * k, root = t => p.chords[Math.min(p.chords.length - 1, t / (4 * k) | 0)]; p.notes.forEach(([t, n, l]) => { add(t * k, n, 'bell', 1.5, l); add(t * k + 3, n, 'bell', .35, l); if (l >= 2) add(t * k, n - 12, 'bell', .6, l); });
-      for (let t = 0; t < size; t += 16) { root(t).slice(1).forEach(n => add(t, n - 12, 'pad', .5, 15)); if (!drums) continue; const bar = t / 16;
-        for (const [s, l] of bar % 2 ? [[0, 5], [6, 3], [11, 4]] : [[0, 7], [10, 5]]) { add(t + s, root(t + s)[0] - 12, 'sub808', 1, l); add(t + s, 0, 'kick', .9); } add(t + 8, 0, 'clap', .9); if (bar % 4 === 3) add(t + 15, 0, 'clap', .4);
-        for (let s = 0; s < 16; s += 2) if (!(bar % 2 && s >= 12) && !(bar % 4 === 2 && s >= 4 && s < 8)) add(t + s, 0, 'hat', s % 4 ? .35 : .55); if (bar % 2) for (let i = 0; i < 8; i++) add(t + 12 + i / 2, 0, 'hat', .25 + i * .05); if (bar % 4 === 2) for (let i = 0; i < 6; i++) add(t + 4 + i * 2 / 3, 0, 'hat', .4); if (bar % 4 === 1) add(t + 6, 0, 'openhat', .35); }
-      next(size); };
-    part(A1, 2, false); part(A1, 2, true); part(A2, 2, true); part(B, 1, true); part(A1, 2, true); part(A2, 2, true);
+    const rise = p => { p.notes.forEach(([t, n, l]) => { add(t * 2, n, 'bell', 1.1, l); add(t * 2 + 3, n + 12, 'bell', .25, l); }); for (let t = 0; t < 64; t += 16) { p.chords[t / 8].slice(1).forEach(n => add(t, n - 12, 'pad', .7, 15)); add(t, p.chords[t / 8][0] - 12, 'sub808', .5, 12); add(t + 4, 0, 'hey', .35); add(t + 12, 0, 'hey', .35); }
+      add(0, 0, 'riser', .5, 60); for (let t = 32; t < 48; t += 4) add(t, 0, 'clap', .35); for (let t = 48; t < 56; t += 2) add(t, 0, 'clap', .45); for (let t = 56; t < 60; t += .5) add(t, 0, 'clap', .3 + (t - 56) * .08); [62, 63].forEach(t => add(t, 0, 'hey', .9)); next(64); };
+    const BASS = [[0, 2.6], [3, 2.6], [6, 3.6], [10, 1.8], [12, 1.8], [14, 2]], drop = (p, busy) => {
+      p.notes.forEach(([t, n, l]) => { add(t * 2, n, 'lead', .9, Math.min(3, l * 1.6)); if (busy) add(t * 2, n + 12, 'bell', .7, l); }); add(0, 0, 'crash', .7);
+      for (let bar = 0; bar < 4; bar++) { const t = bar * 16; BASS.forEach(([s, l], i) => { if (bar % 2 && i === 4) return; const r = p.chords[(t + s) / 8 | 0][0] - 12; add(t + s, r, 'big808', 1, l, i === 5 ? r + 12 : i === 2 ? r - 5 : r); if (i !== 4) add(t + s, 0, 'kick', 1.05); });
+        for (const st of [0, 3, 6]) p.chords[(t + st) / 8 | 0].slice(1).forEach(n => add(t + st, n - 12, 'brass', .8, st === 6 ? 3 : 1.6)); add(t + 8, 0, 'clap', 1.25); add(t + 8, 0, 'snare', .8); add(t + 4, 0, 'hey', .8); add(t + 12, 0, 'hey', .8);
+        for (let s = 0; s < 16; s++) if (!(s >= 12 && bar % 2) && !(bar === 2 && s >= 4 && s < 8)) add(t + s, 0, 'hat', s % 4 === 2 ? .7 : .35); if (bar % 2) for (let i = 0; i < 12; i++) add(t + 12 + i / 3, 0, 'hat', .2 + i * .05); if (bar === 2) for (let i = 0; i < 6; i++) add(t + 4 + i * 2 / 3, 0, 'hat', .6); add(t + 14, 0, 'openhat', .6); }
+      if (busy) for (let i = 0; i < 8; i++) add(60 + i / 2, 0, 'snare', .3 + i * .07); next(64); };
+    rise(A1); drop(A1); drop(A2, true); rise(A2); drop(A2); drop(A1, true);
   }, 'club'),
 
   dubstep: song(60 / 140 / 4, ({ add, next }) => {
@@ -42,20 +49,21 @@ const SONGS = {
     build(A1, 2); drop(A1, 0); drop(A2, 1); build(B, 1); drop(A2, 2); drop(A1, 3);
   }, 'club'),
 
-  screwed: song(.27, ({ add, next }) => { // slowed right down, dropped in pitch, and cut up so moments repeat
-    const DOWN = 5, CUTS = [[0, 8], [6, 2], [6, 2], [8, 6], [12, 2], [12, 2], [12, 4], [14, 2]]; // slices of every 16 sixteenths
-    for (const p of [A1, A2, B]) { for (let base = 0; base < p.size; base += 16) { let t = 0; for (const [from, len] of CUTS) {
-      p.notes.filter(([a]) => a >= base + from && a < base + from + len).forEach(([a, n, l]) => { const s = t + a - base - from; add(s, n - DOWN, 'bell', .8, l); add(s, n - DOWN - 12, 'reed', .3, Math.min(l, 4)); });
-      for (let s = 0; s < len; s += 4) { const c = p.chords[(base + from + s) / 4 | 0]; add(t + s, c[0] - DOWN, 'sub808', .5, Math.min(4, len - s)); if (len > 2) c.slice(1).forEach(n => add(t + s, n - DOWN - 12, 'pad', .5, 4)); } t += len; }
-      for (let s = 0; s < 28; s += 8) { add(s, 0, 'kick', .8); if (s + 4 < 28) add(s + 4, 0, 'clap', .6); add(s + 6, 0, 'hat', .3); } add(24.5, 0, 'tapestop', 1, 3.5); next(28); } }
+  // The finished record that gets screwed: music box and strings over a slow Houston beat
+  slab: song(.15, ({ add, next }) => { for (const p of [A1, A2, B]) {
+    p.notes.forEach(([t, n, l]) => { add(t, n, 'bell', 1.5, l); add(t, n - 12, 'bell', .8, l); if (l > 1) add(t, n, 'string', .45, l); }); p.chords.forEach(([b, ...up], i) => up.forEach(n => add(i * 4, n - 12, 'pad', .9, 4)));
+    for (let t = 0; t < p.size; t += 16) { const r = s => p.chords[(t + s) / 4 | 0][0] - 5 - 7; for (const [s, l] of [[0, 5], [7, 2.5], [10, 5]]) { add(t + s, r(s), 'big808', .8, l, r(s)); add(t + s, 0, 'kick', 1); } for (const s of [4, 12]) { add(t + s, 0, 'clap', 1); add(t + s, 0, 'snare', .4); } for (let s = 0; s < 16; s += 2) add(t + s + (s % 4 ? .35 : 0), 0, 'hat', s % 4 ? .4 : .6); add(t + 14.3, 0, 'openhat', .3); } next(p.size); } }, 'club'),
+  screwed: song(.15 / .7, ({ add, next }) => { // that record at 70% speed, cut on the beat the way a DJ doubles it with two copies
+    const CUTS = { play: [[0, 16]], echo: [[0, 8], [6, 2], [6, 2], [12, 4]], again: [[0, 4], [0, 4], [8, 8]], stutter: [[0, 12], [12, 1], [12, 1], [12, 1], [12, 1]], back: [[0, 6], [4, 2], [4, 2], [4, 2], [12, 4]], stop: [[0, 12], [12, 4, 'stop']] };
+    ['play', 'echo', 'play', 'again', 'play', 'stutter', 'back', 'stop', 'play', 'again', 'echo', 'play', 'stutter', 'play', 'back', 'stop'].forEach((cut, bar) => { let t = 0; for (const [from, len, how] of CUTS[cut]) { add(t, bar % 8 * 16 + from, 'clip', 1, len, how); t += len; } if (cut !== 'play' && cut !== 'stop') add(12, bar % 8 * 16 + 12, 'clip', .3, 4, 'throw'); next(16); });
   }, 'syrup')
 };
 
 let noiseBuffer; const noise = ac => { if (!noiseBuffer || noiseBuffer.sampleRate !== ac.sampleRate) { noiseBuffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuffer; };
-// Plays one event into a song's bus. bus = { in, bend }: bend is an optional shared pitch wobble
+// Plays one event into a song's bus
 function voice(ac, bus, t, note, kind, vel, len = 2, step = .15, x = 0) {
   const out = bus.in || bus, f = 440 * 2 ** ((note - 69) / 12), d = Math.max(.06, len * step);
-  const osc = (type, freq, dest, end) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); if (bus.bend) bus.bend.connect(o.detune); o.connect(dest); o.start(t); o.stop(end); return o; };
+  const osc = (type, freq, dest, end) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.connect(dest); o.start(t); o.stop(end); return o; };
   const amp = (g, end, attack = .004) => { const a = ac.createGain(); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * vel, t + attack); a.gain.exponentialRampToValueAtTime(.0001, end); a.connect(out); return a; };
   const hold = (g, attack, release) => { const a = ac.createGain(), up = Math.min(attack, d * .5); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g * vel, t + up); a.gain.setValueAtTime(g * vel, t + Math.max(up, d - release * .5)); a.gain.linearRampToValueAtTime(0, t + d + release * .5); a.connect(out); return a; };
   const filter = (type, freq, q, dest) => { const l = ac.createBiquadFilter(); l.type = type; l.frequency.setValueAtTime(freq, t); l.Q.value = q; l.connect(dest); return l; };
@@ -67,10 +75,20 @@ function voice(ac, bus, t, note, kind, vel, len = 2, step = .15, x = 0) {
     case 'reed': osc('square', f, filter('lowpass', 700, 1, hold(.16, .02, .12)), t + d + .2); break;
     case 'string': osc('sawtooth', f, filter('lowpass', 1500, 1, hold(.16, .12, .12)), t + d + .2); break;
     case 'pad': { const a = filter('lowpass', 900, .5, hold(.07, .3, .5)); osc('sawtooth', f * .997, a, t + d + .6); osc('sawtooth', f * 1.004, a, t + d + .6); break; }
-    case 'violin': { // a bowed string: bright saw, a wooden body, and vibrato that arrives late
-      const a = hold(.2, d > .3 ? .07 : .025, .1), body = ac.createGain(); body.gain.value = 1; let tone = body; for (const [fr, g, q] of [[480, 6, 2], [1050, 4, 2], [2900, 7, 1.5]]) { const p = ac.createBiquadFilter(); p.type = 'peaking'; p.frequency.value = fr; p.gain.value = g; p.Q.value = q; tone.connect(p); tone = p; } tone.connect(filter('lowpass', 5200, .7, a));
-      const o = osc('sawtooth', f, body, t + d + .2); o.frequency.setValueAtTime(f * .965, t); o.frequency.exponentialRampToValueAtTime(f, t + .055); body.gain.value = .75; if (d > .25) { const v = ac.createOscillator(), g = ac.createGain(); v.frequency.value = 5.7; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(f * .011, t + Math.min(.45, d)); v.connect(g).connect(o.frequency); v.start(t); v.stop(t + d + .2); }
-      hiss('bandpass', 3400, 1, .035, Math.min(.12, d)); break; }
+    case 'bow': { // strings: sliding into notes, swelling, with wide late vibrato
+      x = x || {}; const end = t + d + .3, a = ac.createGain(), g = .17 * vel, up = x.short ? .015 : x.swell ? Math.min(.35, d * .4) : Math.min(.07, d * .4); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(x.swell ? g * .5 : g, t + Math.min(.06, up)); if (x.swell) { a.gain.linearRampToValueAtTime(g * 1.2, t + d * .6); a.gain.linearRampToValueAtTime(g * .75, t + d); } else a.gain.linearRampToValueAtTime(g * (x.short ? .3 : .85), t + d); a.gain.linearRampToValueAtTime(0, t + d + (x.short ? .08 : .16)); a.connect(out);
+      let tone = filter('lowpass', x.low ? 1700 : 4600, .6, a); for (const [fr, db, q] of x.low ? [[230, 5, 1.5], [600, 3, 2]] : [[290, 4, 2], [520, 5, 2], [1150, -4, 1.5], [2700, 6, 1.4]]) { const p = filter('peaking', fr, q, tone); p.gain.value = db; tone = p; } if (x.shiver) { const s = ac.createGain(), v = ac.createOscillator(), m = ac.createGain(); s.gain.value = .55; m.gain.value = .45; v.type = 'triangle'; v.frequency.value = 12.5; v.connect(m).connect(s.gain); s.connect(tone); v.start(t); v.stop(end); tone = s; }
+      const vib = ac.createGain(); vib.gain.setValueAtTime(0, t); if (d > .22 && !x.short) { const v = ac.createOscillator(); v.frequency.setValueAtTime(5, t); v.frequency.linearRampToValueAtTime(6.1, t + d); vib.gain.linearRampToValueAtTime(x.low ? 14 : 30, t + Math.min(.6, d * .7)); v.connect(vib); v.start(t); v.stop(end); } if (x.trill) { const v = ac.createOscillator(), m = ac.createGain(); v.type = 'square'; v.frequency.setValueAtTime(6, t); v.frequency.linearRampToValueAtTime(10, t + d); m.gain.setValueAtTime(0, t); m.gain.setValueAtTime(100, t + d * .25); v.connect(m); v.start(t); v.stop(end); x = { ...x, shake: m }; }
+      for (const k of x.short || x.shiver ? [1] : [.9975, 1.003]) { const o = osc('sawtooth', f * k, tone, end); vib.connect(o.detune); if (x.shake) x.shake.connect(o.detune); if (x.from !== undefined && x.from !== note) { o.frequency.setValueAtTime(f * k * 2 ** ((x.from - note) / 12), t); o.frequency.exponentialRampToValueAtTime(f * k, t + (x.slide || .06)); } }
+      if (!x.shiver) hiss('bandpass', 3000, 1, .02, Math.min(.1, d)); break; }
+    case 'harp': osc('triangle', f, amp(.2, t + 1.5), t + 1.6); ring(2, .08, .7); ring(3, .03, .25); break;
+    case 'timpani': { const o = osc('sine', f * 1.25, amp(.6, t + 1.1), t + 1.2); o.frequency.exponentialRampToValueAtTime(f, t + .06); ring(1.5, .15, .5); hiss('lowpass', 400, .7, .2, .06); break; }
+    case 'lead': { const a = filter('lowpass', 5200, 1.5, amp(.17, t + d + .12)); a.frequency.exponentialRampToValueAtTime(1600, t + d + .1); for (const k of [.994, 1.006]) { const o = osc('sawtooth', f * k * 1.06, a, t + d + .2); o.frequency.exponentialRampToValueAtTime(f * k, t + .035); } osc('square', f, a, t + d + .2); break; }
+    case 'brass': { const l = filter('lowpass', 500, 1.5, hold(.11, .012, .1)); l.frequency.linearRampToValueAtTime(3400, t + .05); l.frequency.exponentialRampToValueAtTime(1100, t + d + .05); for (const k of [.99, 1, 1.011]) osc('sawtooth', f * k, l, t + d + .15); osc('sawtooth', f / 2, l, t + d + .15); break; }
+    case 'hey': { const a = amp(.5, t + .2, .012), v = ac.createGain(); v.gain.value = 1; for (const [fr, q, g] of [[620, 7, 1], [1750, 9, .8], [2600, 9, .4]]) { const m = ac.createGain(); m.gain.value = g; m.connect(a); v.connect(filter('bandpass', fr, q, m)); } for (const h of [196, 233, 247, 294]) { const o = osc('sawtooth', h * 1.12, v, t + .22); o.frequency.exponentialRampToValueAtTime(h * .86, t + .2); } hiss('bandpass', 1900, 2, .16, .12); break; }
+    case 'big808': { const w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5)); w.connect(filter('lowpass', 1300, .7, hold(.3, .004, .08))); const o = osc('sine', f * 2.6, w, t + d + .2), to = 440 * 2 ** ((x - 69) / 12); o.frequency.exponentialRampToValueAtTime(f, t + .045); if (x && x !== note) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(to, t + d * .85); } break; }
+    case 'clip': { if (!SOUND.tape) break; const o = ac.createBufferSource(), a = ac.createGain(), throwing = x === 'throw'; o.buffer = SOUND.tape; o.playbackRate.setValueAtTime(.7, t); if (bus.bend) bus.bend.connect(o.playbackRate); if (x === 'stop') { o.playbackRate.setValueAtTime(.7, t + d * .15); o.playbackRate.linearRampToValueAtTime(.03, t + d * .95); }
+      a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(vel, t + .006); a.gain.setValueAtTime(vel, t + d - .008); a.gain.linearRampToValueAtTime(0, t + d); o.connect(a).connect(throwing ? bus.echo : out); o.start(t, .05 + note * .15); o.stop(t + d + .02); break; }
     case 'sub808': { const w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 2.6)); w.connect(hold(.33, .005, .16)); const o = osc('sine', f * 2.2, w, t + d + .3); o.frequency.exponentialRampToValueAtTime(f, t + .05); break; }
     case 'kick': { const o = osc('sine', 165, amp(.75, t + .24, .002), t + .3); o.frequency.exponentialRampToValueAtTime(46, t + .11); hiss('highpass', 2500, .7, .12, .012); break; }
     case 'clap': hiss('bandpass', 1700, .9, .5, .19); hiss('highpass', 4200, .7, .14, .11); break;
@@ -82,7 +100,6 @@ function voice(ac, bus, t, note, kind, vel, len = 2, step = .15, x = 0) {
     case 'saws': { const a = filter('lowpass', 3600, 1, amp(.2, t + d + .18)); for (const k of [.992, 1, 1.008]) osc('sawtooth', f * k, a, t + d + .2); osc('square', f / 2, a, t + d + .2); break; }
     case 'wobble': { const a = hold(.3, .008, .03), w = ac.createWaveShaper(); w.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 3)); w.connect(a); const l = filter('lowpass', 950, 9, w), g = ac.createGain(); g.gain.value = .4; g.connect(l); osc('sawtooth', f * .995, g, t + d + .1); osc('sawtooth', f * 2.01, g, t + d + .1); osc('square', f, g, t + d + .1);
       const v = ac.createOscillator(), m = ac.createGain(); v.type = 'sine'; v.frequency.value = x / (8 * step); m.gain.value = 850; v.connect(m).connect(l.frequency); v.start(t); v.stop(t + d + .1); break; }
-    case 'tapestop': if (bus.brake) { const b = bus.brake.offset; b.setValueAtTime(0, t); b.linearRampToValueAtTime(-1900, t + d * .92); b.setValueAtTime(0, t + d); } break;
   }
 }
 function hall(ac, out, wetness = .35, size = 1.8) {
@@ -93,16 +110,17 @@ function hall(ac, out, wetness = .35, size = 1.8) {
 const BUS = {
   hall: (ac, out) => ({ in: hall(ac, out) }),
   club: (ac, out) => { const g = ac.createGain(); g.gain.value = .62; g.connect(out); return { in: hall(ac, g, .1, .9) }; },
-  syrup: (ac, out) => { // everything through a tape machine that is not feeling well
+  ballroom: (ac, out) => { const g = ac.createGain(); g.gain.value = 1; g.connect(out); return { in: hall(ac, g, .6, 2.8) }; },
+  syrup: (ac, out) => { // a slow tape: a little warm, a little wobbly, with a swirl and long echoes
     const stop = [], lfo = (hz, depth) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; g.gain.value = depth; o.connect(g); o.start(); stop.push(o); return g; };
-    const bend = ac.createGain(), brake = ac.createConstantSource(); brake.offset.value = 0; brake.connect(bend); brake.start(); stop.push(brake); lfo(.23, 38).connect(bend); lfo(.71, 16).connect(bend);
-    const input = ac.createGain(), warm = ac.createBiquadFilter(), sweep = lfo(.09, 700), swirl = ac.createDelay(.1), depth = lfo(.35, .006), echo = ac.createDelay(1.5), feed = ac.createGain(), eg = ac.createGain(), room = hall(ac, out, .55, 2.6), sg = ac.createGain();
-    warm.type = 'lowpass'; warm.frequency.value = 1700; warm.Q.value = 2; sweep.connect(warm.frequency); swirl.delayTime.value = .018; depth.connect(swirl.delayTime); echo.delayTime.value = .81; feed.gain.value = .46; eg.gain.value = .4; sg.gain.value = .7; input.gain.value = .5;
-    input.connect(warm); warm.connect(room); warm.connect(swirl).connect(sg).connect(room); warm.connect(echo); echo.connect(feed).connect(echo); echo.connect(eg).connect(room);
-    const n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() - .5) * .012 + (Math.random() < .00012 ? (Math.random() - .5) * 1.1 : 0); const crackle = ac.createBufferSource(), cg = ac.createGain(); crackle.buffer = b; crackle.loop = true; cg.gain.value = .22; crackle.connect(cg).connect(out); crackle.start(); stop.push(crackle);
-    return { in: input, bend, brake, stop };
+    const bend = ac.createGain(); lfo(.19, .009).connect(bend); lfo(.6, .003).connect(bend); const input = ac.createGain(), warm = ac.createBiquadFilter(), swirl = ac.createDelay(.1), sg = ac.createGain(), echo = ac.createDelay(2), feed = ac.createGain(), dull = ac.createBiquadFilter(), end = ac.createGain();
+    end.gain.value = .7; end.connect(out); warm.type = 'lowpass'; warm.frequency.value = 4200; lfo(.07, 1500).connect(warm.frequency); swirl.delayTime.value = .006; lfo(.13, .0035).connect(swirl.delayTime); sg.gain.value = .6; echo.delayTime.value = 4 * .15 / .7; feed.gain.value = .5; dull.type = 'lowpass'; dull.frequency.value = 1600;
+    input.connect(warm).connect(end); warm.connect(swirl).connect(sg).connect(end); echo.connect(dull).connect(feed).connect(echo); dull.connect(end); return { in: input, bend, echo, stop };
   }
 };
+
+// Plays a whole song into memory, so it can be slowed down and cut like a record
+function press(name, rate = 32000) { const S = SONGS[name], AC = window.OfflineAudioContext || window.webkitOfflineAudioContext, off = new AC(1, rate * (S.length * S.step + .6) | 0, rate), bus = BUS[S.bus](off, off.destination); S.score.forEach(([w, n, k, v, l, x]) => voice(off, bus, w * S.step + .05, n, k, v, l, S.step, x)); return off.startRendering(); }
 
 let ac, master, music, ticks, room, deck = null, want = 'ballet', tick = 0, tock = 0, on = true, outside = false;
 function load(name) { // fade the old song out and start the new one from the top
@@ -110,13 +128,15 @@ function load(name) { // fade the old song out and start the new one from the to
   const fade = ac.createGain(); fade.gain.value = 1; fade.connect(music); deck = { name, song: SONGS[name], fade, bus: BUS[SONGS[name].bus](ac, fade), next: 0, zero: t + .25 };
 }
 const SOUND = window.SOUND = {
-  SONGS, BUS, voice,
+  SONGS, BUS, voice, press,
   start() { // browsers only allow sound after a tap
-    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; music.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); load(want); setInterval(SOUND.fill, 100); }
+    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; music.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); if (want === 'screwed') { load('ballet'); SOUND.ready(want).then(() => want === 'screwed' && load(want)); } else load(want); setInterval(SOUND.fill, 100); }
     if (ac.state !== 'running') ac.resume();
   },
-  play(name) { if (!SONGS[name] || name === want) return; want = name; if (ac) { SOUND.fx('dial'); load(name); } },
+  play(name) { if (!SONGS[name] || name === want) return; want = name; if (ac) { SOUND.fx('dial'); SOUND.ready(name).then(() => { if (want === name && deck.name !== name) load(name); }); } },
+  async ready(name) { if (name === 'screwed' && !SOUND.tape) SOUND.tape = await (SOUND.pressing ||= press('slab')); }, // cutting the record takes a moment, once
   get playing() { return want; },
+  get spinning() { return deck && deck.name; }, // what is actually coming out
   get beat() { if (!ac || !on || !deck) return 0; const s = (ac.currentTime - deck.zero) / deck.song.step / 4; return s < 0 ? 0 : 1 - s % 1; }, // 1 on each beat, falling to 0
   fill() {
     if (ac.state !== 'running') return; const now = ac.currentTime, ahead = now + .4, { song: s, bus } = deck;

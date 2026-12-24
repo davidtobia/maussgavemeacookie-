@@ -41,6 +41,7 @@ function open(node, act) {
 // The radio's box: songs change as she taps them, and it stays open until she walks away
 const SONGS = { ballet: 'Ballet', trap: 'Trap', dubstep: 'Dubstep', violin: 'Violin', screwed: 'Chopped & screwed' };
 function tuneRadio(act) {
+  SOUND.ready('screwed');
   const node = nodeFor(act), names = { ...SONGS, ...(window.WORDS || {}).songs }, close = () => { $('box').hidden = true; S.busy = false; S.focus = null; };
   const list = Object.keys(SONGS).map(k => { const b = document.createElement('button'); b.textContent = names[k]; b.dataset.song = k; b.onclick = () => { SOUND.play(k); mark(); }; return b; }), mark = () => list.forEach(b => b.setAttribute('aria-pressed', b.dataset.song === SOUND.playing)); mark();
   const x = document.createElement('button'); x.innerHTML = ICON.no; x.ariaLabel = 'Walk away'; x.onclick = close; $('line').textContent = typeof node === 'string' ? node : node && node.thought || ''; $('picks').className = 'songs'; $('picks').replaceChildren(...list, x); $('picks').hidden = false; $('box').onclick = null; $('box').hidden = false; S.busy = true; S.focus = act;
