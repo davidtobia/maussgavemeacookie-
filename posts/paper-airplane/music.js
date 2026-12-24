@@ -102,6 +102,7 @@ async function change(name) { // the old song keeps playing until the new one is
   try { const record = SONGS[name].record ? await fetchRecord(name) : null; if (want === name && deck.name !== name) load(name, record); }
   catch { if (want === name) want = deck.name; }
 }
+let fuzz = null;
 const SOUND = window.SOUND = {
   SONGS, BUS, voice,
   start() { // browsers only allow sound after a tap
@@ -121,7 +122,14 @@ const SOUND = window.SOUND = {
     while (!deck.tape) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.looped = true; deck.zero += s.length * s.step; } }
     while (tick < ahead) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'square'; o.frequency.value = tock++ % 2 ? 1150 : 1500; a.gain.setValueAtTime(.35, tick); a.gain.exponentialRampToValueAtTime(.0001, tick + .035); o.connect(a).connect(ticks); if (tick > now) { o.start(tick); o.stop(tick + .05); } tick++; }
   },
-  asleep(yes) { if (!ac) return; music.gain.setTargetAtTime(yes ? .12 : .5, ac.currentTime, .25); ticks.gain.setTargetAtTime(yes ? .9 : .25, ac.currentTime, .25); }, // in bed, the clock gets loud
+  // The radio's own knobs: how loud, and how much hiss there is between two stations (0 to 1)
+  loud: 1, hiss: 0,
+  radio(loud, hiss) {
+    SOUND.loud = loud; SOUND.hiss = hiss; if (!ac) return; const t = ac.currentTime; music.gain.setTargetAtTime(.5 * loud * (1 - hiss), t, .04);
+    if (!fuzz && hiss) { const o = ac.createBufferSource(), f = ac.createBiquadFilter(); fuzz = ac.createGain(); fuzz.gain.value = 0; o.buffer = noise(ac); o.loop = true; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .4; o.connect(f).connect(fuzz).connect(master); o.start(); }
+    if (fuzz) fuzz.gain.setTargetAtTime(on ? .16 * loud * hiss : 0, t, .04);
+  },
+  asleep(yes) { if (!ac) return; music.gain.setTargetAtTime((yes ? .12 : .5) * SOUND.loud, ac.currentTime, .25); ticks.gain.setTargetAtTime(yes ? .9 : .25, ac.currentTime, .25); }, // in bed, the clock gets loud
   outdoors(yes) { outside = yes; if (ac) ticks.gain.setTargetAtTime(yes ? 0 : .25, ac.currentTime, .4); },
   fx(kind) { // small one-off noises
     if (!ac || !on) return; const t = ac.currentTime, air = (dur, from, to, g) => { const o = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); o.buffer = noise(ac); o.loop = true; f.type = 'bandpass'; f.Q.value = 1.2; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + dur * .3); a.gain.linearRampToValueAtTime(0, t + dur); o.connect(f).connect(a).connect(master); o.start(t); o.stop(t + dur); };

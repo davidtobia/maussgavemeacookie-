@@ -38,6 +38,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @keyframes full{to{background:#ff5c9a}}
 #special{position:absolute;touch-action:none;right:14px;bottom:calc(26px + env(safe-area-inset-bottom));width:96px;height:96px;padding:0;border-radius:50%;border:5px solid #fff3f3;background:#ffb92e;color:#59203f;display:grid;place-items:center;place-content:center;gap:2px;font-size:16px;animation:ready .6s infinite alternate}#special svg{width:36px;height:36px}
 @keyframes ready{to{transform:scale(1.12)}}
+#reach button{position:fixed}#shut{left:12px}#tag{position:fixed;transform:translate(-50%,-100%);padding:6px 14px;border-radius:14px;background:#fff3f3;font-weight:600;white-space:nowrap;pointer-events:none}
+#keep,#back{bottom:calc(22px + env(safe-area-inset-bottom));width:calc(50vw - 18px);max-width:220px;min-height:56px;text-align:center}#back{right:calc(50vw + 6px)}#keep{left:calc(50vw + 6px);background:#d62f72;color:#fff}
+#thought{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 40px);padding:12px 20px;border-radius:22px;background:#fff3f3;text-align:center;white-space:pre-line;pointer-events:none}#thought.todo,.desc.todo{border:2px dashed #e59ab4;color:#c9809c;font-weight:600}
+#picks.set{display:block;padding:14px;border-radius:26px;background:#ec4c86;box-shadow:inset 0 3px 0 #ffffff55,inset 0 -5px 0 #b72c62;touch-action:none}
+.window{position:relative;height:66px;border-radius:14px;background:linear-gradient(#fff6da,#ffdf9c);box-shadow:inset 0 0 0 4px #ffce6b,inset 0 5px 10px #a5682a88;overflow:hidden;cursor:grab;touch-action:none}.window svg{position:absolute;inset:0;width:100%;height:100%;stroke:none;fill:#7a4629;font:600 13px Fredoka,sans-serif}
+.needle{position:absolute;top:6px;bottom:6px;width:4px;margin-left:-2px;border-radius:2px;background:#d9303f;box-shadow:0 0 8px #d9303f}
+.face{display:grid;grid-template-columns:84px 1fr 84px;gap:12px;align-items:center;margin-top:12px}.readout{min-height:96px;padding:8px 10px;border-radius:14px;background:#4a1f45;color:#ffd9e2;text-align:center;display:grid;align-content:center;gap:2px}.readout b{font-size:28px;line-height:1.1;font-weight:600;color:#ffce6b;font-variant-numeric:tabular-nums}.readout span{font-weight:600}.desc{font-size:15px;line-height:1.25}.desc.todo{border-color:#a36a91;color:#c99bbb;border-radius:8px;width:60px;margin:2px auto 0}
+.knob{width:84px;text-align:center;color:#fff;font-weight:600;font-size:14px;touch-action:none;cursor:grab}.knob i{display:block;position:relative;width:76px;height:76px;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3c9,#ffce6b 45%,#c98a2c);box-shadow:0 4px 0 #8f2450,0 0 0 5px #ffffff33;transform:rotate(var(--a,0deg))}.knob i::after{content:'';position:absolute;left:50%;top:7px;width:7px;height:21px;margin-left:-3.5px;border-radius:4px;background:#7a2a4e}.knob:focus-visible{outline:3px solid #fff;border-radius:16px}
+.walk{display:block;width:100%;margin-top:14px;text-align:center}.tv .face{grid-template-columns:1fr 100px;margin-top:0}
+@media(max-width:360px){#picks.set{padding:10px}.face{grid-template-columns:70px 1fr 70px;gap:8px}.tv .face{grid-template-columns:1fr 84px}.knob{width:70px}.knob i{width:64px;height:64px}.readout{padding:6px}.readout b{font-size:25px}.readout span{font-size:15px}}
+@media(max-height:620px){.window{height:50px}.readout{min-height:76px}#picks.set{padding:10px}}
 #mini{position:fixed;inset:0;overflow:auto}
 #fade{position:fixed;inset:0;background:#2b1b52;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -79,20 +90,22 @@ button:focus-visible{outline:3px solid #d62f72}
 <section id="hud" hidden><button id="leave" class="round" aria-label="Skip this"><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button><div id="score"></div><div id="points" aria-live="off"></div><div id="power" role="progressbar" aria-label="Special move" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="banner"></div><button id="special" hidden><svg viewBox="0 0 26 26"><path d="M13 2l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L13 19.2l-6.8 3.9 1.5-7.7L2 10.1l7.7-.9z" fill="currentColor"/></svg><span></span></button></section>
 <div id="fade"></div>
 <section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
+<section id="reach" hidden><button id="shut" class="round" aria-label="Close the fridge"><svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg></button><div id="tag" hidden></div><div id="thought" aria-live="polite" hidden></div><button id="back" hidden>Put it back</button><button id="keep" hidden>Take it</button></section>
 <section id="mini" hidden></section>
-<script src="three.min.js?v=17"></script>
-<script src="words.js?v=17"></script>
-<script src="models.js?v=17"></script>
-<script src="music.js?v=17"></script>
-<script src="dance.js?v=17"></script>
-<script src="land.js?v=17"></script>
-<script src="cast.js?v=17"></script>
-<script src="places.js?v=17"></script>
-<script src="sleigh.js?v=17"></script>
-<script src="ride.js?v=17"></script>
-<script src="rides.js?v=17"></script>
-<script src="crash.js?v=17"></script>
-<script src="catch.js?v=17"></script>
-<script src="opening.js?v=17"></script>
-<script src="game.js?v=17"></script>
+<script src="three.min.js?v=18"></script>
+<script src="words.js?v=18"></script>
+<script src="models.js?v=18"></script>
+<script src="music.js?v=18"></script>
+<script src="dance.js?v=18"></script>
+<script src="land.js?v=18"></script>
+<script src="cast.js?v=18"></script>
+<script src="places.js?v=18"></script>
+<script src="sleigh.js?v=18"></script>
+<script src="ride.js?v=18"></script>
+<script src="rides.js?v=18"></script>
+<script src="crash.js?v=18"></script>
+<script src="catch.js?v=18"></script>
+<script src="opening.js?v=18"></script>
+<script src="fridge.js?v=18"></script>
+<script src="game.js?v=18"></script>
 </body></html>
