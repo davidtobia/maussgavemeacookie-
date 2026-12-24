@@ -33,7 +33,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #picks li.held{position:relative;z-index:1;transition:none;cursor:grabbing;background:#ffd9e2;box-shadow:0 6px 18px #1a0d3555}#picks .go{background:#d62f72;color:#fff;text-align:center}
 @media(min-width:900px){#box.route{left:auto;right:24px;bottom:auto;top:50%;width:420px;transform:translateY(-50%)}}
 #power{position:absolute;top:calc(114px + env(safe-area-inset-top));left:50%;width:190px;height:16px;margin-left:-95px;padding:3px;border-radius:8px;background:#fff3f3;pointer-events:none}#power i{display:block;width:0;height:100%;border-radius:5px;background:#d62f72;transition:width .2s}#power.full i{background:#ffb92e;animation:full .5s infinite alternate}
-#banner{position:absolute;top:max(24%,150px);left:0;right:0;text-align:center;font-size:min(15vw,13vh,84px);font-weight:600;line-height:1;color:#ffce4d;-webkit-text-stroke:10px #59203f;paint-order:stroke fill;opacity:0;pointer-events:none}#banner.go{animation:banner 1.5s}
+#banner{position:absolute;top:max(24%,150px);left:0;right:0;text-align:center;font-size:min(15vw,13vh,84px);font-weight:600;line-height:1;color:#ffce4d;-webkit-text-stroke:10px #59203f;paint-order:stroke fill;opacity:0;pointer-events:none}#banner.go{animation:banner 1.5s}#banner.long{animation-duration:3.2s;color:#fff;-webkit-text-stroke-color:#d62f72;font-size:min(12.5vw,13vh,84px)}
 @keyframes banner{0%{opacity:0;transform:scale(2.4) rotate(-9deg)}16%{opacity:1;transform:scale(1) rotate(-5deg)}75%{opacity:1;transform:scale(1.05) rotate(-5deg)}to{opacity:0;transform:scale(1.15) rotate(-5deg)}}
 @keyframes full{to{background:#ff5c9a}}
 #special{position:absolute;touch-action:none;right:14px;bottom:calc(26px + env(safe-area-inset-bottom));width:96px;height:96px;padding:0;border-radius:50%;border:5px solid #fff3f3;background:#ffb92e;color:#59203f;display:grid;place-items:center;place-content:center;gap:2px;font-size:16px;animation:ready .6s infinite alternate}#special svg{width:36px;height:36px}
@@ -80,19 +80,19 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="fade"></div>
 <section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
 <section id="mini" hidden></section>
-<script src="three.min.js?v=16"></script>
-<script src="words.js?v=16"></script>
-<script src="models.js?v=16"></script>
-<script src="music.js?v=16"></script>
-<script src="dance.js?v=16"></script>
-<script src="land.js?v=16"></script>
-<script src="cast.js?v=16"></script>
-<script src="places.js?v=16"></script>
-<script src="sleigh.js?v=16"></script>
-<script src="ride.js?v=16"></script>
-<script src="rides.js?v=16"></script>
-<script src="crash.js?v=16"></script>
-<script src="catch.js?v=16"></script>
-<script src="opening.js?v=16"></script>
-<script src="game.js?v=16"></script>
+<script src="three.min.js?v=17"></script>
+<script src="words.js?v=17"></script>
+<script src="models.js?v=17"></script>
+<script src="music.js?v=17"></script>
+<script src="dance.js?v=17"></script>
+<script src="land.js?v=17"></script>
+<script src="cast.js?v=17"></script>
+<script src="places.js?v=17"></script>
+<script src="sleigh.js?v=17"></script>
+<script src="ride.js?v=17"></script>
+<script src="rides.js?v=17"></script>
+<script src="crash.js?v=17"></script>
+<script src="catch.js?v=17"></script>
+<script src="opening.js?v=17"></script>
+<script src="game.js?v=17"></script>
 </body></html>

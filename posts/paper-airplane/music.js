@@ -132,6 +132,8 @@ const SOUND = window.SOUND = {
     if (kind === 'rumble') { air(2.6, 90, 260, 1.4); tone('sawtooth', 48, 85, 2.4, .12); } if (kind === 'thud') { tone('sine', 150, 45, .22, .5); air(.1, 400, 150, .35); }
     if (kind === 'shoot') { tone('square', 320, 70, .16, .16); air(.18, 900, 250, .7); } if (kind === 'twang') { tone('triangle', 240, 520, .1, .25); tone('triangle', 520, 360, .22, .18, .08); } if (kind === 'wrong') { tone('square', 220, 200, .14, .1); tone('square', 165, 150, .24, .1, .15); }
     if (kind === 'bark') { tone('sawtooth', 520, 230, .11, .2); air(.1, 1100, 600, .5); tone('sawtooth', 560, 240, .1, .16, .17); } if (kind === 'zap') { tone('sawtooth', 200, 1700, .5, .1); tone('sine', 1800, 300, .5, .14, .4); } if (kind === 'click') { tone('square', 900, 700, .05, .1); tone('sine', 300, 200, .09, .2); }
+    if (kind === 'grind') { air(.13, 5200, 3600 + Math.random() * 1600, .22); tone('square', 1500 + Math.random() * 500, 1300, .05, .02); } if (kind === 'clank') { tone('square', 1250, 1180, .16, .07); tone('triangle', 2350, 2280, .3, .14); air(.08, 3000, 1500, .4); }
+    if (kind === 'secret') [60, 64, 67, 72, 76, 79, 84, 88, 91, 96].forEach((n, i) => voice(ac, room, t + i * .07, n, 'bell', 1));
     if (kind === 'jingle') [76, 79, 83, 88, 91].forEach((n, i) => voice(ac, room, t + i * .06, n, 'bell', .8));
   },
   toggle() { on = !on; if (on) SOUND.start(); else if (ac) ac.suspend(); return on; },
