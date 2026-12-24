@@ -33,7 +33,8 @@ tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, c
 const tune = n => { S.channel = n; const g = screen.image.getContext('2d'); if (n < 0) { g.fillStyle = '#2a1d33'; g.fillRect(0, 0, 96, 64); } else CHANNELS[n](g, 96, 64); screen.needsUpdate = true; tvLight.intensity = n < 0 ? 0 : 4; };
 
 // Dialogue box. It opens before each action, and her choice decides whether the action happens.
-const used = {}, svg = d => `<svg viewBox="0 0 26 26">${d}</svg>`, ICON = { yes: '<svg viewBox="0 0 26 26"><path d="M5 14l6 6L21 7"/></svg>', no: '<svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg>' };
+// In the finished gift (window.FINISHED) an unwritten line shows nothing at all, instead of its number
+const number = moment => window.FINISHED ? 0 : ((window.WORDS || {}).list || []).indexOf(moment) + 1, used = {}, svg = d => `<svg viewBox="0 0 26 26">${d}</svg>`, ICON = { yes: '<svg viewBox="0 0 26 26"><path d="M5 14l6 6L21 7"/></svg>', no: '<svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg>' };
 function nodeFor(moment) { const list = (window.WORDS || {})[moment]; if (!list || !list.length) return null; const n = Math.min(used[moment] || 0, list.length - 1); used[moment] = (used[moment] || 0) + 1; return list[n]; }
 const later = []; // things to show once an action has finished
 function open(node, act, refused) { // refused: she said no, so whatever follows is only talk unless another choice does it
@@ -45,10 +46,10 @@ function open(node, act, refused) { // refused: she said no, so whatever follows
 }
 function perform(act, then) { const a = ACT[act], takes = a.takes || .8; S.focus = act; S.rest = a.view ? 2.6 : Math.min(2.4, takes + .5); a.run(); if (then) later.push([takes, then]); if (!a.part) did(act); }
 // A thought floats by without stopping her. An unwritten one shows its number for a moment
-function think(text, moment) { const n = ((window.WORDS || {}).list || []).indexOf(moment) + 1; if (!text && !n) return; $('idea').textContent = text || n; $('idea').className = (text ? '' : 'todo') + (S.phone ? ' high' : ''); $('idea').hidden = false; S.think = text ? Math.max(3.2, text.length * .065) : 1.8; }
+function think(text, moment) { const n = number(moment); if (!text && !n) return; $('idea').textContent = text || n; $('idea').className = (text ? '' : 'todo') + (S.phone ? ' high' : ''); $('idea').hidden = false; S.think = text ? Math.max(3.2, text.length * .065) : 1.8; }
 // Every box is drawn here. A line nobody has written yet shows as a dashed space with its number
 function panel({ title, line, moment, kind = '' }) {
-  const n = ((window.WORDS || {}).list || []).indexOf(moment) + 1; $('title').textContent = title || ''; $('title').hidden = !title; $('line').textContent = line || (n ? n : ''); $('line').className = line ? '' : n ? 'todo' : ''; $('line').hidden = !line && !n; $('picks').className = $('box').className = kind; $('picks').style.marginTop = title || line || n ? '' : 0; $('box').onclick = null; $('box').hidden = false;
+  const n = number(moment); $('title').textContent = title || ''; $('title').hidden = !title; $('line').textContent = line || (n ? n : ''); $('line').className = line ? '' : n ? 'todo' : ''; $('line').hidden = !line && !n; $('picks').className = $('box').className = kind; $('picks').style.marginTop = title || line || n ? '' : 0; $('box').onclick = null; $('box').hidden = false;
 }
 const press = (label, run, icon) => { const b = document.createElement('button'); if (icon) { b.innerHTML = icon; b.ariaLabel = label; } else b.textContent = label; b.onclick = e => { e.stopPropagation(); run(); }; return b; };
 const shut = () => { $('box').hidden = true; S.busy = false; document.querySelectorAll('#box>.walk').forEach(b => b.remove()); };
@@ -56,6 +57,7 @@ const fill = (...list) => { $('picks').replaceChildren(...list); $('picks').hidd
 // Someone speaks. Any choices lead on to more lines, and done() runs after the last one
 function talk(moment, done, node = nodeFor(moment)) {
   if (typeof node === 'string') node = { thought: node }; const list = (node && node.choices || []).filter(c => c.say), on = c => { shut(); if (c && c.song) SOUND.play(c.song); if (c && c.then) talk(moment, done, c.then); else done && done(); };
+  if (window.FINISHED && !list.length && !(node && node.thought)) return done && done();
   panel({ line: node && node.thought, moment, kind: list.length ? '' : 'one' }); fill(...(list.length ? list.map(c => press(c.say, () => on(c))) : [press('Next', () => on(), ICON.yes)]));
 }
 // A line with buttons that do things: options = [[label, run], ...]
@@ -65,7 +67,7 @@ const note = (text, done) => { panel({ title: text, kind: 'one' }); fill(press('
 function reveal(gift, done) { if (gift.name) panel({ title: gift.name, line: gift.line }); else panel({ title: 'In progress' }); if (gift.picture) { const i = new Image(); i.src = gift.picture; i.alt = gift.name; $('line').hidden = false; $('line').append(i); } $('picks').className = 'one'; fill(press('Next', () => { shut(); done(); }, ICON.yes)); }
 
 // The words for a moment, or its number on the writing list
-const line = moment => { const n = nodeFor(moment); return { text: typeof n === 'string' ? n : n && n.thought, n: ((window.WORDS || {}).list || []).indexOf(moment) + 1 }; };
+const line = moment => { const n = nodeFor(moment); return { text: typeof n === 'string' ? n : n && n.thought, n: number(moment) || '' }; };
 
 // A knob she can turn with a finger, the wheel or the arrow keys. turn(degrees) is called as it moves, rest() when she lets go
 const el = (tag, cls, ...inside) => { const o = document.createElement(tag); if (cls) o.className = cls; o.append(...inside); return o; };
@@ -85,7 +87,7 @@ function tuneRadio(act) {
   const marks = Array.from({ length: 43 }, (_, i) => { const x = i / 42 * 100, big = i % 6 === 2; return `<rect x="${x}%" y="${big ? 34 : 40}%" width="1.5" height="${big ? 26 : 16}%"/>` + (big ? `<text x="${x}%" y="26%" text-anchor="middle">${LOW + i / 2}</text>` : ''); }).join(''), needle = el('div', 'needle'), glass = el('div', 'window', needle); glass.insertAdjacentHTML('afterbegin', `<svg>${marks}${STATIONS.map(s => `<circle cx="${place(s[0])}%" cy="80%" r="4.5" fill="#d62f72"/>`).join('').replaceAll('4.5', '4.5')}</svg>`);
   const number = el('b'), name = el('span'), desc = el('div', 'desc'), readout = el('div', 'readout', number, name, desc);
   const show = () => { // what comes out of the speaker depends on how close the needle is
-    const s = near(), off = Math.abs(s[0] - at), on = off < .55, hiss = Math.min(1, Math.max(0, (off - .12) / .5)); needle.style.left = place(at) + '%'; number.textContent = (on ? s[0] : at).toFixed(1); name.textContent = on ? s[2] : ''; const w = words[s[1]] ||= line('station' + s[2]); desc.textContent = on ? w.text || w.n : ''; desc.className = on && !w.text ? 'desc todo' : 'desc'; dial.set((at - LOW) * 34, at.toFixed(1), on ? s[0] + ' ' + s[2] : at.toFixed(1)); volume.set(SOUND.loud * 270 - 135, Math.round(SOUND.loud * 100)); SOUND.radio(SOUND.loud, hiss); if (on && SOUND.playing !== s[1]) SOUND.play(s[1]);
+    const s = near(), off = Math.abs(s[0] - at), on = off < .55, hiss = Math.min(1, Math.max(0, (off - .12) / .5)); needle.style.left = place(at) + '%'; number.textContent = (on ? s[0] : at).toFixed(1); name.textContent = on ? s[2] : ''; const w = words[s[1]] ||= line('station' + s[2]); desc.textContent = on ? w.text || w.n : ''; desc.className = on && !w.text ? 'desc todo' : 'desc'; desc.hidden = on && !w.text && !w.n; dial.set((at - LOW) * 34, at.toFixed(1), on ? s[0] + ' ' + s[2] : at.toFixed(1)); volume.set(SOUND.loud * 270 - 135, Math.round(SOUND.loud * 100)); SOUND.radio(SOUND.loud, hiss); if (on && SOUND.playing !== s[1]) SOUND.play(s[1]);
   };
   const move = f => { to = null; at = Math.min(HIGH - .4, Math.max(LOW + .4, f)); show(); }, glide = () => { clearTimeout(timer); if (to === null) return; at += (to - at) * .35; if (Math.abs(to - at) < .03) { at = to; to = null; } show(); if (to !== null) timer = setTimeout(glide, 25); };
   const settle = k => { if (k) { to = STATIONS[(STATIONS.indexOf(near()) + k + STATIONS.length) % STATIONS.length][0]; } else if (Math.abs(near()[0] - at) < 1.3) to = near()[0]; glide(); };

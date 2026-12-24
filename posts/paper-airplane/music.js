@@ -92,7 +92,7 @@ const BUS = {
 
 let ac, master, music, ticks, room, deck = null, want = 'ballet', tick = 0, tock = 0, on = true, outside = false;
 const records = {}; // finished recordings, fetched the first time they are wanted
-const fetchRecord = name => records[name] ||= fetch(SONGS[name].record).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(e => { delete records[name]; throw e; });
+const fetchRecord = name => records[name] ||= fetch((window.FILES || {})[SONGS[name].record] || SONGS[name].record).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(e => { delete records[name]; throw e; });
 function load(name, record) { // fade the old song out and start the new one from the top
   const t = ac.currentTime; if (deck) { const old = deck; old.fade.gain.cancelScheduledValues(t); old.fade.gain.setValueAtTime(old.fade.gain.value, t); old.fade.gain.linearRampToValueAtTime(0, t + .3); setTimeout(() => { if (old.tape) old.tape.stop(); old.fade.disconnect(); }, 900); }
   const fade = ac.createGain(), song = SONGS[name]; fade.gain.value = 1; fade.connect(music); deck = { name, song, fade, next: 0, zero: t + .25 };
