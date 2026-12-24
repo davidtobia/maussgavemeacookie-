@@ -1,5 +1,5 @@
-// The end of chapter 1: midnight, bed, and Santa coming through the window.
-window.FINALE = ({ scene, S, hero, dog, walkTo, lie, wake, dark, look }) => {
+// The end of chapter 1: bed, her phone until midnight, and Santa coming through the window.
+window.FINALE = ({ scene, S, hero, dog, walkTo, lie, wake, dark, look, carry, think, wrote, straight }) => {
 const T = THREE, M = MODELS, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = () => Math.random() - .5;
 const W = scene.userData.window, HOLE = V(1.35, 2.05, -3.5), REST = V(1.0, .1, 2.0), F = { phase: 'walk', t: 0, clock: 0 }, stars = [], bits = [], flakes = []; let santa, glow, deer;
 const next = p => { F.phase = p; F.t = 0; };
@@ -17,10 +17,19 @@ const spot = k => { // the way in: through the window, one bounce, and a slide a
   if (k < .68) { const u = (k - .42) / .26; return V(1.05, .3, -.6).lerp(V(1.0, .3, .8), u).add(V(0, Math.sin(u * PI) * .7, 0)); }
   return V(1.0, .3, .8).lerp(V(1.0, .3, 2.0), 1 - (1 - (k - .68) / .32) ** 2);
 };
-S.over = true; walkTo(-.85, -.3); SOUND.fx('dong');
+// The phone lights up her face, and changes color with every post
+let phone, shine; const TINT = ['#bcd4ff', '#ffc2d6', '#e0c8ff', '#b9c4ff', '#ff9a86'];
+function pickUp() {
+  shine = new T.PointLight('#bcd4ff', 0, 3.4, 1.6); shine.position.set(-2.15, 1.75, -2.35); scene.add(shine); S.phone = true; carry('phone'); look({ eye: [-2.12, 1.0, -2.55], view: [.16, .78, 1], wide: 2.7 });
+  phone = PHONE({ onPost(i, last) { S.minutes = 23 * 60 + 45 + 15 * i / last; shine.color.set(TINT[i]); if (!i) think('phone'); }, done() { S.phone = false; carry(null); scene.remove(shine); think('cantSleep'); look({ eye: [-1.7, 1.0, -2.0], view: [.62, .55, 1.2], wide: 4 }); next('restless'); } });
+}
+S.over = true; walkTo(-.85, -.3); if (straight) SOUND.fx('dong');
 return { F, step(d, still) {
   F.t += d; F.clock += d; const t = F.t, C = F.clock;
-  if (F.phase === 'walk') { if (walkTo.done() || t > 6) { next('tuck'); GAME.talk('midnight', () => { lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep'); }); } }
+  if (F.phase === 'walk') { if (walkTo.done() || t > 6) { next('tuck'); const inBed = () => { lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next(straight ? 'asleep' : 'lying'); }; if (straight || !wrote('midnight')) { think('midnight'); inBed(); } else GAME.talk('midnight', inBed); } }
+  else if (F.phase === 'lying') { if (t > 1.7) { next('phone'); pickUp(); } }
+  else if (F.phase === 'phone') { shine.intensity += (2.6 + .25 * Math.sin(C * 9) - shine.intensity) * Math.min(1, d * 5); phone.step(d, GAME.clockText(S.minutes)); }
+  else if (F.phase === 'restless') { hero.rotation.y = still ? 0 : .5 * Math.sin(t * 2.6) * ease(t, 0, .4) * (1 - ease(t, 2.2, 2.8)); if (t > 2.9) { hero.rotation.y = 0; look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep'); } }
   else if (F.phase === 'tuck') { /* waiting for her thought */ }
   else if (F.phase === 'asleep') {
     if (!F.bong) F.bong = 0; if (F.bong < 5 && t > .7 + F.bong * .85) { F.bong++; SOUND.fx('dong'); }

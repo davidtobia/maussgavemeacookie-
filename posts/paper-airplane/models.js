@@ -197,6 +197,12 @@ M.hero = (p, outdoors) => { // the player: a simple toy figure with long honey-b
   const hold = group(b, 0, .52, .4); Object.assign(g.userData, { body: b, head: h, arms, eyes, hold }); return g;
 };
 
+M.stocking = (p, color, paw) => { // hangs from its top
+  const g = group(p), s = new T.Shape(); s.moveTo(-.1, 0); s.lineTo(.1, 0); s.lineTo(.1, -.36); s.quadraticCurveTo(.1, -.5, -.02, -.54); s.lineTo(-.18, -.57); s.quadraticCurveTo(-.31, -.56, -.28, -.45); s.quadraticCurveTo(-.25, -.39, -.1, -.34); s.lineTo(-.1, 0);
+  const o = put(g, new T.ExtrudeGeometry(s, { depth: .07, bevelEnabled: true, bevelSize: .025, bevelThickness: .025, bevelSegments: 3, curveSegments: 10 }), mat(color, .9), 0, -.02, -.035); o.name = 'sock'; box(g, .29, .13, .16, '#ffffff', 0, -.05, 0, .05); put(g, new T.TorusGeometry(.035, .012, 6, 14), '#ffffff', .09, .03, 0);
+  if (paw) { const f = ball(g, .045, '#ffffff', -.01, -.31, .065); f.scale.z = .3; for (let i = 0; i < 4; i++) { const b = ball(g, .02, '#ffffff', -.06 + i * .034, -.245 + (i % 3 ? .02 : 0), .065); b.scale.z = .4; } } else for (let i = 0; i < 5; i++) { const b = ball(g, .018, '#ffffff', [.04, -.05, .03, -.08, -.17][i], [-.17, -.25, -.35, -.43, -.49][i], .065); b.scale.z = .4; } return g;
+};
+
 M.shell = scene => { // room, building, city
   const boards = tex(512, 512, (g, w, h) => { for (let i = 0; i < 10; i++) { const y = i * 51.2; for (let j = -1; j < 3; j++) { const x = j * 220 + (i * 137) % 220; g.fillStyle = ['#dd9c62', '#d5915a', '#e2a56c'][(i * 2 + j + 3) % 3]; g.fillRect(x, y, 220, 51); g.fillStyle = '#a9663a66'; g.fillRect(x, y, 2, 51); } g.fillStyle = '#a9663a66'; g.fillRect(0, y, w, 2); } });
   const floor = put(scene, new T.BoxGeometry(7.6, .3, 7), new T.MeshStandardMaterial({ map: boards, roughness: .5 }), 0, -.15, 0); floor.userData.floor = true;
