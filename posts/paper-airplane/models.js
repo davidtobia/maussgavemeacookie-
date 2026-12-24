@@ -85,7 +85,10 @@ M.dog = (p, x, z, ry) => { // a scruffy white terrier with tall apricot ears
   };
   fluff(g, .27, 0, .23, .02).scale.set(.95, .85, 1.35); fluff(g, .25, 0, .22, -.32).scale.set(1.15, .85, 1); fluff(g, .19, 0, .33, .28);
   fur(g, 900, [0, .23, .02], [.25, .225, .36], .09, [0, -.5, -.6], WHITE); fur(g, 600, [0, .22, -.32], [.28, .21, .25], .09, [0, -.4, -.6], (a, y) => y > .33 ? CREAM : WHITE);
-  for (const k of [-1, 1]) { fluff(g, .085, k * .17, .06, .48).scale.z = 2; fur(g, 130, [k * .17, .06, .44], [.08, .08, .16], .05, [0, -.4, .2], WHITE); fluff(g, .13, k * .27, .1, -.36).scale.z = 1.4; fur(g, 260, [k * .27, .1, -.36], [.12, .12, .17], .06, [.2, -.6, -.4], WHITE); }
+  const paws = [], eyes = [];
+  for (const k of [-1, 1]) { // each front paw hangs from its shoulder, so it can tap and hold things
+    const a = group(g, k * .17, .25, .22), leg = group(a); paws.push(a); a.userData.leg = leg; leg.visible = false; fluff(a, .085, 0, -.19, .26).scale.z = 2; fur(a, 130, [0, -.19, .22], [.08, .08, .16], .05, [0, -.4, .2], WHITE);
+    const l = fluff(leg, .085, 0, -.09, .1); l.scale.z = 2; l.rotation.x = .65; fur(leg, 200, [0, -.09, .1], [.08, .11, .13], .06, [0, -.3, .2], WHITE); fluff(g, .13, k * .27, .1, -.36).scale.z = 1.4; fur(g, 260, [k * .27, .1, -.36], [.12, .12, .17], .06, [.2, -.6, -.4], WHITE); }
   const tail = group(g, 0, .28, -.55); for (let i = 0; i < 4; i++) fluff(tail, .08 - i * .012, 0, i * .07, -i * .06); fur(tail, 260, [0, .11, -.09], [.075, .16, .1], .1, [0, .5, -.4], CREAM);
   const h = group(g, 0, .56, .4); h.scale.setScalar(1.18); fluff(h, .225, 0, .02, 0).scale.set(1.05, .98, .92);
   const face = (a, y, c) => c > .1 && (Math.abs(Math.abs(a) - .1) < .042 && Math.abs(y - .05) < .036 || Math.abs(a) < .075 && y > -.075 && y < .025);
@@ -94,13 +97,17 @@ M.dog = (p, x, z, ry) => { // a scruffy white terrier with tall apricot ears
     const e = group(h, k * .165, .14, -.02); e.rotation.set(-.08, k * .25, -k * .42); const shape = new T.Shape(); shape.moveTo(-.11, 0); shape.quadraticCurveTo(-.09, .24, -.018, .36); shape.quadraticCurveTo(0, .382, .018, .36); shape.quadraticCurveTo(.09, .24, .11, 0);
     put(e, new T.ExtrudeGeometry(shape, { depth: .02, bevelSize: .014, bevelThickness: .014 }), APRICOT, 0, 0, -.03); const pink = put(e, new T.ShapeGeometry(shape), '#ee9296', 0, .015, .008); pink.scale.set(.62, .72, 1);
     fur(e, 380, [0, .15, -.02], [.095, .2, .035], .045, [.3, .9, -.2], (a, y) => y < .05 ? CREAM : APRICOT, (a, y, c) => c > -.012 && Math.abs(a) < .075 && y < .3); fur(e, 60, [-k * .07, .03, .01], [.035, .07, .015], .09, [0, 1, .3], WHITE);
-    ball(h, .037, K, k * .1, .05, .194); ball(h, .02, '#7d8d9b', k * .1, .052, .216); ball(h, .009, '#ffffff', k * .1 + .012, .066, .23); // dark eyes with a soft grey shine
+    const eye = group(h, k * .1, .05, .194); eyes.push(eye); ball(eye, .037, K, 0, 0, 0); ball(eye, .02, '#7d8d9b', 0, .002, .022); ball(eye, .009, '#ffffff', .012, .016, .036); // dark eyes with a soft grey shine
     fluff(h, .095, k * .06, -.075, .16); fur(h, 650, [k * .06, -.08, .16], [.095, .09, .085], .1, [.5, -.75, .1], WHITE, (a, y, c) => Math.abs(a) < .07 && y > -.085 || Math.abs(a) < .05 && c > .2 && y > -.15);
   }
   fluff(h, .06, 0, -.16, .17); fur(h, 200, [0, -.16, .17], [.09, .045, .06], .1, [0, -1, .15], WHITE, (a, y, c) => y > -.15 && c > .18);
   const mouth = box(h, .085, .022, .03, '#4a3038', 0, -.128, .236, .01); mouth.rotation.x = .2; box(h, .013, .014, .01, '#ffffff', -.018, -.13, .252, .004);
   const nose = ball(h, .062, '#5c3733', 0, -.025, .265); nose.scale.set(1.15, .86, .7); for (const k of [-1, 1]) { const q = ball(h, .03, '#8a5049', k * .043, -.017, .282); q.scale.set(.9, .9, .7); ball(h, .013, '#2a1518', k * .028, -.038, .303); }
-  Object.assign(g.userData, { tail, head: h }); return g;
+  // Things he pulls out for certain songs. Each stays hidden until it is needed
+  const shades = group(g), BLACK = mat('#17121c', .18); shades.scale.setScalar(1.18); box(shades, .37, .024, .03, BLACK, 0, .045, 0, .01);
+  for (const k of [-1, 1]) { box(shades, .165, .105, .028, BLACK, k * .1, 0, .004, .035); const shine = box(shades, .016, .06, .006, '#ffffff', k * .1 - .03, .008, .018, .003); shine.rotation.z = -.5; box(shades, .016, .02, .2, BLACK, k * .185, .04, -.1, .006); }
+  const blunt = group(g), stick = cyl(blunt, .021, .017, .2, '#8a5a35', 0, 0, .1), ember = cyl(blunt, .021, .021, .022, glow('#ff6a1f', 1), 0, 0, .21); stick.rotation.x = ember.rotation.x = Math.PI / 2; blunt.userData.ember = ember;
+  shades.visible = blunt.visible = false; Object.assign(g.userData, { tail, head: h, paws, eyes, shades, blunt }); return g;
 };
 M.tree = p => {
   const g = group(p, -.4, 0, -2.65), lights = []; cyl(g, .12, .14, .4, DARK, 0, .2, 0);
@@ -116,12 +123,12 @@ M.tree = p => {
   g.userData.lights = lights; return g;
 };
 M.nutcracker = p => {
-  const g = group(p, .55, 0, -2.0, .5), R = '#d9303f'; g.scale.setScalar(1.05); cyl(g, .25, .27, .09, R, 0, .05, 0);
-  for (const s of [-1, 1]) { cyl(g, .065, .07, .34, '#ffffff', s * .085, .26, 0); box(g, .13, .1, .2, '#2b2333', s * .085, .13, .03, .04); cyl(g, .05, .05, .34, R, s * .22, .62, 0); ball(g, .07, GOLD, s * .21, .79, 0); ball(g, .05, '#ffd2ae', s * .22, .43, 0); }
+  const g = group(p, .55, 0, -2.0, .5), R = '#d9303f', arms = []; g.scale.setScalar(1.05); cyl(g, .25, .27, .09, R, 0, .05, 0);
+  for (const s of [-1, 1]) { cyl(g, .065, .07, .34, '#ffffff', s * .085, .26, 0); box(g, .13, .1, .2, '#2b2333', s * .085, .13, .03, .04); const a = group(g, s * .22, .79, 0); arms.push(a); cyl(a, .05, .05, .34, R, 0, -.17, 0); ball(a, .07, GOLD, -s * .01, 0, 0); ball(a, .05, '#ffd2ae', 0, -.36, 0); }
   cyl(g, .16, .18, .38, R, 0, .62, 0); cyl(g, .185, .185, .06, '#2b2333', 0, .47, 0); for (const y of [.58, .67, .76]) for (const s of [-.06, .06]) ball(g, .02, GOLD, s, y, .165);
   const h = group(g, 0, .92, 0); cyl(h, .125, .125, .22, '#ffd2ae', 0, 0, 0); const jaw = box(h, .15, .1, .08, '#ffffff', 0, -.07, .1, .03);
   for (const s of [-1, 1]) { ball(h, .02, '#2b2333', s * .05, .05, .12); const k = ball(h, .03, '#ff9db4', s * .085, 0, .1); k.scale.z = .5; } ball(h, .025, '#f2b48c', 0, .02, .135);
-  cyl(h, .15, .135, .3, '#2b2333', 0, .25, 0); cyl(h, .155, .155, .04, GOLD, 0, .13, 0); ball(h, .045, GOLD, 0, .25, .14); g.userData.jaw = jaw; return g;
+  cyl(h, .15, .135, .3, '#2b2333', 0, .25, 0); cyl(h, .155, .155, .04, GOLD, 0, .13, 0); ball(h, .045, GOLD, 0, .25, .14); Object.assign(g.userData, { jaw, arms }); return g;
 };
 M.tv = p => {
   const g = group(p, -3.25, 0, 1.55, Math.PI / 2); box(g, 1.75, .5, .7, WOOD, 0, .32, 0, .06); for (const x of [-.42, .42]) { box(g, .74, .3, .04, DARK, x, .33, .35, .02); cyl(g, .035, .035, .05, GOLD, x, .33, .39).rotation.x = Math.PI / 2; }

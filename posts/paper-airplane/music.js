@@ -41,7 +41,8 @@ const SONGS = {
     build(A1, 2); drop(A1, 0); drop(A2, 1); build(B, 1); drop(A2, 2); drop(A1, 3);
   }, 'club'),
 
-  orchestra: { record: 'orchestra.mp3', step: .41 }, // step only sets how fast the radio bounces
+  // The waltz speeds up and lingers, so this lists the second each bar starts on
+  orchestra: { record: 'orchestra.mp3', bars: [0,1.80,3.60,5.41,7.13,8.75,10.32,11.89,13.51,15.23,17.05,18.86,20.58,22.20,23.77,25.34,26.96,28.68,30.49,32.21,33.83,35.40,36.97,38.53,40.11,41.86,43.81,46.71,48.61,50.33,51.95,53.52,55.09,56.71,58.43,60.25,62.06,63.78,65.40,66.97,68.54,70.32,72.38,74.56,76.46,78.56,80.96,84.16,86.16] },
   country: { record: 'country.mp3', step: 60 / 138 / 4 }
 };
 
@@ -110,7 +111,11 @@ const SOUND = window.SOUND = {
   play(name) { if (!SONGS[name] || name === want) return Promise.resolve(); want = name; if (!ac) return Promise.resolve(); SOUND.fx('dial'); return change(name); },
   get playing() { return want; },
   get spinning() { return deck && deck.name; }, // what is actually coming out
-  get beat() { if (!ac || !on || !deck) return 0; const s = (ac.currentTime - deck.zero) / deck.song.step / 4; return s < 0 ? 0 : 1 - s % 1; }, // 1 on each beat, falling to 0
+  get count() { // how many beats into the song we are; a waltz counts in bars
+    if (!ac || !on || !deck) return 0; const { song: s, tape, zero } = deck; let t = ac.currentTime - zero; if (t < 0) return 0; if (tape) t %= tape.buffer.duration;
+    if (!s.bars) return t / s.step / 4; const i = Math.max(0, s.bars.filter(b => b <= t).length - 1), next = s.bars[i + 1] || Infinity; return i + (t - s.bars[i]) / (next - s.bars[i]);
+  },
+  get beat() { const c = SOUND.count; return c ? 1 - c % 1 : 0; }, // 1 on each beat, falling to 0
   fill() {
     if (ac.state !== 'running') return; const now = ac.currentTime, ahead = now + .4, { song: s, bus } = deck;
     while (!deck.tape) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.zero += s.length * s.step; } }

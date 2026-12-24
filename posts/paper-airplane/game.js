@@ -10,7 +10,7 @@ scene.background = M.tex(512, 512, (g, w, h) => { const k = g.createLinearGradie
 M.shell(scene);
 const bed = M.bed(scene), tree = M.tree(scene), nut = M.nutcracker(scene), tv = M.tv(scene), kitchen = M.kitchen(scene), fridge = M.fridge(scene), table = M.table(scene), stand = M.nightstand(scene), dog = M.dog(scene, .1, .8, .35), clock3d = M.clock(scene), calendar = M.calendar(scene);
 M.kitty(scene, -2.98, .84, -.55, 1.0).scale.setScalar(1.15); M.mouse(scene, -2.98, .84, -1.15, 1.0).scale.setScalar(1.15);
-const hero = M.hero(scene), H = hero.userData; hero.position.set(-1.0, 0, 2.2); hero.rotation.y = .6;
+const dance = DANCE(scene, dog, nut), hero = M.hero(scene), H = hero.userData; hero.position.set(-1.0, 0, 2.2); hero.rotation.y = .6;
 
 const amb = new T.HemisphereLight('#ffdfe9', '#8a4a78', 1.55), key = new T.DirectionalLight('#ffe0c8', 1.75), lamp = new T.PointLight('#ffb870', 9, 6, 1.7), tvLight = new T.PointLight('#ffe2b0', 4, 4, 1.8), treeLight = new T.PointLight('#ffcf8a', 5, 4, 1.8);
 key.position.set(5, 10, 7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, far: 30 }); key.shadow.normalBias = .03; key.shadow.bias = -.0005; key.shadow.radius = 5;
@@ -61,7 +61,7 @@ const ACT = {
   takeCookies: { at: [1.75, -2.05], mark: [1.84, 1.62, -2.9], of: [kitchen], ok: () => !table.userData.cookies.visible && S.carrying !== 'cookies', run() { carry('cookies'); } },
   takeCarrots: { at: [3.1, -1.95], mark: [3.27, 2.45, -2.95], of: [fridge], ok: () => !table.userData.carrots.visible && S.carrying !== 'carrots', run() { carry('carrots'); } },
   putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => S.carrying === 'cookies' || S.carrying === 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
-  radio: { at: [1.3, .5], mark: [2.55, 2.0, .38], of: [table.userData.radio], view: [.75, .5, 1.1], wide: 3, eye: [2.5, 1.15, .4], songs: true, run() {} },
+  radio: { at: [1.3, .5], mark: [2.55, 2.0, .38], of: [table.userData.radio], view: [.75, .5, 1.1], wide: 3.6, eye: [.78, .62, -.2], songs: true, run() {} },
   window: { at: [1.35, -2.35], mark: [1.35, 3.0, -3.3], of: [], run() { S.gust = 10; } },
   nutcracker: { at: [.85, -1.3], mark: [.55, 1.75, -2.0], of: [nut], run() { S.chomp = 1.4; } },
   dog: { at: [.75, 1.75], mark: [.1, 1.5, .8], of: [dog], run() { S.wag = 2.4; } },
@@ -100,7 +100,7 @@ function step(d) {
   const D = table.userData.radio.userData, hit = still ? 0 : SOUND.beat ** 3; D.body.scale.set(1 + hit * .03, 1 + hit * .06, 1); D.speaker.scale.y = 1 + hit * .8; D.needle.position.x += (.06 + Object.keys(SONGS).indexOf(SOUND.playing) * .04 - D.needle.position.x) * Math.min(1, d * 6);
   if (S.sway > 0) S.sway -= d; calendar.rotation.z = S.sway > 0 ? .06 * S.sway * Math.sin(t * 9) : 0;
   if (S.chomp > 0) S.chomp -= d; nut.userData.jaw.position.y = -.07 - (S.chomp > 0 ? .05 * Math.abs(Math.sin(t * 14)) : 0);
-  if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .56 + (still ? 0 : .012 * Math.sin(t * 2));
+  if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .56 + (still ? 0 : .012 * Math.sin(t * 2)); dance(d, S.focus === 'radio', still);
   if (S.channel === 0 && !still) tune(0); tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = still ? 1.3 : 1.1 + .7 * Math.sin(t * 2.4 + i * 1.7));
   S.gust += (1 - S.gust) * Math.min(1, d * .7); for (let i = 0; i < N; i++) { pos[i * 3 + 1] -= fall[i] * d * S.gust; pos[i * 3] += Math.sin(t + i) * .003 * S.gust; if (pos[i * 3 + 1] < -11) pos[i * 3 + 1] = 11; } sg.attributes.position.needsUpdate = true;
   S.dim += ((S.sleep > 0 ? .32 : S.lamp ? 1 : .72) - S.dim) * Math.min(1, d * 5); amb.intensity = 1.55 * S.dim; key.intensity = 1.75 * S.dim; lamp.intensity = S.lamp && S.sleep <= 0 ? 9 : 0; stand.userData.shade.material.emissiveIntensity = S.lamp && S.sleep <= 0 ? 1 : .05;
