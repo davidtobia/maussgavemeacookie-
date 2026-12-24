@@ -55,7 +55,7 @@ const MOVES = {
 };
 const smoke = { tip: 0, out: 0 }, now = { move: null, u: 0, arms: 0, rest: 6, go: 0 };
 
-return (d, atRadio, still, busy) => {
+return Object.assign((d, atRadio, still, busy) => {
   const song = SOUND.on ? SOUND.spinning : null, c = still ? .5 : SOUND.count;
   // The dog never stops. The nutcracker joins in at the radio, and otherwise every so often
   if (atRadio) { now.go = 2.5; now.rest = 9 + Math.random() * 8; } else if (now.go > 0) now.go -= d; else if ((now.rest -= d) <= 0) { now.go = 13; now.rest = 12 + Math.random() * 12; }
@@ -65,5 +65,5 @@ return (d, atRadio, still, busy) => {
   if (now.move) MOVES[now.move].run(now.u, c, d, still);
   now.arms += ((march ? 1 : 0) - now.arms) * Math.min(1, d * 3); const beat = song === 'trap' || song === 'dubstep' ? c / 2 : c; nut.userData.arms.forEach((a, i) => a.rotation.x = (i ? 1 : -1) * .42 * now.arms * Math.sin(PI * beat));
   for (const o of puffs) if (o.visible) { const s = o.userData, k = (s.age += d) / s.life; if (k >= 1) { o.visible = false; continue; } o.position.addScaledVector(s.v, d * (1 - k * .5)); o.scale.setScalar(s.size * (.5 + 1.7 * k)); o.material.opacity = .8 * Math.min(1, k * 8) * (1 - k); }
-};
+}, { reach });
 };

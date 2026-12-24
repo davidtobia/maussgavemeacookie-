@@ -45,10 +45,10 @@ let grab = null; feed.onpointerdown = e => { S.idle = 0; if (e.pointerType === '
 
 // ---- Messages
 const face = i => { const c = ['#f29bb5', '#8fd0c4', '#ffc56b', '#a8b6f0', '#c9a2e8'][i], o = svg('<circle cx="13" cy="10.5" r="4.3" fill="#fff" stroke="none"/><path d="M4.500 24c.6-5.600 4-8 8.500-8s7.900 2.400 8.500 8z" fill="#fff" stroke="none"/>'.replace(/(\d)00\b/g, '$1')); o.className = 'face'; o.style.background = c; return o; };
-const number = key => window.FINISHED ? 0 : (words.list || []).indexOf(key) + 1, people = (words.contacts || []).map((p, i) => { const own = p.from ? (words[p.from] || []).map(n => typeof n === 'string' ? n : n.thought) : p.texts; return { ...p, i, texts: own, n: own.length ? 0 : number(p.from), fresh: !!own.length, laughed: new Set() }; });
+const people = (words.contacts || []).map((p, i) => { const own = p.from ? (words[p.from] || []).map(n => typeof n === 'string' ? n : n.thought) : p.texts; return { ...p, i, texts: own, fresh: !!own.length, laughed: new Set() }; });
 const rows = el('div', 'rows'), list = el('div', 'inbox', el('h3', '', 'Messages'), rows), talk = el('div', 'thread'), titleOf = el('b'), back = btn('back', 'Back', () => { SOUND.fx('swipe'); inbox(); }, svg('<path d="M16 5l-8 8 8 8"/>')), head = el('header', '', back, titleOf), chat = el('div', 'chat', head, talk);
 function inbox() {
-  S.app = 'inbox'; rows.replaceChildren(...people.map(p => { const last = p.texts[p.texts.length - 1], line = el('span', p.n ? 'todo' : '', String(last || p.n || '')); line.hidden = !last && !p.n; const b = btn('row' + (p.fresh ? ' fresh' : ''), p.name, () => { SOUND.fx('click'); read(p); }, face(p.i), el('div', '', el('b', '', p.name), line)); return b; })); show();
+  S.app = 'inbox'; rows.replaceChildren(...people.map(p => { const last = p.texts[p.texts.length - 1], line = el('span', '', last || ''); line.hidden = !last; const b = btn('row' + (p.fresh ? ' fresh' : ''), p.name, () => { SOUND.fx('click'); read(p); }, face(p.i), el('div', '', el('b', '', p.name), line)); return b; })); show();
 }
 let open = null; const later = []; // bubbles drop in one after another
 function read(p) {
@@ -56,7 +56,7 @@ function read(p) {
   const drop = make => { if (first) { later.push([at, make]); at += .55; } else make(); };
   p.texts.forEach((text, i) => { drop(() => { talk.append(bubble(p, text, i)); SOUND.fx(first ? 'pop' : 'none'); }); if (p.reply && p.reply.after === i) drop(() => { talk.append(el('div', 'mine', p.reply.text)); SOUND.fx(first ? 'swipe' : 'none'); }); });
   if (p.haha && p.laughed.size < p.haha.length) { const up = () => { const o = talk.querySelector('.haha:not(.on)'); if (o) setTimeout(() => talk.scrollTo({ top: Math.max(0, o.parentNode.offsetTop - talk.offsetTop - 24), behavior: self.HOLD ? 'auto' : 'smooth' }), 30); }; first ? later.push([at + .5, up]) : up(); } // a short screen shows the first one she can laugh at
-  if (p.n) talk.append(el('div', 'theirs todo', String(p.n))); if (p.laughed.size === (p.haha || [0]).length && S.wicked) fume(); show();
+  if (p.laughed.size === (p.haha || [0]).length && S.wicked) fume(); show();
 }
 function bubble(p, text, i) { // the ones she can laugh at have a small haha waiting beside them
   const o = el('div', 'theirs', text); if (!(p.haha || []).includes(i)) return o; const b = btn('haha', 'haha', () => { if (p.laughed.has(i)) return; p.laughed.add(i); b.classList.add('on'); SOUND.fx('squeak'); S.idle = 0; if (p.laughed.size === p.haha.length) { later.push([.9, () => { fume(); if (!S.wicked) { S.wicked = true; trouble(); cross(); } }]); } }, 'haha'); if (p.laughed.has(i)) b.classList.add('on'); o.append(b); o.classList.add('can'); o.onclick = () => b.click(); return o;

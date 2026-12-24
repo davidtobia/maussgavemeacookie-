@@ -1,4 +1,4 @@
-// All the words. Until a moment is written, its box opens blank with its number from the writing list.
+// All the words. A moment that has none here simply passes: no box, no thought.
 //
 // WORDS.moment = [ node, node, ... ]   used in order, one per visit; the last one repeats
 // node   = { thought: '', choices: [ choice, ... ] }
@@ -20,12 +20,6 @@
 // Messages on her phone:     contacts, below. textHo2 is still to be written, one piece of text for each message: textHo2: ['...', '...']
 // Optional:         elfAsk, elfWork, elfJoy (the elf she meets when she skips a scene). Nothing shows until they are written
 window.WORDS = {
-  // The writing list, in order. A blank box shows its number
-  list: ['start', 'sleep', 'hintJournal', 'tv0', 'tv1', 'tv2', 'tv3', 'water', 'takeCookies', 'putCookies', 'takeCarrots', 'putCarrots', 'lamp', 'window', 'nutcracker', 'dog', 'clock', 'calendar', 'radio', 'takeBall', 'throwBall', 'dogCaught', 'midnight', 'crash', 'santa', 'takeOff', 'herPresents', 'welcomeNorth',
-    'takeMilk', 'takeGun', 'takeChinese', 'takeChicken', 'stationBallet', 'stationTrap', 'stationDubstep', 'stationOrchestra', 'stationCountry',
-    'stockings', 'tv4', 'phone', 'textHo2', 'pray', 'midnightSnack', 'nutShattered', 'nutCracked', 'cantSleep',
-    'morning', 'prize', 'lastWords',
-    'hintMusic', 'hintSanta', 'hintStockings', 'hintEat', 'hintPray', 'hintMovie', 'hintBed'],
   // Right after the poem, one after the other. The clock starts at 10:00 PM, so midnight is 2 hours away
   start: ['weird, what crackhead is throwing things through the window now?', 'I can’t get distracted. I have 2 hours to get all my chores done and get to sleep before Santa comes. He won’t come if I’m awake :/'],
   // Thoughts that come by themselves in the apartment, once each, when everything listed for them is true:
@@ -35,7 +29,7 @@ window.WORDS = {
   //   done: 'music'        she has done this. A list means all of them
   //   tried: 'fridge'      she has used this, or tapped it: any action above, or tree, teddy, pic, pack, boots, rad, hero
   //   times: 3             ... that many times
-  // One without a thought shows its number from the list, and nothing at all in the finished game
+  // One without a thought never appears
   optional: [
     { key: 'hintJournal', after: 60, unless: 'journal', thought: 'I keep getting distracted. I think my journal has my to do list' },
     { key: 'hintMusic', still: 7, unless: 'music' }, { key: 'hintSanta', still: 7, unless: 'santa' }, { key: 'hintStockings', still: 7, unless: 'stockings' },
@@ -53,6 +47,11 @@ window.WORDS = {
     { name: 'Stupid Ho 2', from: 'textHo2' },
     { name: 'Braindead Dumbass', texts: ['how can I make money without a job', 'can you send me your dentist?', 'Where can I get a sandwich?', 'Do you know any French people?'] },
     { name: 'How Does Idiot Even Have A Phone', texts: ['festival?', 'Let’s invent a drug', 'I need matches'], reply: { after: 1, text: 'oki' } }],
+  // The note tied to the gun when it comes back through the window
+  returned: 'we already have this, throw us some chicken',
+  // The dog, up on his hind legs, once the carrots are out the window
+  carrots: 'give me real food not reindeer shit',
+
   // Santa, once her presents are dealt with
   notAll: [{ thought: "that's not all" }],
 
