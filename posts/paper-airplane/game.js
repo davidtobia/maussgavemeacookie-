@@ -40,7 +40,7 @@ function open(node, act) {
 }
 // Every box is drawn here. A line nobody has written yet shows as a dashed space with its number
 function panel({ title, line, moment, kind = '' }) {
-  const n = ((window.WORDS || {}).list || []).indexOf(moment) + 1; $('title').textContent = title || ''; $('title').hidden = !title; $('line').textContent = line || (n ? n : ''); $('line').className = line ? '' : n ? 'todo' : ''; $('line').hidden = !line && !n; $('picks').className = kind; $('picks').style.marginTop = title || line || n ? '' : 0; $('box').onclick = null; $('box').hidden = false;
+  const n = ((window.WORDS || {}).list || []).indexOf(moment) + 1; $('title').textContent = title || ''; $('title').hidden = !title; $('line').textContent = line || (n ? n : ''); $('line').className = line ? '' : n ? 'todo' : ''; $('line').hidden = !line && !n; $('picks').className = $('box').className = kind; $('picks').style.marginTop = title || line || n ? '' : 0; $('box').onclick = null; $('box').hidden = false;
 }
 const press = (label, run, icon) => { const b = document.createElement('button'); if (icon) { b.innerHTML = icon; b.ariaLabel = label; } else b.textContent = label; b.onclick = e => { e.stopPropagation(); run(); }; return b; };
 const shut = () => { $('box').hidden = true; S.busy = false; };
@@ -51,7 +51,7 @@ function talk(moment, done, node = nodeFor(moment)) {
   panel({ line: node && node.thought, moment, kind: list.length ? '' : 'one' }); fill(...(list.length ? list.map(c => press(c.say, () => on(c))) : [press('Next', () => on(), ICON.yes)]));
 }
 // A line with buttons that do things: options = [[label, run], ...]
-function choose(moment, title, options) { const node = nodeFor(moment); panel({ title, line: typeof node === 'string' ? node : node && node.thought, moment }); fill(...options.map(([label, run]) => press(label, () => { shut(); run(); }))); }
+function choose(moment, title, options, kind) { const node = nodeFor(moment); panel({ title, line: typeof node === 'string' ? node : node && node.thought, moment, kind }); fill(...options.map(([label, run]) => press(label, () => { shut(); run(); }))); }
 const note = (text, done) => { panel({ title: text, kind: 'one' }); fill(press('Next', () => { shut(); done && done(); }, ICON.yes)); };
 // What was inside a present. The real ones only exist in the private version
 function reveal(gift, done) { if (gift.name) panel({ title: gift.name, line: gift.line }); else panel({ title: 'In progress' }); if (gift.picture) { const i = new Image(); i.src = gift.picture; i.alt = gift.name; $('line').hidden = false; $('line').append(i); } $('picks').className = 'one'; fill(press('Next', () => { shut(); done(); }, ICON.yes)); }
@@ -159,9 +159,9 @@ $('c').addEventListener('pointerdown', e => {
 for (const a of Object.values(ACT)) a.m.visible = false;
 // A stage is a chapter with its own scene and camera; the apartment shows when there isn't one
 function draw() {
-  const G = GAME.stage; if (GAME.paused) return; if (!G) return renderer.render(scene, cam); $('time').hidden = true; const box = $('box').hidden ? 0 : $('box').offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, 0, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
+  const G = GAME.stage; if (GAME.paused) return; if (!G) return renderer.render(scene, cam); $('time').hidden = true; const B = $('box'), beside = !B.hidden && B.className === 'route' && vw >= 900, box = B.hidden || beside ? 0 : B.offsetHeight + 12; GAME.lift += (box / 2 - GAME.lift) * .15; GAME.slide += ((beside ? B.offsetWidth / 2 : 0) - GAME.slide) * .15; G.cam.aspect = vw / vh; G.cam.setViewOffset(vw, vh, GAME.slide, GAME.lift, vw, vh); G.cam.updateProjectionMatrix(); renderer.render(G.scene, G.cam);
 }
-window.GAME = { S, ACT, hero, cam, dog, say, talk, choose, note, reveal, panel, shut, midnight, stage: null, lift: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
+window.GAME = { S, ACT, hero, cam, dog, say, talk, choose, note, reveal, panel, shut, midnight, stage: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
 // For testing: ?apartment=1 skips the opening, ?go=crash, sleigh, presents, northpole or a neighborhood skips further
 GAME.jump = to => { OPENING.skip(); $('poem').click(); if (to === 'crash') midnight(); else if (to !== 'apartment') SLEIGH.start(to); };

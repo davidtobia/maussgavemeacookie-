@@ -29,6 +29,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #load{position:absolute;left:12px;bottom:92px;width:70px;height:70px;border:5px solid #fff3f3;border-radius:20px;display:grid;place-items:center;pointer-events:none}#load svg{width:38px;height:38px}
 #coal{position:absolute;right:12px;bottom:92px;width:70px;height:70px;padding:0;border-radius:20px;background:#2b2333;color:#fff;font-size:14px;display:grid;place-items:center;align-content:center;gap:1px}#coal:disabled{opacity:.4}
 #guns{position:absolute;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#guns button{padding:8px 2px;min-height:68px;display:grid;place-items:center;font-size:14px;background:#fff3f3}#guns button[aria-pressed=true]{background:#d62f72;color:#fff}
+#picks ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:calc(100vh - 230px);max-height:calc(100dvh - 230px);overflow:hidden}#picks ol.scrolls{overflow-y:auto}
+#picks li{display:grid;grid-template-columns:34px 20px 1fr 46px 46px;align-items:center;gap:4px;height:46px;background:#ffe6ec;border-radius:14px;touch-action:none;cursor:grab;transition:transform .16s}#picks .scrolls li{touch-action:pan-y}#picks .still li{transition:none}
+#picks li button{min-height:46px;height:46px;padding:0;display:grid;place-items:center;border-radius:14px}#picks li svg{width:24px;height:24px;stroke-width:2.2}
+#picks li .grip{background:none;color:#c9809c;cursor:grab;touch-action:none}#picks li b{font-weight:600;color:#d62f72;text-align:center}#picks li span{font-weight:600}#picks li i{font-style:normal;font-weight:400;font-size:15px;margin-left:8px}#picks li.off span{color:#8f6b7d}
+#picks li [data-what]{background:none;color:#c9809c}#picks li .gifts[aria-pressed=true]{background:#d62f72;color:#fff}#picks li .coal[aria-pressed=true]{background:#2b2333;color:#fff}
+#picks li.held{position:relative;z-index:1;transition:none;cursor:grabbing;background:#ffd9e2;box-shadow:0 6px 18px #1a0d3555}#picks .go{background:#d62f72;color:#fff;text-align:center}
+@media(min-width:900px){#box.route{left:auto;right:24px;bottom:auto;top:50%;width:420px;transform:translateY(-50%)}}
 #mini{position:fixed;inset:0;overflow:auto}
 #fade{position:fixed;inset:0;background:#2b1b52;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -70,17 +77,17 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="fade"></div>
 <section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
 <section id="mini" hidden></section>
-<script src="three.min.js?v=11"></script>
-<script src="words.js?v=11"></script>
-<script src="models.js?v=11"></script>
-<script src="music.js?v=11"></script>
-<script src="dance.js?v=11"></script>
-<script src="land.js?v=11"></script>
-<script src="cast.js?v=11"></script>
-<script src="places.js?v=11"></script>
-<script src="sleigh.js?v=11"></script>
-<script src="crash.js?v=11"></script>
-<script src="catch.js?v=11"></script>
-<script src="opening.js?v=11"></script>
-<script src="game.js?v=11"></script>
+<script src="three.min.js?v=12"></script>
+<script src="words.js?v=12"></script>
+<script src="models.js?v=12"></script>
+<script src="music.js?v=12"></script>
+<script src="dance.js?v=12"></script>
+<script src="land.js?v=12"></script>
+<script src="cast.js?v=12"></script>
+<script src="places.js?v=12"></script>
+<script src="sleigh.js?v=12"></script>
+<script src="crash.js?v=12"></script>
+<script src="catch.js?v=12"></script>
+<script src="opening.js?v=12"></script>
+<script src="game.js?v=12"></script>
 </body></html>

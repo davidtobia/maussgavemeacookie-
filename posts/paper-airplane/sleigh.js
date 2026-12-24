@@ -1,9 +1,9 @@
-// Chapter 2: steer the sleigh round the globe, then shoot presents down the right chimneys.
+// Chapter 2: plan the route, fly round the globe, then shoot presents down the right chimneys.
 // Each stage is { scene, cam, step(seconds), end() }. GAME draws whichever stage is showing.
 (() => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, pick = a => a[Math.random() * a.length | 0];
-const STOPS = 4; // how many neighborhoods she deals with before her own presents turn up
-const STORY = { gun: 'slingshot', done: {}, delivered: 0, wanted: 0 };
+// The route: the order of the cities, and what each one gets ('gifts', 'coal', or '' to skip it)
+const STORY = { gun: 'slingshot', armed: false, done: {}, delivered: 0, wanted: 0, route: Object.keys(PLACES), plan: Object.fromEntries(Object.keys(PLACES).map(k => [k, 'gifts'])) };
 const svg = (path, fill) => `<svg viewBox="0 0 24 24"${fill ? ` style="fill:${fill};stroke:none"` : ''}><path d="${path}"/></svg>`;
 const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / .75;
 const sky = colors => M.tex(8, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, colors[0]); k.addColorStop(.62, colors[1]); k.addColorStop(1, colors[1]); g.fillStyle = k; g.fillRect(0, 0, w, h); });
@@ -53,7 +53,7 @@ let earth; const paintEarth = () => earth ||= M.tex(2048, 1024, (g, w, h) => {
 });
 const onGlobe = (lat, lon, r) => { const a = lat * PI / 180, o = lon * PI / 180; return V(Math.cos(a) * Math.cos(o), Math.sin(a), -Math.cos(a) * Math.sin(o)).multiplyScalar(r); };
 const turn = (from, to) => (to - from + 540) % 360 - 180, apart = (a, b) => onGlobe(a.lat, a.lon, 1).angleTo(onGlobe(b.lat, b.lon, 1)) * 180 / PI;
-let at = { lat: 40, lon: -58 };
+let at = { lat: 40.7, lon: -74 }; // over New York to begin with
 function globe() {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 200), R = 5, TILT = .34; scene.background = sky(['#1a1244', '#3a2468']); lights(scene, 1.05);
   const ball = M.group(scene), sea = M.put(ball, new T.SphereGeometry(R, 72, 48), new T.MeshStandardMaterial({ map: paintEarth(), roughness: .6 })); sea.castShadow = false; ball.rotation.order = 'XYZ'; M.halo(scene, '#ff9cc6', 17, .5).position.set(0, 0, -3);
@@ -63,23 +63,62 @@ function globe() {
     M.cyl(g, .025, .025, .4, '#ffffff', 0, .2, 0); M.ball(g, .13, M.glow(C, .5), 0, .45, 0); const t = M.tex(512, 96, (c, w, h) => { c.font = '600 54px Fredoka,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const q = c.measureText(p.name).width + 48; c.fillStyle = '#fff3f3'; c.beginPath(); c.roundRect((w - q) / 2, 8, q, 80, 40); c.fill(); c.fillStyle = state ? '#9b7f8f' : '#59203f'; c.fillText(p.name, w / 2, 51); });
     const o = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); o.scale.set(1.9, .356, 1); o.position.y = .82; g.add(o); return { key, p, g, label: o, state };
   });
-  const c = crew(scene); c.g.scale.setScalar(.2); let heading = PI / 2, left = null, goal = null, fly = 0, busy = false;
-  const h = hands($('c'), (x, y) => { if (busy || x === null) return; let best = null, near = 46; for (const q of pins) { for (const v of [q.g.localToWorld(V(0, .45, 0)), q.g.localToWorld(V(0, .82, 0))]) { const s = v.clone().project(cam), r = Math.hypot(((s.x + 1) / 2 * innerWidth - x) * .7, (1 - s.y) / 2 * innerHeight - y); if (r < near && v.z > .5) { near = r; best = q; } } } if (best && best.key !== 'home') { goal = best.p; left = null; $('pad').hidden = true; } });
-  const stage = { scene, cam, pins, at, goTo: k => { goal = PLACES[k] || POLE; left = null; }, end() { h.end(); free(scene); },
+  const c = crew(scene); c.g.scale.setScalar(.2); let heading = PI / 2, t = 0, asked = false, trip = null, trail = null;
+  // The way from one place to the next, and a ribbon along the whole route
+  const between = (a, b, u) => ({ lat: a.lat + (b.lat - a.lat) * u, lon: a.lon + turn(a.lon, b.lon) * u });
+  const chart = keys => {
+    if (trail) { scene.remove(trail); ball.remove(trail); trail.geometry.dispose(); trail = null; } if (!keys.length) return;
+    const pts = []; let from = at; for (const k of keys) { const to = PLACES[k]; for (let i = pts.length ? 1 : 0; i <= 14; i++) { const q = between(from, to, i / 14); pts.push(onGlobe(q.lat, q.lon, R + .06)); } from = to; }
+    trail = M.put(ball, new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 2, .03, 6), M.glow('#ff8fc0', .6)); trail.castShadow = false;
+  };
+  const arrive = key => { const go = () => fade(() => flight(key, STORY.plan[key] === 'coal')); if (STORY.plan[key] === 'coal' || STORY.armed) go(); else guns(() => { STORY.armed = true; go(); }); };
+  const stage = { scene, cam, pins, at, chart, end() { free(scene); },
+    fly(key) { const from = { ...at }, to = PLACES[key], x = turn(from.lon, to.lon) * Math.cos((from.lat + to.lat) * PI / 360), y = to.lat - from.lat; trip = { key, from, to, t: 0, T: clamp(Math.hypot(x, y) / 45, 1.3, 3.2), heading: Math.atan2(y, x) }; },
     step(d) {
-      fly += d; stars(d * .12); const w = h.want, moving = !busy && (goal || w.length() > .1); let x = 0, y = 0;
-      if (!busy && goal) { const a = turn(at.lon, goal.lon) * Math.cos(at.lat * PI / 180), b = goal.lat - at.lat, n = Math.hypot(a, b), s = Math.min(n, d * 42); if (n > .01) { x = a / n; y = b / n; at.lat += y * s; at.lon += x * s / Math.max(.2, Math.cos(at.lat * PI / 180)); } if (w.length() > .3) goal = null; }
-      else if (moving) { x = w.x; y = w.y; at.lat += y * d * 34; at.lon += x * d * 34 / Math.max(.3, Math.cos(at.lat * PI / 180)); }
-      at.lat = clamp(at.lat, -80, 86); at.lon = turn(0, at.lon); ball.rotation.set(at.lat * PI / 180 - TILT, -PI / 2 - at.lon * PI / 180, 0);
-      if (moving && (x || y)) heading += Math.atan2(Math.sin(Math.atan2(y, x) - heading), Math.cos(Math.atan2(y, x) - heading)) * Math.min(1, d * 6);
-      const up = V(0, Math.sin(TILT), Math.cos(TILT)), north = V(0, Math.cos(TILT), -Math.sin(TILT)), dir = V(Math.cos(heading), 0, 0).addScaledVector(north, Math.sin(heading)); c.g.position.copy(up).multiplyScalar(R + .62 + .05 * Math.sin(fly * 2.4)); c.g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(dir), up, dir)); c.step(d);
+      t += d; stars(d * .12);
+      if (trip) { trip.t += d; Object.assign(at, between(trip.from, trip.to, ease(trip.t / trip.T))); at.lon = turn(0, at.lon); heading += Math.atan2(Math.sin(trip.heading - heading), Math.cos(trip.heading - heading)) * Math.min(1, d * 6); if (trip.t >= trip.T + .3) { const { key } = trip; trip = null; arrive(key); } }
+      ball.rotation.set(at.lat * PI / 180 - TILT, -PI / 2 - at.lon * PI / 180, 0);
+      const up = V(0, Math.sin(TILT), Math.cos(TILT)), north = V(0, Math.cos(TILT), -Math.sin(TILT)), dir = V(Math.cos(heading), 0, 0).addScaledVector(north, Math.sin(heading)); c.g.position.copy(up).multiplyScalar(R + .62 + .05 * Math.sin(t * 2.4)); c.g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(dir), up, dir)); c.step(d);
       const tall = innerHeight / innerWidth, dist = 8.5 + (tall > 1 ? 4.4 * Math.min(1.8, tall) : 2.6); cam.position.set(0, 2.6, dist); cam.lookAt(0, .5, 0);
-      let near = null, close = 7.5; for (const q of pins) { const a = apart(at, q.p); if (a < close && q.key !== 'home') { close = a; near = q; } q.label.material.opacity = busy && a < 6 ? 0 : clamp((q.g.getWorldPosition(V(0, 0, 0)).z - .6) / 1.2, 0, 1); } if (left && apart(at, left.p) > 9) left = null;
-      if (!busy && near && near !== left && !near.state && (!goal || close < 2)) { busy = true; goal = null; const q = near; GAME.choose('arrive', q.p.name, [['Deliver presents', () => guns(() => fade(() => flight(q.key)))], ['Drop coal on them', () => fade(() => flight(q.key, true))], ['Skip it', () => { busy = false; left = q; decide(q.key, 'skip'); }]]); }
+      for (const q of pins) q.label.material.opacity = apart(at, q.p) < 5 ? 0 : clamp((q.g.getWorldPosition(V(0, 0, 0)).z - .6) / 1.2, 0, 1);
+      if (!asked && t > .8) { asked = true; plan(chart, key => key ? stage.fly(key) : fade(hers)); }
     } };
-  show(stage); $('pad').hidden = Object.keys(STORY.done).length > 0; return stage;
+  chart(STORY.route.filter(k => !STORY.done[k] && STORY.plan[k])); show(stage); return stage;
 }
-function decide(key, what) { STORY.done[key] = what; fade(Object.keys(STORY.done).length >= STOPS ? hers : globe); }
+// A place is finished with once she has flown over it. When nothing on the route is left, her own presents turn up
+function decide(key, what) { STORY.done[key] = what; fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : hers); }
+
+// What's up next: drag the cities into order, and pick presents or coal for each. Tapping the lit icon again skips the city
+const GIFT = '<svg viewBox="0 0 26 26"><path d="M4 12v10h18V12M3 8h20v4H3zM13 8v14M13 8C5 8 7 1 10 3q2 1 3 5c1-4 1-4 3-5 3-2 5 5-3 5"/></svg>', COAL = '<svg viewBox="0 0 26 26"><path d="M3 17l3-9 8-5 7 5 2 9-6 6H8zM6 8l8 3 7-3M14 11l-3 12"/></svg>', GRIP = '<svg viewBox="0 0 26 26"><path d="M6 9h14M6 17h14"/></svg>';
+const tap = (b, run) => { // lifting the finger counts, because a phone can swallow the first click after a drag
+  b.onpointerup = e => { const r = b.getBoundingClientRect(); if (!e.button && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) run(); }; b.onclick = e => { if (!e.detail) run(); };
+};
+function plan(onChange, go) {
+  const list = document.createElement('ol'), fly = document.createElement('button'), rows = {}, first = () => order.find(k => STORY.plan[k]); let order = STORY.route.filter(k => !STORY.done[k]);
+  const draw = () => {
+    let n = 0; list.append(...order.map(k => rows[k].li)); for (const k of order) { const r = rows[k], what = STORY.plan[k]; r.n.textContent = what ? ++n : ''; r.li.classList.toggle('off', !what); r.skip.hidden = !!what; for (const b of r.acts) b.setAttribute('aria-pressed', b.dataset.what === what); }
+    STORY.route = [...STORY.route.filter(k => STORY.done[k]), ...order]; const k = first(); fly.textContent = k ? `Fly to ${PLACES[k].name}` : 'Skip them all'; onChange(order.filter(k => STORY.plan[k]));
+  };
+  const place = (k, to) => { const from = order.indexOf(k); if (to < 0 || to >= order.length || to === from) return; order.splice(to, 0, ...order.splice(from, 1)); SOUND.fx('click'); draw(); };
+  for (const k of order) {
+    const li = document.createElement('li'), { name } = PLACES[k]; li.dataset.key = k; li.innerHTML = `<button class="grip" aria-label="Move ${name}">${GRIP}</button><b></b><span>${name}<i>Skip</i></span><button class="gifts" data-what="gifts" aria-label="Presents for ${name}">${GIFT}</button><button class="coal" data-what="coal" aria-label="Coal for ${name}">${COAL}</button>`;
+    const acts = [...li.querySelectorAll('[data-what]')]; rows[k] = { li, n: li.querySelector('b'), skip: li.querySelector('i'), acts };
+    for (const b of acts) tap(b, () => { STORY.plan[k] = STORY.plan[k] === b.dataset.what ? '' : b.dataset.what; SOUND.fx('click'); draw(); });
+    li.firstChild.onkeydown = e => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); place(k, order.indexOf(k) + by); li.firstChild.focus(); } };
+  }
+  list.onpointerdown = e => {
+    const li = e.target.closest('li'); if (!li || e.button || e.target.closest('[data-what]') || (list.className && !e.target.closest('.grip'))) return;
+    const all = [...list.children], from = all.indexOf(li), high = all.length > 1 ? all[1].offsetTop - all[0].offsetTop : 1, y0 = e.clientY, s0 = list.scrollTop; let to = from; li.classList.add('held'); li.setPointerCapture(e.pointerId);
+    const move = e => {
+      const edge = list.getBoundingClientRect(); if (list.className) list.scrollTop += e.clientY < edge.top + 24 ? -8 : e.clientY > edge.bottom - 24 ? 8 : 0;
+      const y = clamp(e.clientY - y0 + list.scrollTop - s0, -from * high, (all.length - 1 - from) * high), n = Math.round(from + y / high); li.style.transform = `translateY(${y}px)`; if (n === to) return; to = n; SOUND.fx('click');
+      all.forEach((o, i) => { if (o !== li) o.style.transform = i > from && i <= to ? `translateY(${-high}px)` : i < from && i >= to ? `translateY(${high}px)` : ''; });
+    }, up = e => { li.removeEventListener('pointermove', move); li.removeEventListener('pointerup', up); li.removeEventListener('pointercancel', up); li.classList.remove('held'); list.classList.add('still'); all.forEach(o => o.style.transform = ''); if (e.type === 'pointerup') place(li.dataset.key, to); list.offsetTop; list.classList.remove('still'); };
+    li.addEventListener('pointermove', move); li.addEventListener('pointerup', up); li.addEventListener('pointercancel', up);
+  };
+  fly.className = 'go'; tap(fly, () => { if ($('box').hidden) return; const k = first(); if (!k) order.forEach(k => STORY.done[k] = 'skip'); GAME.shut(); go(k); });
+  GAME.choose('route', 'Up next', [], 'route'); $('picks').replaceChildren(list, fly); $('picks').hidden = false; draw(); list.classList.toggle('scrolls', list.scrollHeight > list.clientHeight + 1);
+}
 
 // Choosing a gun, with its strengths drawn as bars
 function guns(next) {
@@ -183,5 +222,5 @@ function pole() {
   const mini = name => { const W = window[name], host = $('mini'); GAME.paused = true; host.hidden = false; W.open(host, made => { host.replaceChildren(); host.hidden = true; GAME.paused = false; if (made) STORY[name] = made; hub(); }); };
   show({ scene, cam, end() { free(scene); }, step(d) { t += d; flakes(d); c.step(d, true); elves.forEach((e, i) => { e.position.y = Math.abs(Math.sin(t * 4 + i)) * .16; e.rotation.z = .08 * Math.sin(t * 4 + i); }); const tall = innerHeight / innerWidth; cam.position.set(0, tall > 1 ? 8 : 5, tall > 1 ? 10 + 8.2 * tall : 13); cam.lookAt(0, 3, 0); if (t - d < 1.2 && t >= 1.2) GAME.talk('welcomeNorth', hub); } });
 }
-window.SLEIGH = { STORY, globe: () => fade(globe), start(where) { at = { lat: 47, lon: -40 }; const f = { sleigh: globe, presents: hers, northpole: pole }[where]; f ? f() : flight(where); }, now: { globe, flight, hers, pole, guns } };
+window.SLEIGH = { STORY, globe: () => fade(globe), start(where) { const f = { sleigh: globe, presents: hers, northpole: pole }[where]; f ? f() : flight(where); }, now: { globe, flight, hers, pole, guns } };
 })();
