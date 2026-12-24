@@ -107,7 +107,18 @@ M.dog = (p, x, z, ry) => { // a scruffy white terrier with tall apricot ears
   const shades = group(g), BLACK = mat('#17121c', .18); shades.scale.setScalar(1.18); box(shades, .37, .024, .03, BLACK, 0, .045, 0, .01);
   for (const k of [-1, 1]) { box(shades, .165, .105, .028, BLACK, k * .1, 0, .004, .035); const shine = box(shades, .016, .06, .006, '#ffffff', k * .1 - .03, .008, .018, .003); shine.rotation.z = -.5; box(shades, .016, .02, .2, BLACK, k * .185, .04, -.1, .006); }
   const blunt = group(g), stick = cyl(blunt, .021, .017, .2, '#8a5a35', 0, 0, .1), ember = cyl(blunt, .021, .021, .022, glow('#ff6a1f', 1), 0, 0, .21); stick.rotation.x = ember.rotation.x = Math.PI / 2; blunt.userData.ember = ember;
-  shades.visible = blunt.visible = false; Object.assign(g.userData, { tail, head: h, paws, eyes, shades, blunt }); return g;
+  const topper = group(g), FELT = mat('#1f1826', .45), dome = (q, r, m, a, b, c, sx, sy, sz) => { const o = ball(q, r, m, a, b, c); o.scale.set(sx, sy, sz); return o; };
+  cyl(topper, .15, .15, .018, FELT, 0, .01, 0); cyl(topper, .108, .092, .21, FELT, 0, .12, 0); cyl(topper, .097, .096, .04, PINK, 0, .04, 0);
+  const bowtie = group(g); for (const k of [-1, 1]) { const wing = put(bowtie, new T.ConeGeometry(.068, .13, 4), '#e0356f', k * .062, 0, 0); wing.rotation.set(0, 0, k * Math.PI / 2); wing.scale.z = .5; } dome(bowtie, .032, '#b81f55', 0, 0, .012, 1, 1.1, .9);
+  const cowboy = group(g), TAN = mat('#b5763f', .8); // the brim curls up at the sides and dips in front
+  const brim = put(cowboy, new T.LatheGeometry([[.1, 0], [.18, 0], [.25, .008], [.27, .02], [.25, .022], [.18, .016], [.1, .016]].map(q => new T.Vector2(...q)), 40), TAN), bp = brim.geometry.attributes.position;
+  for (let i = 0; i < bp.count; i++) { const a = bp.getX(i), c = bp.getZ(i); bp.setY(i, bp.getY(i) + 2.1 * a * a - .7 * c * c); } brim.geometry.computeVertexNormals(); TAN.side = T.DoubleSide;
+  dome(cowboy, .125, TAN, 0, .07, 0, .98, 1.1, 1.1); for (const k of [-1, 1]) dome(cowboy, .07, TAN, k * .045, .165, .02, .85, .75, 1.35); cyl(cowboy, .127, .13, .03, '#5b2f1c', 0, .035, 0).scale.z = 1.1; dome(cowboy, .022, GOLD, 0, .038, .142, 1, 1, .4);
+  const bolo = group(g), CORD = '#2b1b20', cord = (...q) => put(bolo, new T.TubeGeometry(new T.CatmullRomCurve3(q.map(v => new T.Vector3(...v))), 16, .009, 6), CORD);
+  for (const k of [-1, 1]) { cord([k * .15, .13, -.07], [k * .08, .06, -.005], [k * .012, 0, .005]); cord([k * .012, 0, .005], [k * .022, -.06, .012], [k * .035, -.12, .02]); cyl(bolo, .011, .013, .04, '#dfe4ea', k * .036, -.135, .022); }
+  dome(bolo, .05, '#dfe4ea', 0, 0, .012, .9, 1.1, .35); dome(bolo, .034, '#25b8b0', 0, 0, .024, .9, 1.15, .4);
+  const pills = [['#ff4f9a', '#ffffff'], ['#31c8c0', '#ffe066']].map(([a, b]) => { const q = group(g); for (const [m, k] of [[a, -1], [b, 1]]) { cyl(q, .02, .02, .032, m, 0, k * .016, 0); ball(q, .02, m, 0, k * .032, 0); } return q; });
+  for (const q of [shades, blunt, topper, bowtie, cowboy, bolo, ...pills]) q.visible = false; Object.assign(g.userData, { tail, head: h, paws, eyes, mouth, shades, blunt, topper, bowtie, cowboy, bolo, pills }); return g;
 };
 M.tree = p => {
   const g = group(p, -.4, 0, -2.65), lights = []; cyl(g, .12, .14, .4, DARK, 0, .2, 0);

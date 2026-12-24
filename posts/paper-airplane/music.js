@@ -112,13 +112,13 @@ const SOUND = window.SOUND = {
   get playing() { return want; },
   get spinning() { return deck && deck.name; }, // what is actually coming out
   get count() { // how many beats into the song we are; a waltz counts in bars
-    if (!ac || !on || !deck) return 0; const { song: s, tape, zero } = deck; let t = ac.currentTime - zero; if (t < 0) return 0; if (tape) t %= tape.buffer.duration;
+    if (!ac || !on || !deck) return 0; const { song: s, tape, zero } = deck; let t = ac.currentTime - zero; if (t < 0) { if (!deck.looped) return 0; t += s.length * s.step; } if (tape) t %= tape.buffer.duration;
     if (!s.bars) return t / s.step / 4; const i = Math.max(0, s.bars.filter(b => b <= t).length - 1), next = s.bars[i + 1] || Infinity; return i + (t - s.bars[i]) / (next - s.bars[i]);
   },
   get beat() { const c = SOUND.count; return c ? 1 - c % 1 : 0; }, // 1 on each beat, falling to 0
   fill() {
     if (ac.state !== 'running') return; const now = ac.currentTime, ahead = now + .4, { song: s, bus } = deck;
-    while (!deck.tape) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.zero += s.length * s.step; } }
+    while (!deck.tape) { const [w, n, k, v, l, x] = s.score[deck.next], t = deck.zero + w * s.step; if (t > ahead) break; if (t >= now - .02) voice(ac, bus, Math.max(t, now), n, k, v, l, s.step, x); if (++deck.next === s.score.length) { deck.next = 0; deck.looped = true; deck.zero += s.length * s.step; } }
     while (tick < ahead) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'square'; o.frequency.value = tock++ % 2 ? 1150 : 1500; a.gain.setValueAtTime(.35, tick); a.gain.exponentialRampToValueAtTime(.0001, tick + .035); o.connect(a).connect(ticks); if (tick > now) { o.start(tick); o.stop(tick + .05); } tick++; }
   },
   asleep(yes) { if (!ac) return; music.gain.setTargetAtTime(yes ? .12 : .5, ac.currentTime, .25); ticks.gain.setTargetAtTime(yes ? .9 : .25, ac.currentTime, .25); }, // in bed, the clock gets loud
