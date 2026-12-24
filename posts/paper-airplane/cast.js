@@ -1,4 +1,4 @@
-// Santa, the reindeer, the sleigh, the presents and the guns, built with the helpers from models.js.
+// Santa, the reindeer, the sleigh and the presents, built with the helpers from models.js.
 (() => {
 const T = THREE, M = MODELS, { group, put, box, cyl, ball, mat, glow, tex } = M, TAU = Math.PI * 2;
 const RED = '#d9303f', GOLD = '#ffce6b', SNOW = '#fffaf3', DARK = '#2b2333', SKIN = '#f5c4a2', PINK = '#ec4c86';
@@ -37,20 +37,8 @@ M.sleigh = p => { // faces +z
 M.KINDS = [{ name: 'heart', color: '#ec4c86', ribbon: '#fff3f3', path: 'M12 21C5 15 2 11.5 2 7.8 2 4.8 4.3 3 6.8 3 9 3 11 4.2 12 6.2 13 4.2 15 3 17.2 3 19.7 3 22 4.8 22 7.8 22 11.5 19 15 12 21z' }, { name: 'star', color: '#f5a81c', ribbon: '#fff3f3', path: 'M12 1.5l3.2 6.9 7.5.9-5.5 5.1 1.5 7.4L12 18.1l-6.7 3.7 1.5-7.4L1.300 9.300l7.500-.9z' }, { name: 'tree', color: '#1fa08c', ribbon: '#fff3f3', path: 'M12 1l6 8h-3l5 7h-6.500v6h-3v-6H4l5-7H6z' }];
 M.present = (p, kind, size) => { const g = group(p), K = M.KINDS[kind]; put(g, new T.BoxGeometry(size, size, size), K.color); put(g, new T.BoxGeometry(size * 1.04, size * 1.04, size * .22), K.ribbon); put(g, new T.BoxGeometry(size * .22, size * 1.04, size * 1.04), K.ribbon); for (const s of [-1, 1]) { const b = put(g, new T.SphereGeometry(size * .2, 10, 8), K.ribbon, s * size * .17, size * .6, 0); b.scale.y = .6; } return g; };
 
-// Each gun trades distance, accuracy and reload time against the others
-M.GUNS = {
-  slingshot: { name: 'Slingshot', range: 36, spread: .5, reload: .55, shots: 1, bars: [2, 5, 5], icon: 'M7 3v5c0 3 5 3 5 6v8M17 3v5c0 3-5 3-5 6M7 4q5 5 10 0' },
-  shotgun: { name: 'Shotgun', range: 42, spread: 3.2, reload: 1.1, shots: 4, bars: [3, 1, 3], icon: 'M2 9h15M2 12h15M17 8v5l5 5v-6l-5-4zM12 12v3' },
-  cannon: { name: 'Cannon', range: 68, spread: 2.1, reload: .95, shots: 1, bars: [4, 2, 4], icon: 'M3 8l13 1q5 1 5 4t-5 4L3 16zM9 17a3 3 0 1 0 6 0' },
-  sniper: { name: 'Sniper', range: 95, spread: .25, reload: 2.1, shots: 1, bars: [5, 5, 1], icon: 'M1 12h16l5 5v-6l-4-2H1zM8 5h7v3H8z' }
-};
-M.gun = (p, kind) => { // points down +z
-  const g = group(p), S = '#6b5b7d', W = '#a05a35', tube = (r, l, m, x, y, z, r2 = r) => { const c = cyl(g, r, r2, l, m, x, y, z); c.rotation.x = Math.PI / 2; return c; };
-  if (kind === 'slingshot') { cyl(g, .05, .06, .4, W, 0, -.05, 0); for (const s of [-1, 1]) { const c = cyl(g, .04, .05, .4, W, s * .12, .28, 0); c.rotation.z = -s * .55; ball(g, .055, PINK, s * .22, .45, 0); const e = cyl(g, .015, .015, .4, PINK, s * .11, .44, -.16); e.rotation.set(1.1, 0, s * .55); } }
-  if (kind === 'shotgun') { for (const s of [-1, 1]) tube(.06, .95, S, s * .065, .14, .35); box(g, .2, .2, .3, W, 0, .1, -.15, .05); const c = box(g, .13, .2, .45, W, 0, -.02, -.45, .05); c.rotation.x = -.35; }
-  if (kind === 'cannon') { tube(.2, 1, PINK, 0, .18, .25, .26); tube(.235, .1, GOLD, 0, .18, .74); tube(.15, .03, DARK, 0, .18, .8); ball(g, .26, PINK, 0, .18, -.25); ball(g, .08, GOLD, 0, .18, -.52); }
-  if (kind === 'sniper') { tube(.04, 1.6, S, 0, .14, .6); tube(.06, .14, GOLD, 0, .14, 1.4); box(g, .13, .17, .6, W, 0, .1, -.1, .05); const c = box(g, .1, .2, .4, W, 0, .0, -.5, .05); c.rotation.x = -.25; tube(.065, .4, DARK, 0, .3, .05); tube(.05, .02, glow('#7fe0ff', 1), 0, .3, -.16); }
-  return g;
+M.slingshot = p => { // points down +z
+  const g = group(p), W = '#a05a35'; g.scale.setScalar(1.15); cyl(g, .05, .06, .4, W, 0, -.05, 0); for (const s of [-1, 1]) { const c = cyl(g, .04, .05, .4, W, s * .12, .28, 0); c.rotation.z = -s * .55; ball(g, .055, PINK, s * .22, .45, 0); const e = cyl(g, .015, .015, .4, PINK, s * .11, .44, -.16); e.rotation.set(1.1, 0, s * .55); } return g;
 };
 
 // Turns a group of simple shapes into one or two meshes, so a whole town stays quick to draw

@@ -148,7 +148,8 @@ function aim(k) { // follow her; lean in on whatever she is thinking about
   const dist = wide / (2 * Math.tan(cam.fov * Math.PI / 360) * vw / vh);
   cam.aspect = vw / vh; cam.position.copy(look).addScaledVector(eye.clone().normalize(), dist); cam.far = dist + 80; scene.fog.near = Math.max(dist + 4, 30); scene.fog.far = scene.fog.near + 30; cam.lookAt(look); if (S.shake > 0) { const j = S.shake * .16; S.shake = Math.max(0, S.shake - .02); cam.position.x += (Math.random() - .5) * j; cam.position.y += (Math.random() - .5) * j; } cam.setViewOffset(vw, vh, 0, lift, vw, vh); cam.updateProjectionMatrix();
 }
-const size = () => { vw = innerWidth; vh = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(vw, vh, false); if (!OPENING.active && !GAME.stage) aim(1); }; addEventListener('resize', size);
+let sharp = 2, slow = 0; // on a slow phone the picture gets a little softer, so it stays smooth
+const size = () => { vw = innerWidth; vh = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, sharp)); renderer.setSize(vw, vh, false); if (!OPENING.active && !GAME.stage) aim(1); }; addEventListener('resize', size);
 
 const ray = new T.Raycaster();
 $('c').addEventListener('pointerdown', e => {
@@ -163,9 +164,9 @@ function draw() {
 }
 window.GAME = { S, ACT, hero, cam, dog, say, talk, choose, note, reveal, panel, shut, midnight, stage: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); say('start'); }); size();
-// For testing: ?apartment=1 skips the opening, ?go=crash, sleigh, presents, northpole or a neighborhood skips further
+// For testing: ?apartment=1 skips the opening, ?go=crash, sleigh, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive
 GAME.jump = to => { OPENING.skip(); $('poem').click(); if (to === 'crash') midnight(); else if (to !== 'apartment') SLEIGH.start(to); };
 const query = new URLSearchParams(location.search), jump = query.get('go') || (query.has('apartment') ? 'apartment' : ''); if (jump) GAME.jump(jump);
-let last = 0; const loop = ms => { step(Math.min(.05, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(loop); };
+let last = 0; const loop = ms => { slow += ((ms - last > 30 ? 1 : 0) - slow) * .02; if (slow > .65 && sharp > 1) { sharp = sharp > 1.5 ? 1.5 : 1; slow = 0; size(); } step(Math.min(.05, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(loop); };
 if (window.HOLD) GAME.frame(2); else requestAnimationFrame(loop);
 })();

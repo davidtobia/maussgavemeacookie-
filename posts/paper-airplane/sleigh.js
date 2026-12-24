@@ -1,15 +1,11 @@
-// Chapter 2: plan the route, fly round the globe, then shoot presents down the right chimneys.
+// Chapter 2: plan the route, fly round the globe, and find her own presents. The cities themselves are in ride.js.
 // Each stage is { scene, cam, step(seconds), end() }. GAME draws whichever stage is showing.
 (() => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, pick = a => a[Math.random() * a.length | 0];
 // The route: the order of the cities, and what each one gets ('gifts', 'coal', or '' to skip it)
-const STORY = { gun: 'slingshot', armed: false, done: {}, delivered: 0, wanted: 0, route: Object.keys(PLACES), plan: Object.fromEntries(Object.keys(PLACES).map(k => [k, 'gifts'])) };
-const svg = (path, fill) => `<svg viewBox="0 0 24 24"${fill ? ` style="fill:${fill};stroke:none"` : ''}><path d="${path}"/></svg>`;
-const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) / .75;
+const CITIES = ['tokyo', 'cairo', 'rio', 'honolulu'], STORY = { points: 0, done: {}, delivered: 0, wanted: 0, route: [...CITIES], plan: Object.fromEntries(CITIES.map(k => [k, 'gifts'])) };
 const sky = colors => M.tex(8, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, colors[0]); k.addColorStop(.62, colors[1]); k.addColorStop(1, colors[1]); g.fillStyle = k; g.fillRect(0, 0, w, h); });
 const lights = (scene, k = 1) => { const a = new T.HemisphereLight('#ffe6f0', '#8a6ab0', 1.7 * k), b = new T.DirectionalLight('#ffe3c8', 1.9 * k); b.position.set(-6, 12, 9); scene.add(a, b); };
-const badge = (kind, mark) => M.tex(128, 128, c => { const K = M.KINDS[kind]; c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.fillStyle = mark === 'no' ? '#8d86a0' : K.color; c.beginPath(); c.arc(64, 64, 54, 0, 7); c.fill(); c.translate(64, 64); if (mark) { c.strokeStyle = '#fff'; c.lineWidth = 14; c.lineCap = c.lineJoin = 'round'; c.beginPath(); if (mark === 'yes') { c.moveTo(-26, 2); c.lineTo(-7, 22); c.lineTo(28, -20); } else { c.moveTo(-20, -20); c.lineTo(20, 20); c.moveTo(20, -20); c.lineTo(-20, 20); } c.stroke(); } else { c.scale(2.9, 2.9); c.translate(-12, -12.5); c.fillStyle = '#fff'; c.fill(new Path2D(K.path)); } });
-let BADGES; const badges = () => BADGES ||= [0, 1, 2].map(k => ({ want: badge(k), yes: badge(k, 'yes'), no: badge(k, 'no') }));
 
 // The sleigh with everybody in it. It faces its own +z
 function crew(scene) {
@@ -17,10 +13,8 @@ function crew(scene) {
   her.position.set(-.3, .62, .15); her.scale.setScalar(.86); santa.position.set(.33, .55, .05); santa.scale.setScalar(.8); dog.position.set(0, 1.32, -.72); dog.scale.setScalar(.8);
   for (let i = 0; i < 4; i++) { const r = M.reindeer(g, i === 3); r.position.set(i % 2 ? -.5 : .5, 0, i < 2 ? 2.7 : 4.3); team.push(r); } M.halo(team[3], '#ff5c5c', 1.3, .7).position.set(0, 1.38, .95);
   for (const x of [-.5, .5]) { const c = M.cyl(g, .018, .018, 3.5, '#7a4629', x, .9, 2.6); c.rotation.x = PI / 2; }
-  const dance = DANCE(scene, dog, { userData: { arms: [] } }), mount = M.group(g, -.86, 1.12, .55); let gun = M.gun(mount, STORY.gun), kick = 0, t = 0;
-  return { g, sack: s.userData.sack, mount, santa, her, team,
-    arm(kind) { mount.remove(gun); gun = M.gun(mount, kind); gun.scale.setScalar(1.15); }, fire() { kick = 1; },
-    muzzle: () => mount.localToWorld(V(0, .2, .9)),
+  const dance = DANCE(scene, dog, { userData: { arms: [] } }), mount = M.group(g, -.86, 1.12, .55), gun = M.slingshot(mount); let kick = 0, t = 0;
+  return { g, her, dog, fire() { kick = 1; },
     step(d, still) {
       t += d; kick = Math.max(0, kick - d * 4); gun.position.z = -.35 * kick; team.forEach((r, i) => { const k = still ? 0 : Math.sin(t * 9 + i * 1.7); r.position.y = .1 * k; r.userData.legs[0].rotation.x = .65 * k; r.userData.legs[1].rotation.x = -.65 * k; });
       U.body.rotation.z = -.16 + .1 * Math.sin(t * 1.3); U.head.rotation.set(.1 + .12 * Math.sin(t * .9), .25 * Math.sin(t * .6), .28 * Math.sin(t * 1.1)); U.flop.rotation.z = -1 + .3 * Math.sin(t * 2.1); U.eyes.forEach((e, i) => e.scale.y = i ? .45 : .8); U.arms[1].rotation.z = .9 + .3 * Math.sin(t * 1.7);
@@ -58,7 +52,7 @@ function globe() {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .1, 200), R = 5, TILT = .34; scene.background = sky(['#1a1244', '#3a2468']); lights(scene, 1.05);
   const ball = M.group(scene), sea = M.put(ball, new T.SphereGeometry(R, 72, 48), new T.MeshStandardMaterial({ map: paintEarth(), roughness: .6 })); sea.castShadow = false; ball.rotation.order = 'XYZ'; M.halo(scene, '#ff9cc6', 17, .5).position.set(0, 0, -3);
   const stars = snowfall(scene, 260, 60, 50, 1); scene.children[scene.children.length - 1].position.set(0, -25, -24);
-  const pins = Object.entries({ ...PLACES, home: NEWYORK }).map(([key, p]) => {
+  const pins = [...CITIES.map(k => [k, PLACES[k]]), ['home', NEWYORK]].map(([key, p]) => {
     const g = M.group(ball), state = STORY.done[key], C = key === 'home' ? '#ff4f9c' : state === 'coal' ? '#2b2333' : state ? '#9b94b5' : '#ffce6b', n = onGlobe(p.lat, p.lon, 1); g.position.copy(n).multiplyScalar(R); g.quaternion.setFromUnitVectors(V(0, 1, 0), n);
     M.cyl(g, .025, .025, .4, '#ffffff', 0, .2, 0); M.ball(g, .13, M.glow(C, .5), 0, .45, 0); const t = M.tex(512, 96, (c, w, h) => { c.font = '600 54px Fredoka,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const q = c.measureText(p.name).width + 48; c.fillStyle = '#fff3f3'; c.beginPath(); c.roundRect((w - q) / 2, 8, q, 80, 40); c.fill(); c.fillStyle = state ? '#9b7f8f' : '#59203f'; c.fillText(p.name, w / 2, 51); });
     const o = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); o.scale.set(1.9, .356, 1); o.position.y = .82; g.add(o); return { key, p, g, label: o, state };
@@ -71,7 +65,7 @@ function globe() {
     const pts = []; let from = at; for (const k of keys) { const to = PLACES[k]; for (let i = pts.length ? 1 : 0; i <= 14; i++) { const q = between(from, to, i / 14); pts.push(onGlobe(q.lat, q.lon, R + .06)); } from = to; }
     trail = M.put(ball, new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 2, .03, 6), M.glow('#ff8fc0', .6)); trail.castShadow = false;
   };
-  const arrive = key => { const go = () => fade(() => flight(key, STORY.plan[key] === 'coal')); if (STORY.plan[key] === 'coal' || STORY.armed) go(); else guns(() => { STORY.armed = true; go(); }); };
+  const arrive = key => fade(() => STORY.plan[key] === 'coal' ? coalRun(key) : RIDE.dive(key));
   const stage = { scene, cam, pins, at, chart, end() { free(scene); },
     fly(key) { const from = { ...at }, to = PLACES[key], x = turn(from.lon, to.lon) * Math.cos((from.lat + to.lat) * PI / 360), y = to.lat - from.lat; trip = { key, from, to, t: 0, T: clamp(Math.hypot(x, y) / 45, 1.3, 3.2), heading: Math.atan2(y, x) }; },
     step(d) {
@@ -86,7 +80,7 @@ function globe() {
   chart(STORY.route.filter(k => !STORY.done[k] && STORY.plan[k])); show(stage); return stage;
 }
 // A place is finished with once she has flown over it. When nothing on the route is left, her own presents turn up
-function decide(key, what) { STORY.done[key] = what; fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : hers); }
+function decide(key, what) { STORY.done[key] = what; SOUND.play('ballet'); fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : hers); }
 
 // What's up next: drag the cities into order, and pick presents or coal for each. Tapping the lit icon again skips the city
 const GIFT = '<svg viewBox="0 0 26 26"><path d="M4 12v10h18V12M3 8h20v4H3zM13 8v14M13 8C5 8 7 1 10 3q2 1 3 5c1-4 1-4 3-5 3-2 5 5-3 5"/></svg>', COAL = '<svg viewBox="0 0 26 26"><path d="M3 17l3-9 8-5 7 5 2 9-6 6H8zM6 8l8 3 7-3M14 11l-3 12"/></svg>', GRIP = '<svg viewBox="0 0 26 26"><path d="M6 9h14M6 17h14"/></svg>';
@@ -120,70 +114,24 @@ function plan(onChange, go) {
   GAME.choose('route', 'Up next', [], 'route'); $('picks').replaceChildren(list, fly); $('picks').hidden = false; draw(); list.classList.toggle('scrolls', list.scrollHeight > list.clientHeight + 1);
 }
 
-// Choosing a gun, with its strengths drawn as bars
-function guns(next) {
-  const bar = (label, n) => `<span class="bar"><i>${label}</i>${[1, 2, 3, 4, 5].map(k => `<b${k <= n ? ' class="on"' : ''}></b>`).join('')}</span>`;
-  GAME.panel({ title: 'Pick a gun', kind: 'guns' }); $('picks').replaceChildren(...Object.entries(M.GUNS).map(([k, G]) => { const b = document.createElement('button'); b.innerHTML = `<strong>${svg(G.icon)}${G.name}</strong>${bar('Distance', G.bars[0])}${bar('Accuracy', G.bars[1])}${bar('Speed', G.bars[2])}`; b.onclick = () => { STORY.gun = k; GAME.shut(); next(); }; return b; })); $('picks').hidden = false;
-}
-
-// ---------- Flying over a neighborhood ----------
-function flight(key, coal) {
-  const P = PLACES[key], K = PLACES.kit, scene = new T.Scene(), cam = new T.PerspectiveCamera(52, 1, .1, 420), LEN = 330, X = [-24.5, -15.8, -7.2, 7.2, 15.8, 24.5]; scene.background = sky(P.sky); scene.fog = new T.Fog(P.fog, 60, 210); lights(scene);
-  const ground = M.put(scene, new T.PlaneGeometry(420, LEN + 420), M.mat(P.ground, 1), 0, 0, -LEN / 2 - 60); ground.rotation.x = -PI / 2; const lane = M.put(scene, new T.PlaneGeometry(5.4, LEN + 420), M.mat(P.lane, .5), 0, .04, -LEN / 2 - 60); lane.rotation.x = -PI / 2;
-  for (const x of [-11.5, 11.5]) { const o = M.put(scene, new T.PlaneGeometry(1.4, LEN + 420), M.mat(P.lane, .6), x, .03, -LEN / 2 - 60); o.rotation.x = -PI / 2; }
-  // Houses stand in rows. Some of them are waiting for a present
-  const kinds = P.houses.map(make => { const g = make(), b = new T.Box3().setFromObject(g); return { g, h: b.max.y, spots: [] }; }), homes = [], lots = []; let n = 0;
-  for (let z = -22; z > -LEN - 40; z -= 9.5) for (const x of X) { const k = n++ * 7 % kinds.length, s = .95 + Math.random() * .25, o = { x: x + Math.random() * .8 - .4, z: z + Math.random() * 1.6, k, i: kinds[k].spots.length, h: kinds[k].h * s, s }; kinds[k].spots.push([o.x, 0, o.z, x < 0 ? PI / 2 : -PI / 2, s]); lots.push(o); }
-  kinds.forEach(k => k.meshes = M.scatter(scene, k.g, k.spots)); const tint = (o, lit, lamp) => { for (const m of kinds[o.k].meshes) { m.setColorAt(o.i, new T.Color(...(m.userData.lamp ? lamp : lit))); m.instanceColor.needsUpdate = true; } }; lots.forEach(o => tint(o, [1, 1, 1], [.75, .72, .8]));
-  P.props.forEach(([make, count]) => M.scatter(scene, make(), Array.from({ length: count }, () => { const side = Math.random() < .5 ? -1 : 1, x = pick([3.4, 11.5, 20.200, 30, 36, 44]); return [side * (x + Math.random() - .5), 0, -8 - Math.random() * (LEN + 30), Math.random() * 6, .85 + Math.random() * .5]; })));
-  const mark = K.make(P.landmark)(); mark.position.set(-46, 0, -LEN * .52); mark.rotation.y = .5; mark.scale.setScalar(1.35); scene.add(mark); const mark2 = mark.clone(); mark2.position.set(4, 0, -LEN - 75); mark2.rotation.y = 0; mark2.scale.setScalar(2); scene.add(mark2);
-  if (P.far) { const f = K.make(P.far)(); f.position.set(20, 0, -LEN - 170); f.scale.setScalar(1.3); f.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.fog = false; } }); scene.add(f); }
-  const curtains = []; if (P.aurora) for (let i = 0; i < 3; i++) { const o = new T.Mesh(new T.PlaneGeometry(260, 46, 40, 1), new T.MeshBasicMaterial({ map: M.tex(8, 128, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#0000'); k.addColorStop(.55, ['#5cffb0aa', '#7fe0ffaa', '#ff8fdc99'][i]); k.addColorStop(1, '#0000'); g.fillStyle = k; g.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, fog: false, side: T.DoubleSide, blending: T.AdditiveBlending })); o.position.set(-30 + i * 40, 62 + i * 9, -LEN - 120); scene.add(o); curtains.push(o); }
-  const flakes = P.snow ? snowfall(scene, 700, 110, 40, LEN + 60) : () => {}, B = badges();
-  const waiting = lots.filter(o => Math.abs(o.x) < 18 && o.z < -44 && o.z > -LEN); for (let z = -44, i = 0; z > -LEN + 8; z -= 17, i++) { const near = waiting.filter(o => Math.abs(o.z - z) < 5); if (!near.length) continue; const o = near[Math.random() * near.length | 0], kind = i * 2 % 3, s = new T.Sprite(new T.SpriteMaterial({ map: B[kind].want, transparent: true, fog: false })); s.scale.setScalar(2.6); s.position.set(o.x, o.h + 2.4, o.z); scene.add(s); homes.push(Object.assign(o, { kind, sign: s, state: 'want', t: 0 })); }
-
-  const c = crew(scene); c.g.rotation.y = PI; c.arm(STORY.gun); const pos = V(0, 12, 8), vel = V(0, 0, 0), shots = [], bits = [], sparks = [], puffs = []; let t = 0, wait = 0, loaded = 0, hits = 0, coaled = false, coalAt = 0, over = false, target = null;
-  for (let i = 0; i < 90; i++) { const o = new T.Mesh(new T.OctahedronGeometry(.2), new T.MeshBasicMaterial({ color: ['#ff5c9a', '#ffd34d', '#7fe0ff', '#ffffff'][i % 4], fog: false })); o.visible = false; o.userData = { v: V(0, 0, 0), life: 0 }; scene.add(o); sparks.push(o); }
-  for (let i = 0; i < 90; i++) { const o = new T.Sprite(new T.SpriteMaterial({ map: M.soft, color: '#ffffff', transparent: true, depthWrite: false, opacity: 0 })); o.userData = { v: V(0, 0, 0), age: 9, life: 1, size: 1, k: 1 }; scene.add(o); puffs.push(o); }
-  const burst = (p, m = 16) => { for (const o of sparks) if (!o.visible && m-- > 0) { o.visible = true; o.position.copy(p); const a = Math.random() * 7; o.userData.v.set(Math.cos(a) * (2 + Math.random() * 4), 5 + Math.random() * 6, Math.sin(a) * (2 + Math.random() * 4)); o.userData.life = 1 + Math.random() * .5; } };
-  const puff = (p, color, size, life, v, k = 1) => { const o = puffs.reduce((a, b) => b.userData.age / b.userData.life > a.userData.age / a.userData.life ? b : a); o.position.copy(p); o.material.color.set(color); Object.assign(o.userData, { age: 0, life, size, v, k }); };
-
-  // What is in the gun is always something a house up ahead is waiting for
-  const ahead = () => homes.filter(o => o.state === 'want' && o.z < pos.z - 6), next = () => { const a = ahead().slice(0, 4); if (a.length) loaded = pick(a).kind; const K2 = M.KINDS[loaded]; $('load').style.background = K2.color; $('load').innerHTML = svg(K2.path, '#fff'); $('load').ariaLabel = 'Loaded: ' + K2.name; };
-  const aimFor = (x, y) => { // a house near the finger, or else the ground under it
-    if (x === null) { const G = M.GUNS[STORY.gun], o = ahead().filter(o => o.kind === loaded && pos.distanceTo(V(o.x, o.h, o.z)) < G.range)[0]; return o ? V(o.x, o.h, o.z) : null; }
-    let best = null, near = 58; for (const o of homes) if (o.state === 'want' && o.z < pos.z - 2) for (const h of [o.h * .6, o.h + 2.4]) { const s = V(o.x, h, o.z).project(cam), r = Math.hypot((s.x + 1) / 2 * innerWidth - x, (1 - s.y) / 2 * innerHeight - y); if (r < near) { near = r; best = o; } } if (best) return V(best.x, best.h, best.z);
-    const ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), cam); const q = V(0, 0, 0); return ray.ray.intersectPlane(new T.Plane(V(0, 1, 0), 0), q) && q.z < pos.z ? q : ray.ray.at(60, q).setY(0);
-  };
-  const shoot = (x, y) => {
-    if (wait > 0 || over || coaled || !$('box').hidden) return; const p = aimFor(x, y); if (!p) return; const G = M.GUNS[STORY.gun], from = c.muzzle(), flat = p.clone().sub(from), far = Math.min(1, G.range / flat.length()); wait = G.reload; c.fire(); SOUND.fx(STORY.gun === 'slingshot' ? 'twang' : 'shoot'); target = p.clone(); if (STORY.gun !== 'slingshot') for (let i = 0; i < 4; i++) puff(from, '#fff3f3', 1, .5, V(gauss(), 1 + Math.random(), gauss()));
-    for (let i = 0; i < G.shots; i++) { const to = from.clone().addScaledVector(flat, far), miss = G.spread * (.35 + .65 * flat.length() * far / G.range); to.x += gauss() * miss; to.z += gauss() * miss; if (far < 1) to.y = 0; const o = M.present(scene, loaded, G.shots > 1 ? .55 : .85); o.position.copy(from); shots.push({ o, from, to, kind: loaded, t: 0, T: clamp(from.distanceTo(to) / 46, .35, 1.3), arc: STORY.gun === 'sniper' ? .4 : 1.2 + from.distanceTo(to) * .1, short: far < 1 }); } next();
-  };
-  const land = s => {
-    scene.remove(s.o); const o = homes.filter(o => o.state === 'want').map(o => [Math.hypot(o.x - s.to.x, o.z - s.to.z), o]).filter(([r]) => r < 3.300).sort((a, b) => a[0] - b[0])[0], home = o && !s.short && o[1];
-    if (home) { const ok = home.kind === s.kind; home.state = ok ? 'yes' : 'no'; home.t = 0; home.sign.material.map = B[home.kind][home.state]; if (ok) { hits++; tint(home, [1.25, 1.15, 1.1], [2.2, 1.8, 1.4]); burst(V(home.x, home.h + .5, home.z), 18); SOUND.fx('jingle'); } else { tint(home, [.8, .75, .85], [.3, .25, .4]); SOUND.fx('wrong'); } score(); }
-    else { for (let i = 0; i < 4; i++) puff(s.to.clone().setY(Math.max(.4, s.to.y * .4)), '#ffffff', 1.6, .7, V(gauss() * 1.5, 1.5, gauss() * 1.5)); SOUND.fx('thud'); }
-  };
-  const score = () => { $('score').textContent = `${hits} / ${homes.length}`; };
-  const dropCoal = () => { if (coaled || over) return; coaled = true; coalAt = t; $('coal').disabled = true; SOUND.fx('rumble'); };
-  const h = hands($('c'), shoot);
-  $('hud').hidden = false; $('coal').disabled = false; $('coal').onclick = dropCoal; $('leave').onclick = () => finish('skip'); $('guns').replaceChildren(...Object.entries(M.GUNS).map(([k, G]) => { const b = document.createElement('button'); b.innerHTML = svg(G.icon) + `<span>${G.name}</span>`; b.setAttribute('aria-pressed', k === STORY.gun); b.onclick = () => { STORY.gun = k; c.arm(k); wait = Math.max(wait, .3); for (const o of $('guns').children) o.setAttribute('aria-pressed', o === b); SOUND.fx('dial'); }; return b; }));
-  const finish = how => { if (over) return; over = true; if (how !== 'skip' && !coaled) { STORY.delivered += hits; STORY.wanted += homes.length; GAME.choose('after', `${P.name}: ${hits} of ${homes.length} delivered`, [['Back to the sky', () => decide(key, 'gifts')]]); } else decide(key, coaled ? 'coal' : 'skip'); };
-  const stage = { scene, cam, homes, pos, shoot, get hits() { return hits; }, get loaded() { return loaded; }, dropCoal, end() { h.end(); free(scene); },
-    step(d) {
-      t += d; const w = h.want, box = !$('box').hidden; if (!box || over) { vel.x += (w.x * 9 - vel.x) * Math.min(1, d * 3.5); vel.y += (w.y * 6 - vel.y) * Math.min(1, d * 3.5); pos.x = clamp(pos.x + vel.x * d, -15, 15); pos.y = clamp(pos.y + vel.y * d, 8, 18); pos.z -= d * (over ? 5 : 7.8); }
-      c.g.position.copy(pos); c.g.position.y += .18 * Math.sin(t * 1.9); c.g.rotation.set(-vel.y * .02, PI - vel.x * .03, vel.x * .035, 'YXZ'); c.step(d); if (target) { const q = c.mount.parent.worldToLocal(target.clone()).sub(c.mount.position); c.mount.quaternion.slerp(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), q.normalize()), Math.min(1, d * 14)); }
-      const tall = innerHeight / innerWidth > 1; cam.fov = tall ? 62 : 48; cam.position.set(pos.x * .85, pos.y + (tall ? 7.4 : 5.6), pos.z + (tall ? 11.5 : 9)); cam.lookAt(pos.x * .9, pos.y - 5.6, pos.z - 15); flakes(d);
-      wait -= d; const G = M.GUNS[STORY.gun]; $('load').style.opacity = wait > 0 ? .35 : 1; if (!ahead().some(o => o.kind === loaded) && ahead().length) next();
-      for (const o of homes) { const far = pos.distanceTo(V(o.x, o.h, o.z)), s = o.sign; o.t += d; if (o.state === 'want') { const inRange = far < G.range, live = o.kind === loaded; s.material.opacity = inRange ? 1 : .5; s.scale.setScalar((inRange ? live ? 3.3 + .35 * Math.sin(t * 7) : 2.5 : 2) * clamp(far / 36, .7, 1.5)); if (o.z > pos.z + 1) { o.state = 'gone'; s.visible = false; } } else if (o.state === 'yes') { s.position.y += d * 1.5; s.material.opacity = 1 - ease(o.t, .8, 1.5); } else if (o.state === 'no') { s.position.x = o.x + Math.sin(o.t * 40) * .25 * Math.max(0, 1 - o.t * 1.6); s.material.opacity = 1 - ease(o.t, .9, 1.500); } }
-      for (let i = shots.length; i--;) { const s = shots[i], k = Math.min(1, (s.t += d) / s.T); s.o.position.lerpVectors(s.from, s.to, k); s.o.position.y += Math.sin(k * PI) * s.arc; s.o.rotation.x += d * 9; s.o.rotation.z += d * 6; if (k >= 1) { shots.splice(i, 1); land(s); } }
-      for (const o of sparks) if (o.visible) { const u = o.userData; u.life -= d; u.v.y -= d * 9; o.position.addScaledVector(u.v, d); o.rotation.x += d * 8; o.scale.setScalar(clamp(u.life * 1.5, .01, 1)); o.visible = u.life > 0; }
-      for (const o of puffs) { const u = o.userData; if (u.age < u.life) { u.age += d; const k = u.age / u.life; o.position.addScaledVector(u.v, d); o.scale.setScalar(u.size * (.6 + 1.6 * k)); o.material.opacity = .85 * u.k * Math.min(1, k * 7) * (1 - k) ** .8; } else o.material.opacity = 0; }
-      if (coaled) { const u = t - coalAt, front = pos.z - 4 - u * 34; for (let i = 0; i < (d ? 3 : 0); i++) if (u < 4) puff(V(pos.x * .5 + gauss() * 17, 3 + Math.random() * 7, front + gauss() * 14), i % 2 ? '#1d1826' : '#3a3346', 11, 2.3, V(gauss() * 2, .8, -9)); for (const o of lots) if (!o.soot && o.z > front && o.z < pos.z + 6) { o.soot = true; tint(o, [.13, .12, .16], [.08, .06, .1]); if (o.sign) { o.state = 'gone'; o.sign.visible = false; } } if (u > 5) finish('coal'); }
-      curtains.forEach((o, i) => { const q = o.geometry.attributes.position; for (let j = 0; j < q.count; j++) q.setZ(j, 7 * Math.sin(q.getX(j) * .06 + t * .6 + i * 2)); q.needsUpdate = true; });
-      if (pos.z < -LEN - 6) finish();
-    } };
-  next(); score(); show(stage); $('hud').hidden = false; if (!STORY.flown) { STORY.flown = true; $('pad').hidden = false; } if (coal) setTimeout(dropCoal, self.HOLD ? 0 : 900); return stage;
+// ---------- Coal, for a city that has been bad ----------
+function coalRun(key) {
+  const P = PLACES[key], K = PLACES.kit, scene = new T.Scene(), cam = new T.PerspectiveCamera(52, 1, .1, 420), LEN = 150, X = [-24.5, -15.8, -7.2, 7.2, 15.8, 24.5]; scene.background = sky(P.sky); scene.fog = new T.Fog(P.fog, 60, 210); lights(scene);
+  const ground = M.put(scene, new T.PlaneGeometry(420, 640), M.mat(P.ground, 1), 0, 0, -120); ground.rotation.x = -PI / 2; const lane = M.put(scene, new T.PlaneGeometry(5.4, 640), M.mat(P.lane, .5), 0, .04, -120); lane.rotation.x = -PI / 2;
+  const kinds = P.houses.map(make => ({ g: make(), spots: [] })), lots = []; let n = 0;
+  for (let z = -4; z > -LEN - 90; z -= 9.5) for (const x of X) { const k = n++ * 7 % kinds.length, o = { x: x + Math.random() * .8 - .4, z: z + Math.random() * 1.6, k, i: kinds[k].spots.length }; kinds[k].spots.push([o.x, 0, o.z, x < 0 ? PI / 2 : -PI / 2, .95 + Math.random() * .25]); lots.push(o); }
+  kinds.forEach(k => k.meshes = M.scatter(scene, k.g, k.spots)); const tint = (o, lit, lamp) => { for (const m of kinds[o.k].meshes) { m.setColorAt(o.i, new T.Color(...(m.userData.lamp ? lamp : lit))); m.instanceColor.needsUpdate = true; } };
+  P.props.forEach(([make, count]) => M.scatter(scene, make(), Array.from({ length: count }, () => [(Math.random() < .5 ? -1 : 1) * (pick([3.4, 11.5, 20.2, 30, 36, 44]) + Math.random() - .5), 0, -Math.random() * (LEN + 90), Math.random() * 6, .85 + Math.random() * .5])));
+  const mark = K.make(P.landmark)(); mark.position.set(4, 0, -LEN - 110); mark.scale.setScalar(2); scene.add(mark); const flakes = P.snow ? snowfall(scene, 500, 110, 40, LEN + 60) : () => {};
+  const c = crew(scene), pos = V(0, 12, 8), lumps = [], puffs = Array.from({ length: 110 }, () => { const o = new T.Sprite(new T.SpriteMaterial({ map: M.soft, transparent: true, depthWrite: false, opacity: 0 })); o.userData = { age: 9, life: 1, v: V(0, 0, 0) }; scene.add(o); return o; }), rock = new T.IcosahedronGeometry(.6, 0); c.g.rotation.y = PI; let t = 0, q = 0, over = false, wait = 0;
+  const stage = { scene, cam, lots, end() { free(scene); }, step(d) {
+    t += d; pos.z -= d * 15; c.g.position.copy(pos); c.g.position.y += .18 * Math.sin(t * 1.9); c.step(d); flakes(d); const tall = innerHeight > innerWidth; cam.fov = tall ? 62 : 48; cam.position.set(0, pos.y + (tall ? 7.4 : 5.6), pos.z + (tall ? 11.5 : 9)); cam.lookAt(0, pos.y - 5.6, pos.z - 15);
+    if (t > .8 && t < 5.6 && (wait -= d) < 0) { wait = .07; const o = M.put(scene, rock, '#2b2333'), to = V((Math.random() - .5) * 50, .6, pos.z - 14 - Math.random() * 34); o.position.copy(pos); lumps.push({ o, from: pos.clone(), to, t: 0 }); if (!(q % 9)) SOUND.fx('rumble'); }
+    for (let i = lumps.length; i--;) { const l = lumps[i], k = Math.min(1, (l.t += d) / .8); l.o.position.lerpVectors(l.from, l.to, k); l.o.position.y += Math.sin(k * PI) * 5; l.o.rotation.x += d * 9; if (k < 1) continue; lumps.splice(i, 1); scene.remove(l.o); if (i % 2) SOUND.fx('thud'); for (let j = 0; j < 3; j++) { const p = puffs[q++ % puffs.length]; p.position.copy(l.to); p.material.color.set(j % 2 ? '#1d1826' : '#4a4258'); Object.assign(p.userData, { age: 0, life: 1.8, v: V((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6) }); } for (const o of lots) if (!o.soot && Math.hypot(o.x - l.to.x, o.z - l.to.z) < 9) { o.soot = true; tint(o, [.13, .12, .16], [.08, .06, .1]); } }
+    for (const o of puffs) { const u = o.userData; u.age += d; const k = u.age / u.life; o.visible = k < 1; o.position.addScaledVector(u.v, d); o.scale.setScalar(5 + 8 * k); o.material.opacity = .85 * Math.min(1, k * 7) * Math.max(0, 1 - k); }
+    if (t > 7.4 && !over) { over = true; decide(key, 'coal'); }
+  } };
+  show(stage); return stage;
 }
 
 // ---------- Her own presents ----------
@@ -222,5 +170,5 @@ function pole() {
   const mini = name => { const W = window[name], host = $('mini'); GAME.paused = true; host.hidden = false; W.open(host, made => { host.replaceChildren(); host.hidden = true; GAME.paused = false; if (made) STORY[name] = made; hub(); }); };
   show({ scene, cam, end() { free(scene); }, step(d) { t += d; flakes(d); c.step(d, true); elves.forEach((e, i) => { e.position.y = Math.abs(Math.sin(t * 4 + i)) * .16; e.rotation.z = .08 * Math.sin(t * 4 + i); }); const tall = innerHeight / innerWidth; cam.position.set(0, tall > 1 ? 8 : 5, tall > 1 ? 10 + 8.2 * tall : 13); cam.lookAt(0, 3, 0); if (t - d < 1.2 && t >= 1.2) GAME.talk('welcomeNorth', hub); } });
 }
-window.SLEIGH = { STORY, globe: () => fade(globe), start(where) { const f = { sleigh: globe, presents: hers, northpole: pole }[where]; f ? f() : flight(where); }, now: { globe, flight, hers, pole, guns } };
+window.SLEIGH = { STORY, globe: () => fade(globe), decide, start(where) { const f = { sleigh: globe, presents: hers, northpole: pole }[where]; f ? f() : where.startsWith('ride-') ? RIDE.run(where.slice(5)) : RIDE.dive(where); }, now: { globe, coalRun, hers, pole }, kit: { sky, lights, crew, snowfall, hands, fade, show, free } };
 })();
