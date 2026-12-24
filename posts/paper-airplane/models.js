@@ -194,7 +194,7 @@ M.hero = (p, outdoors) => { // the player: a simple toy figure with long honey-b
   if (outdoors) { const c = put(h, new T.SphereGeometry(.375, 28, 14, 0, TAU, 0, Math.PI / 2), mat('#2f3350', .9), 0, .1, -.05); c.scale.y = .95; c.rotation.x = -.18; const r = put(h, new T.TorusGeometry(.345, .06, 10, 30), mat('#3b4064', .9), 0, .13, -.045); r.rotation.x = Math.PI / 2 - .18; put(b, new T.TorusGeometry(.17, .07, 10, 24), '#fff3f3', 0, .75, 0).rotation.x = Math.PI / 2; }
   else { cone(h, .3, .6, PINK, 0, .48, -.06).rotation.x = -.25; put(h, new T.TorusGeometry(.29, .075, 10, 28), '#ffffff', 0, .22, -.02).rotation.x = Math.PI / 2 - .2; ball(h, .1, '#ffffff', 0, .78, -.15); }
   for (let i = 0; i < 3; i++) ball(b, .025, '#ffffff', 0, .34 + i * .14, .25 - i * .045);
-  const hold = group(b, 0, .52, .4); Object.assign(g.userData, { body: b, arms, eyes, hold }); return g;
+  const hold = group(b, 0, .52, .4); Object.assign(g.userData, { body: b, head: h, arms, eyes, hold }); return g;
 };
 
 M.shell = scene => { // room, building, city
