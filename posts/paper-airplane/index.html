@@ -17,11 +17,24 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #picks.songs{grid-template-columns:1fr 1fr}
 #picks.songs button{text-align:center;display:grid;place-items:center}
 #picks.songs button[aria-pressed=true]{background:#d62f72;color:#fff}
-#line:empty{height:62px;border:2px dashed #e59ab4;border-radius:12px}
+#line.todo{height:62px;border:2px dashed #e59ab4;border-radius:12px;display:grid;place-items:center;font-weight:600;color:#c9809c}
+#line img{width:100%;max-height:34vh;object-fit:contain;border-radius:14px;display:block}
+#title{margin:0;font-size:22px;line-height:1.2;font-weight:600}#title+#line:not([hidden]){margin-top:10px}
+#picks.one button{display:grid;place-items:center;background:#d62f72;color:#fff}
+#picks.guns{grid-template-columns:1fr 1fr}#picks.guns button{padding:12px;display:grid;gap:5px;font-weight:400;font-size:14px}#picks.guns strong{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.bar{display:flex;gap:3px;align-items:center}.bar i{font-style:normal;flex:1}.bar b{width:9px;height:9px;border-radius:50%;background:#fff}.bar b.on{background:#d62f72}
+#time{position:fixed;top:calc(12px + env(safe-area-inset-top));left:12px;height:48px;padding:0 18px;border-radius:24px;background:#fff3f3;font-weight:600;font-size:20px;line-height:48px;font-variant-numeric:tabular-nums}
+#hud{position:fixed;inset:0;pointer-events:none}#hud>*{pointer-events:auto}
+#score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:72px;height:48px;padding:0 18px;border-radius:24px;background:#fff3f3;font-weight:600;font-size:20px;line-height:48px}#leave{left:12px}
+#load{position:absolute;left:12px;bottom:92px;width:70px;height:70px;border:5px solid #fff3f3;border-radius:20px;display:grid;place-items:center;pointer-events:none}#load svg{width:38px;height:38px}
+#coal{position:absolute;right:12px;bottom:92px;width:70px;height:70px;padding:0;border-radius:20px;background:#2b2333;color:#fff;font-size:14px;display:grid;place-items:center;align-content:center;gap:1px}#coal:disabled{opacity:.4}
+#guns{position:absolute;left:12px;right:12px;bottom:12px;max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#guns button{padding:8px 2px;min-height:68px;display:grid;place-items:center;font-size:14px;background:#fff3f3}#guns button[aria-pressed=true]{background:#d62f72;color:#fff}
+#mini{position:fixed;inset:0;overflow:auto}
+#fade{position:fixed;inset:0;background:#2b1b52;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
 #sound{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
 #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
-button{font:600 17px/1.25 inherit;font-family:inherit;min-height:48px;padding:10px 16px;text-align:left;color:#59203f;background:#ffd9e2;border:0;border-radius:16px}
+button{font:600 17px/1.25 Fredoka,system-ui,sans-serif;min-height:48px;padding:10px 16px;text-align:left;color:#59203f;background:#ffd9e2;border:0;border-radius:16px}
 button:focus-visible{outline:3px solid #d62f72}
 [hidden]{display:none!important}
 .round{position:fixed;top:calc(12px + env(safe-area-inset-top));width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
@@ -52,12 +65,22 @@ button:focus-visible{outline:3px solid #d62f72}
 <button id="skip" class="round" aria-label="Skip the opening" hidden><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button>
 <button id="poem" hidden><span id="verse"></span></button>
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26"><path d="M3 10v6h4l6 5V5L7 10z"/><path class="on" d="M17 9q3 4 0 8M20.5 6q5 7 0 14"/><path class="off" d="M18 10l6 6M24 10l-6 6"/></svg></button>
-<section id="box" aria-live="polite" hidden><p id="line"></p><div id="picks"></div></section>
-<script src="three.min.js?v=9"></script>
-<script src="words.js?v=9"></script>
-<script src="models.js?v=9"></script>
-<script src="music.js?v=9"></script>
-<script src="dance.js?v=9"></script>
-<script src="opening.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<div id="time" hidden></div>
+<section id="hud" hidden><button id="leave" class="round" aria-label="Skip this neighborhood"><svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg></button><div id="score"></div><div id="load" role="img"></div><button id="coal"><svg viewBox="0 0 26 26"><path d="M7 19a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 0 1 0 8z" fill="currentColor"/></svg>Coal</button><div id="guns"></div></section>
+<div id="fade"></div>
+<section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
+<section id="mini" hidden></section>
+<script src="three.min.js?v=10"></script>
+<script src="words.js?v=10"></script>
+<script src="models.js?v=10"></script>
+<script src="music.js?v=10"></script>
+<script src="dance.js?v=10"></script>
+<script src="land.js?v=10"></script>
+<script src="cast.js?v=10"></script>
+<script src="places.js?v=10"></script>
+<script src="sleigh.js?v=10"></script>
+<script src="crash.js?v=10"></script>
+<script src="catch.js?v=10"></script>
+<script src="opening.js?v=10"></script>
+<script src="game.js?v=10"></script>
 </body></html>

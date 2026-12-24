@@ -55,11 +55,11 @@ const MOVES = {
 };
 const smoke = { tip: 0, out: 0 }, now = { move: null, u: 0, arms: 0, rest: 6, go: 0 };
 
-return (d, atRadio, still) => {
+return (d, atRadio, still, busy) => {
   const song = SOUND.on ? SOUND.spinning : null, c = still ? .5 : SOUND.count;
   // The dog never stops. The nutcracker joins in at the radio, and otherwise every so often
   if (atRadio) { now.go = 2.5; now.rest = 9 + Math.random() * 8; } else if (now.go > 0) now.go -= d; else if ((now.rest -= d) <= 0) { now.go = 13; now.rest = 12 + Math.random() * 12; }
-  const want = song ? MOVES[song] ? song : 'sway' : null, march = song && now.go > 0 && !still;
+  const want = song && !busy ? MOVES[song] ? song : 'sway' : null, march = song && now.go > 0 && !still;
   if (now.move !== want) { now.u -= now.move ? d * 1.6 / MOVES[now.move].takes : 1; if (now.u <= 0) { now.u = 0; now.move = want; } } else if (want) now.u = Math.min(1, now.u + d / MOVES[want].takes);
   D.head.rotation.x = 0; for (const o of [D.shades, D.blunt, D.topper, D.bowtie, D.cowboy, D.bolo, ...D.pills]) o.visible = false; D.mouth.scale.y = 1; D.head.position.z = .4; D.eyes.forEach(e => e.scale.y = 1); D.paws.forEach((p, i) => { p.position.copy(HOME[i]); p.rotation.set(0, 0, 0); p.userData.leg.visible = false; });
   if (now.move) MOVES[now.move].run(now.u, c, d, still);
