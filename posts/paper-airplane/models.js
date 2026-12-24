@@ -72,16 +72,34 @@ M.mouse = (p, x, y, z, ry) => {
   const t = new T.Shape(); [[0, 0], [.1, .14], [.04, .16], [.2, .32], [.13, .35], [.32, .58], [.02, .4], [.09, .36], [-.05, .2], [.02, .17]].forEach(([a, c], i) => i ? t.lineTo(a, c) : t.moveTo(a, c));
   put(g, new T.ExtrudeGeometry(t, { depth: .05, bevelEnabled: false }), Y, .1, .1, -.22); return g;
 };
-M.dog = (p, x, z, ry) => {
-  const g = group(p, x, .06, z, ry), W = mat('#fffaf3', .95), fluff = (q, r, a, b, c) => ball(q, r, W, a, b, c);
-  let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 26; i++) { const a = R() * TAU, u = R() * .9; fluff(g, .13 + R() * .06, Math.cos(a) * .27 * u - .05, .2 + R() * .13 - .1 * u, -.1 + Math.sin(a) * .5 * u); }
-  for (const k of [-1, 1]) { const l = fluff(g, .1, k * .2, .08, .52); l.scale.z = 1.7; const m = fluff(g, .13, k * .28, .1, -.42); m.scale.z = 1.4; }
-  const tail = group(g, 0, .26, -.6); for (let i = 0; i < 4; i++) fluff(tail, .11 - i * .012, 0, i * .07, -i * .06);
-  const h = group(g, 0, .42, .42); const hd = fluff(h, .25, 0, .02, 0); hd.scale.set(1.06, .96, .95);
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; fluff(h, .1, Math.cos(a) * .17, .13 + .07 * Math.sin(a * 2), Math.sin(a) * .12 - .03); }
-  for (const k of [-1, 1]) { const e = group(h, k * .23, .08, -.02); for (let i = 0; i < 4; i++) fluff(e, .095, k * .02 * i, -.075 * i, .01); ball(h, .036, '#2a1a1e', k * .095, .035, .222); ball(h, .011, '#ffffff', k * .095 + .012, .05, .254); fluff(h, .085, k * .055, -.085, .2); }
-  const n = ball(h, .042, '#2a1a1e', 0, -.035, .28); n.scale.x = 1.25;
+M.dog = (p, x, z, ry) => { // a scruffy white terrier with tall apricot ears
+  const g = group(p, x, .06, z, ry), WHITE = '#fffaf1', CREAM = '#f7e0c0', APRICOT = '#ecb87e', K = '#33242a', fluff = (q, r, a, b, c, m = WHITE) => ball(q, r, mat(m, .95), a, b, c);
+  let s = 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647, up = new T.Vector3(0, 1, 0);
+  // Real tufts: many fine hairs over an egg shape. lean pulls them down or back; skip leaves the face clear
+  const strand = new T.ConeGeometry(1, 1, 4, 1, true); strand.translate(0, .5, 0);
+  const fur = (q, n, [cx, cy, cz], [rx, ry2, rz], len, lean, color, skip) => {
+    const o = new T.InstancedMesh(strand, new T.MeshStandardMaterial({ roughness: 1, emissive: '#fff1dc', emissiveIntensity: .16 }), n), d = new T.Object3D(), v = new T.Vector3(), c = new T.Color(); let k = 0;
+    for (let i = 0; i < n * 4 && k < n; i++) { const y = R() * 2 - 1, a = R() * TAU, w = Math.sqrt(1 - y * y), x = w * Math.cos(a), z2 = w * Math.sin(a), P = [cx + x * rx, cy + y * ry2, cz + z2 * rz]; if (skip && skip(...P)) continue;
+      d.position.set(...P); v.set(x + lean[0] * Math.sign(x) + (R() - .5) * .5, y + lean[1] + (R() - .5) * .5, z2 + lean[2] + (R() - .5) * .5).normalize(); d.quaternion.setFromUnitVectors(up, v); const l = len * (.6 + R() * .8); d.scale.set(.0085, l, .0085); d.updateMatrix(); o.setMatrixAt(k, d.matrix); o.setColorAt(k++, c.set(typeof color === 'string' ? color : color(...P)).multiplyScalar(.93 + R() * .1)); }
+    o.count = k; o.castShadow = false; o.receiveShadow = true; o.frustumCulled = false; o.raycast = () => {}; q.add(o);
+  };
+  fluff(g, .27, 0, .23, .02).scale.set(.95, .85, 1.35); fluff(g, .25, 0, .22, -.32).scale.set(1.15, .85, 1); fluff(g, .19, 0, .33, .28);
+  fur(g, 900, [0, .23, .02], [.25, .225, .36], .09, [0, -.5, -.6], WHITE); fur(g, 600, [0, .22, -.32], [.28, .21, .25], .09, [0, -.4, -.6], (a, y) => y > .33 ? CREAM : WHITE);
+  for (const k of [-1, 1]) { fluff(g, .085, k * .17, .06, .48).scale.z = 2; fur(g, 130, [k * .17, .06, .44], [.08, .08, .16], .05, [0, -.4, .2], WHITE); fluff(g, .13, k * .27, .1, -.36).scale.z = 1.4; fur(g, 260, [k * .27, .1, -.36], [.12, .12, .17], .06, [.2, -.6, -.4], WHITE); }
+  const tail = group(g, 0, .28, -.55); for (let i = 0; i < 4; i++) fluff(tail, .08 - i * .012, 0, i * .07, -i * .06); fur(tail, 260, [0, .11, -.09], [.075, .16, .1], .1, [0, .5, -.4], CREAM);
+  const h = group(g, 0, .56, .4); h.scale.setScalar(1.18); fluff(h, .225, 0, .02, 0).scale.set(1.05, .98, .92);
+  const face = (a, y, c) => c > .1 && (Math.abs(Math.abs(a) - .1) < .042 && Math.abs(y - .05) < .036 || Math.abs(a) < .075 && y > -.075 && y < .025);
+  fur(h, 2600, [0, .02, 0], [.23, .215, .2], .07, [.35, -.95, .1], (a, y, c) => y > .09 && y < .19 && c > .06 && Math.abs(a) < .13 ? CREAM : WHITE, face);
+  for (const k of [-1, 1]) {
+    const e = group(h, k * .165, .14, -.02); e.rotation.set(-.08, k * .25, -k * .42); const shape = new T.Shape(); shape.moveTo(-.11, 0); shape.quadraticCurveTo(-.09, .24, -.018, .36); shape.quadraticCurveTo(0, .382, .018, .36); shape.quadraticCurveTo(.09, .24, .11, 0);
+    put(e, new T.ExtrudeGeometry(shape, { depth: .02, bevelSize: .014, bevelThickness: .014 }), APRICOT, 0, 0, -.03); const pink = put(e, new T.ShapeGeometry(shape), '#ee9296', 0, .015, .008); pink.scale.set(.62, .72, 1);
+    fur(e, 380, [0, .15, -.02], [.095, .2, .035], .045, [.3, .9, -.2], (a, y) => y < .05 ? CREAM : APRICOT, (a, y, c) => c > -.012 && Math.abs(a) < .075 && y < .3); fur(e, 60, [-k * .07, .03, .01], [.035, .07, .015], .09, [0, 1, .3], WHITE);
+    ball(h, .037, K, k * .1, .05, .194); ball(h, .02, '#7d8d9b', k * .1, .052, .216); ball(h, .009, '#ffffff', k * .1 + .012, .066, .23); // dark eyes with a soft grey shine
+    fluff(h, .095, k * .06, -.075, .16); fur(h, 650, [k * .06, -.08, .16], [.095, .09, .085], .1, [.5, -.75, .1], WHITE, (a, y, c) => Math.abs(a) < .07 && y > -.085 || Math.abs(a) < .05 && c > .2 && y > -.15);
+  }
+  fluff(h, .06, 0, -.16, .17); fur(h, 200, [0, -.16, .17], [.09, .045, .06], .1, [0, -1, .15], WHITE, (a, y, c) => y > -.15 && c > .18);
+  const mouth = box(h, .085, .022, .03, '#4a3038', 0, -.128, .236, .01); mouth.rotation.x = .2; box(h, .013, .014, .01, '#ffffff', -.018, -.13, .252, .004);
+  const nose = ball(h, .062, '#5c3733', 0, -.025, .265); nose.scale.set(1.15, .86, .7); for (const k of [-1, 1]) { const q = ball(h, .03, '#8a5049', k * .043, -.017, .282); q.scale.set(.9, .9, .7); ball(h, .013, '#2a1518', k * .028, -.038, .303); }
   Object.assign(g.userData, { tail, head: h }); return g;
 };
 M.tree = p => {
