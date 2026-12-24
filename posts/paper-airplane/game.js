@@ -47,6 +47,12 @@ function open(node, act) {
 function perform(act, then) { const a = ACT[act], takes = a.takes || .8; S.focus = act; S.rest = a.view ? 2.6 : Math.min(2.4, takes + .5); a.run(); if (then) later.push([takes, then]); if (!a.part) did(act); }
 // A thought floats by without stopping her. With who: 'dog' it is his, and he says it out loud
 function think(text, who) { if (!text) return; $('idea').textContent = text; $('idea').className = (S.phone ? 'high' : '') + (who ? ' says' : ''); $('idea').hidden = false; S.voice = who || ''; S.think = Math.max(3.2, text.length * .065); }
+// What the dog has to say about the music
+function dogTalks() { const on = SOUND.playing, text = (WORDS.dogSays || {})[on === 'ballet' && !S.fed ? 'hungry' : on]; if (!text) return; think(text, 'dog'); S.rest = S.think; S.chat = { t: 0, next: .25, text }; }
+function chatter(d) { // his mouth goes and his voice comes out until he is done. CAPITALS are low and loud
+  const c = S.chat, D = dog.userData; if (!c) return; if ((c.t += d) > c.text.length * .055 + .25 || S.voice !== 'dog' || $('idea').hidden || $('idea').textContent !== c.text) { S.chat = null; return; } D.mouth.scale.y = 1 + 1.7 * Math.abs(Math.sin(c.t * 12)); D.head.rotation.x += .07 * Math.sin(c.t * 12);
+  if (c.t > c.next) { const at = Math.floor((c.t - .25) / .055), loud = /[A-Z]{3}/.test(c.text.slice(at, at + 5)); c.next = c.t + (loud ? .24 : .15); SOUND.fx(loud ? 'talk70' : 'talk190'); }
+}
 // Every box is drawn here
 function panel({ title, line, kind = '' }) {
   $('title').textContent = title || ''; $('title').hidden = !title; $('line').textContent = line || ''; $('line').hidden = !line; $('picks').className = $('box').className = kind; $('picks').style.marginTop = title || line ? '' : 0; $('box').onclick = null; $('box').hidden = false;
@@ -143,7 +149,8 @@ function musing(moment) {
 // Her thoughts float beside her head, wherever she is on the screen
 function bubble() {
   const o = $('idea'); if (o.hidden) return; const by = !S.over && !GAME.stage && !OPENING.active && $('box').hidden; if (o.classList.contains('by') !== by) { o.classList.toggle('by', by); if (!by) o.style.cssText = ''; } if (!by) return;
-  const v = (S.voice ? dog : hero).position.clone().setY(S.voice ? 1.62 : 1.75).project(cam), x = (v.x + 1) / 2 * vw, y = (1 - v.y) / 2 * vh, w = o.offsetWidth, h = o.offsetHeight, above = y - 34 - h > 66, side = x < vw / 2 ? 1 : -1, clamp = T.MathUtils.clamp, left = above ? clamp(x - w / 2 + 30 * side, 12, vw - 12 - w) : clamp(side > 0 ? x + 46 : x - 46 - w, 12, vw - 12 - w), top = above ? y - 34 - h : clamp(y - h * .4, 66, vh - h - 16), a = above ? [clamp(x - left, 30, w - 30), h + 6] : [side > 0 ? -8 : w + 8, h * .55], b = above ? [a[0] + (x - left - a[0]) * .6, h + 21] : [side > 0 ? -25 : w + 25, h * .62];
+  const v = (S.voice ? dog : hero).position.clone().setY(S.voice ? 1.62 : 1.75).project(cam), x = (v.x + 1) / 2 * vw, y = (1 - v.y) / 2 * vh, w = o.offsetWidth, h = o.offsetHeight, above = y - 34 - h > 66, side = S.voice && !above ? (hero.position.clone().project(cam).x > v.x ? -1 : 1) : x < vw / 2 ? 1 : -1, // his words stay clear of her
+    clamp = T.MathUtils.clamp, left = above ? clamp(x - w / 2 + 30 * side, 12, vw - 12 - w) : clamp(side > 0 ? x + 46 : x - 46 - w, 12, vw - 12 - w), top = above ? y - 34 - h : clamp(y - h * .4, 66, vh - h - 16), a = above ? [clamp(x - left, 30, w - 30), h + 6] : [side > 0 ? -8 : w + 8, h * .55], b = above ? [a[0] + (x - left - a[0]) * .6, h + 21] : [side > 0 ? -25 : w + 25, h * .62];
   o.style.cssText = `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;--ax:${a[0].toFixed(1)}px;--ay:${a[1].toFixed(1)}px;--bx:${b[0].toFixed(1)}px;--by:${b[1].toFixed(1)}px`;
 }
 const say = moment => { const n = nodeFor(moment); if (n) open(n); };
@@ -170,7 +177,7 @@ const ACT = {
   radio: { at: [1.3, .5], mark: [2.55, 1.75, .38], of: [table.userData.radio], view: [.75, .5, 1.1], wide: 3.6, eye: [.78, .62, -.2], open: tuneRadio, run() {} },
   window: { at: [1.35, -2.35], mark: [1.2, 2.3, -3.3], of: [scene.userData.things.win], open: act => give.window(() => outside(act)) || outside(act), run() { S.gust = 10; } },
   nutcracker: { at: [.85, -1.3], mark: [.55, 1.62, -2.0], of: [nut], open: crack, run() {} },
-  dog: { at: [1.0, .4], mark: [.1, 1.5, .8], of: [dog], ok: () => S.carrying !== 'ball' && !S.chase, open: act => give.dog(() => outside(act)) || outside(act), run() { S.wag = 2.4; if (S.follow) SOUND.fx('bark'); } },
+  dog: { at: [1.0, .4], mark: [.1, 1.5, .8], of: [dog], ok: () => S.carrying !== 'ball' && !S.chase, open: act => give.dog(() => outside(act)) || outside(act), run() { S.wag = 2.4; SOUND.fx('bark'); dogTalks(); } },
   tableGun: { part: true, at: [1.65, 1.8], mark: [2.29, 1.08, 1.41], of: [table.userData.gun], ok: () => table.userData.gun.visible && !S.carrying, simple: () => true, run() { table.userData.gun.visible = false; give.keep('gun'); } },
   takeBall: { part: true, at: [1.35, -2.05], mark: [1.86, 2.4, -3.1], of: [kitchen.userData.ball], ok: () => kitchen.userData.ball.visible, run() { carry('ball'); } },
   throwBall: { part: true, at: [-.45, 1.75], mark: [.1, 1.5, .8], of: [], ok: () => S.carrying === 'ball', takes: 14, run() { S.thrown = true; carry(null); S.shot = { eye: [-.3, .55, 1.6], view: [.6, .75, 1.2], wide: 4.2 }; S.chase = CATCH({ scene, hero, dog, S, done() { S.chase = null; S.follow = FOLLOW(hero, dog, S); S.shot = null; S.focus = null; const n = nodeFor('dogCaught'); if (n && n.choices) talk('dogCaught', null, n); else think(typeof n === 'string' ? n : n && n.thought); did('throwBall'); } }); } },
@@ -249,7 +256,7 @@ function step(d) {
   if (S.sway > 0) S.sway -= d; calendar.rotation.z = S.sway > 0 ? .06 * S.sway * Math.sin(t * 9) : 0;
   if (S.chomp > 0) S.chomp -= d; nut.userData.jaw.position.y = -.07 - (S.chomp > 0 ? .05 * Math.abs(Math.sin(t * 14)) : 0);
   if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .56 + (still ? 0 : .012 * Math.sin(t * 2)); const trots = S.follow && !give.busy && !S.asleep && S.sleep <= 0 ? S.follow(d) : false; dance(d, S.focus === 'radio', still, !!S.chase || trots || give.busy); if (trots) dog.userData.paws.forEach((p, i) => p.rotation.x = -.7 * Math.max(0, Math.sin(S.trot + i * Math.PI))); if (S.follow) { ACT.dog.mark[0] = ACT.dog.m.position.x = dog.position.x; ACT.dog.m.position.z = dog.position.z; PET[2] = -9; }
-  give.step(d, still);
+  give.step(d, still); chatter(d);
   if (S.channel === 0 && !still || S.channel === MOVIE && (S.sting -= d) <= 0) { S.sting = still ? 1 : .1; tune(S.channel); } tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = still ? 1.3 : 1.1 + .7 * Math.sin(t * 2.4 + i * 1.7) + (S.twinkle || 0) * 2.4 * Math.max(0, Math.sin(t * 16 + i * 2.1)));
   S.gust += (1 - S.gust) * Math.min(1, d * .7); for (let i = 0; i < N; i++) { pos[i * 3 + 1] -= fall[i] * d * S.gust; pos[i * 3] += Math.sin(t + i) * .003 * S.gust; if (pos[i * 3 + 1] < -11) pos[i * 3 + 1] = 11; } sg.attributes.position.needsUpdate = true;
   S.dim += ((S.sleep > 0 || S.night ? .32 : S.pray > 0 ? .42 : S.lamp ? 1 : .72) - S.dim) * Math.min(1, d * 5); amb.intensity = 1.55 * S.dim + S.flash * 1.6; key.intensity = 1.75 * S.dim; lamp.intensity = S.lamp && S.sleep <= 0 ? S.pray > 0 ? 3 : 9 : 0; stand.userData.shade.material.emissiveIntensity = S.lamp && S.sleep <= 0 ? 1 : .05;

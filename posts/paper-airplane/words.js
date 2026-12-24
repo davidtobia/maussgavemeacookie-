@@ -40,7 +40,9 @@ window.WORDS = {
   // The three videos on her phone, in the pieces they appear in. Joined together, each one is the whole line
   videos: [['come with me to', 'the cutest viral', 'saltine shop'],
     ['every day I create a year', 'by treating each five seconds as a day.', 'You can get through time and space', 'by being in the cloud', 'and then maxxing microdosing macros'],
-    ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a biproduct?']],
+    ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a biproduct?',
+      'maybe you think this', 'maybe you don’t', 'but no matter what', 'please like and subscribe to my channel', 'and sign up for my service', 'to cleanse your sins', 'for just $100 per day',
+      'it is the best money you will ever spend', 'I do not believe in money', 'but please give me yours', 'thank you and namaste']],
   // Her messages. haha: the ones she can laugh at, counted from 0. reply: what she answered, and after which one. Otherwise she never replies
   contacts: [{ name: 'Manager Bitch', texts: ['are you coming in?', 'Can you cover a shift today?', 'Where are you', 'come meet us for drinks'], haha: [0, 2] },
     { name: 'Stupid Ho', texts: ['let’s go to the bar', '11pm', 'everyone drunk', 'are you coming'] },
@@ -49,6 +51,14 @@ window.WORDS = {
     { name: 'How Does Idiot Even Have A Phone', texts: ['festival?', 'Let’s invent a drug', 'I need matches'], reply: { after: 1, text: 'oki' } }],
   // The note tied to the gun when it comes back through the window
   returned: 'we already have this, throw us some chicken',
+  // The dog, whenever she talks to him. It depends on the station that is on. With the ballet, which is on from the start, it also depends on whether he has had anything to eat
+  dogSays: {
+    hungry: 'I’m hungry and this music is for babies',
+    ballet: 'this music is for babies',
+    trap: 'i used to think it went biggie, nas, slick rick but this South London Nigerian Ismael made me realize it goes baha men, Tupac, lil Wayne',
+    dubstep: 'slabah slabah slabah WAAAAAMP WAMMP A WAMMMMMM',
+    orchestra: 'for Christmas I just want thumbs and then I’ll enslave you all and you’ll all be better off',
+    country: 'heee yiiii hippie yay Texas isn’t the South it’s Texas get me a beer, bbq, and my gun so we can show these hootin tootin yanks a silent night that will stay silent for them sinners' },
   // The dog, up on his hind legs, once the carrots are out the window
   carrots: 'give me real food not reindeer shit',
 

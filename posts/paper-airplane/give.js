@@ -74,7 +74,7 @@ function feed(k) {
       [.55, (u, d) => { mine.getWorldPosition(to); at.copy(pose.home).setY(1.15); arc(o, at, to, ease(u), .35); o.rotation.y += d * 9; o.rotation.z -= d * (k === 'gun' ? 16 : 5); pose.nod = -.35 * (1 - u); if (u === 1) { drop(o); mine.visible = true; S.dogHas[k] = true; SOUND.fx('clank'); SOUND.fx('click'); spray(to, 14, PARTY, { up: 1.6, speed: .9 }); } }],
       [1.7, (u, d, first) => { if (first) { S.wag = 2.4; SOUND.fx('bark'); } pose.yaw = ease2(pose.yaw, CAM + (k === 'gun' ? -.85 : .95), d); dog.rotation.y = pose.yaw; if (u > .5 && !o.userData.again) { o.userData.again = true; SOUND.fx('bark'); } dog.position.y = pose.home.y + .16 * Math.abs(Math.sin(u * PI * 3)) * (1 - u); pose.nod = -.2 * arch(u); }]], () => { strap.scale.set(1, 1, 1); over(); });
   }
-  let was = 1; S.eaten.push(k);
+  let was = 1; S.eaten.push(k); S.fed = true;
   play([steps, passes, [2.3, (u, d, first) => { if (first) { was = o.scale.x; film.n = 0; S.wag = 3; } const n = Math.floor(u * 4.6); pose.dip = ease(u, 0, .08) * (1 - ease(u, .92, 1)); pose.nod = .5 * pose.dip + .16 * Math.sin(u * 46) * pose.dip; if (film.n <= n && n < 4) { film.n = n + 1; SOUND.fx(k === 'milk' ? 'swipe' : 'munch'); spray(mouth().setY(.25), 7, CRUMBS[k], { up: 1.2, speed: .7, size: .4 }); o.scale.setScalar(Math.max(.001, was * (1 - (n + 1) / 4))); } }],
     [.7, (u, d, first) => { if (first) { drop(o); SOUND.fx('bark'); } dog.position.y = pose.home.y + .14 * arch(u); }]], over);
 }

@@ -3,16 +3,13 @@
 // The videos are little 3D scenes (reels.js), drawn by the game straight into the gap in the phone's glass.
 window.PHONE = ({ time, tint, trouble, done }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), el = (tag, cls, ...inside) => { const o = document.createElement(tag); if (cls) o.className = cls; o.append(...inside); return o; }, svg = (d, box = 26) => { const o = el('span', 'art'); o.innerHTML = `<svg viewBox="0 0 ${box} ${box}">${d}</svg>`; return o; }, btn = (cls, label, run, ...inside) => { const b = el('button', cls, ...inside); b.ariaLabel = label; b.onclick = run; return b; };
-const LIFE = 100, words = window.WORDS || {}, S = { life: LIFE, app: 'home', idle: 0, dead: 0, seen: 0, watched: false, wicked: false, sent: 0 };
-
-// The lock screen picture: the dog, much too close to the camera
-function wallpaper() { const set = new T.Scene(), eye = new T.PerspectiveCamera(32, .58, .1, 60); set.background = SLEIGH.kit.sky(['#7a4fc0', '#f9a9c6']); SLEIGH.kit.lights(set); const d = M.dog(set, 0, 0, 0); d.position.set(0, 0, 0); d.rotation.set(0, .12, .1); eye.position.set(.03, .9, 3.5); eye.lookAt(-.02, .5, 0); const c = GAME.snap(set, eye, 360, 620); set.traverse(o => { if (o.geometry) o.geometry.dispose(); }); return c; }
+const LIFE = 135, words = window.WORDS || {}, S = { life: LIFE, app: 'home', idle: 0, dead: 0, seen: 0, watched: false, wicked: false, sent: 0 };
 
 // ---- Home
 const clock = el('b'), cell = el('i'), bar = el('div', 'bar', clock, el('span', 'cell', cell)), big = el('div', 'big'), day = el('div', 'day', 'Thursday, December 24'), badge = el('em', '', '4');
 const LENS = '<rect x="4" y="4" width="18" height="18" rx="5.5"/><circle cx="13" cy="13" r="4.4"/><path d="M18.3 7.7h.01"/>', TALK = '<path d="M13 4.500c5.500 0 9.500 3.400 9.500 7.700S18.500 20 13 20c-1 0-2-.1-2.900-.3L5 22l1.300-4C4.600 16.600 3.500 14.500 3.500 12.200 3.500 7.900 7.500 4.500 13 4.500z" fill="currentColor" stroke="none"/>'.replace(/(\d)00\b/g, '$1');
 const apps = [['Instagram', 'lens', LENS, () => watch()], ['Messages', 'bubble', TALK, () => inbox()]].map(([name, cls, art, run]) => { const icon = svg(art); icon.classList.add(cls); const b = btn('app', name, () => { SOUND.fx('click'); run(); }, icon, el('span', '', name)); if (cls === 'bubble') icon.append(badge); return b; });
-const home = el('div', 'home', wallpaper(), el('div', 'top', big, day), el('div', 'apps', ...apps));
+const home = el('div', 'home', TEAM(720, 1240), el('div', 'top', big, day), el('div', 'apps', ...apps));
 
 // ---- Instagram: three videos, one after another. They move on by themselves, or she can flick through
 const LINES = words.videos || [], HEART = '<path d="M13 22S3 16 3 9.5a5 5 0 0 1 10-2 5 5 0 0 1 10 2C23 16 13 22 13 22z"/>';
@@ -26,20 +23,28 @@ const burst = card => { const h = svg(HEART); h.className = 'love'; card.append(
 const synth = window.speechSynthesis; let speaking = null;
 const hush = () => { speaking = null; if (synth) synth.cancel(); };
 function speak(c) {
-  hush(); if (!synth || !SOUND.on || !synth.getVoices().length) return; const who = REELS.who[c.n], me = speaking = { word: -1, began: false, ended: false }, all = synth.getVoices(), runs = []; let from = 0;
-  c.pieces.forEach((text, i) => { const w = who[i] === 'both' ? 'A' : who[i], last = runs[runs.length - 1], n = c.spans[i].length; if (last && last.w === w) { last.text += ' ' + text; } else runs.push({ w, text, from }); from += n; });
-  runs.forEach((r, i) => { const u = new SpeechSynthesisUtterance(r.text), v = REELS.voice[c.n][r.w], fit = all.filter(q => q.lang.replace('_', '-').startsWith(v.lang || 'en-US')), pool = fit.length ? fit : all.filter(q => q.lang.startsWith('en')); u.voice = pool.find(q => v.like.test(q.name)) || pool[r.w === 'B' ? pool.length - 1 : 0] || null; u.lang = u.voice ? u.voice.lang : 'en-US'; u.pitch = v.pitch; u.rate = v.rate; u.volume = .95;
-    u.onstart = () => { if (speaking === me) { me.began = true; me.word = Math.max(me.word, r.from); } }; u.onboundary = e => { if (speaking === me && e.name !== 'sentence') me.word = r.from + r.text.slice(0, e.charIndex).split(' ').length - 1; me.marks = true; }; u.onend = u.onerror = () => { if (speaking === me && i === runs.length - 1) me.ended = true; }; synth.speak(u); });
+  hush(); if (!synth || !SOUND.on || !synth.getVoices().length) return; const who = REELS.who[c.n], me = speaking = { began: false, ended: false, quiet: 0, left: 0, lost: 0, run: null, word: 0, runs: [] }, all = synth.getVoices(), runs = me.runs; let from = 0;
+  c.pieces.forEach((text, i) => { const w = who[i], last = runs[runs.length - 1], n = c.spans[i].length; if (last && last.w === w && !REELS.breath[c.n].includes(i)) { last.text += ' ' + text; last.to += n; } else runs.push({ w, text, from, to: from + n }); from += n; }); me.left = runs.length;
+  for (const r of runs) { // me.runs also keeps hold of every utterance: a browser forgets to say it has finished one that nothing else remembers
+    const u = r.said = new SpeechSynthesisUtterance(r.text), v = REELS.voice[c.n][r.w], fit = all.filter(q => q.lang.replace('_', '-').startsWith(v.lang || 'en-US')), pool = fit.length ? fit : all.filter(q => q.lang.startsWith('en')); u.voice = pool.find(q => v.like.test(q.name)) || pool[r.w === 'B' ? pool.length - 1 : 0] || null; u.lang = u.voice ? u.voice.lang : 'en-US'; u.pitch = v.pitch; u.rate = v.rate; u.volume = .95; const mine = f => e => { if (speaking === me) { me.quiet = 0; f(e); } };
+    u.onstart = mine(() => { me.began = true; me.run = r; me.word = r.from; }); u.onboundary = mine(e => { if (e.name === 'sentence') return; me.run = r; r.marks = true; me.word = r.from + r.text.slice(0, e.charIndex).split(' ').length - 1; });
+    u.onend = mine(() => { me.word = Math.max(me.word, r.to - 1); if (!--me.left) { me.ended = true; if (me.lost) speaking = null; } }); u.onerror = mine(() => { me.lost++; if (!--me.left) speaking = null; }); synth.speak(u); }
 }
-const PACE = [2.5, 2.7, 2.05], page = () => Math.min(clips.length - 1, Math.max(0, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight)))), turn = n => feed.scrollTo({ top: n * feed.clientHeight, behavior: self.HOLD ? 'auto' : 'smooth' });
-let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1 }); speak(c); };
+const PACE = [2.5, 2.4, 2.3], REST = [2.5, 3, 4.2], page = () => Math.min(clips.length - 1, Math.max(0, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight)))), turn = n => feed.scrollTo({ top: n * feed.clientHeight, behavior: self.HOLD ? 'auto' : 'smooth' });
+let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1, w: 0, held: 0 }); speak(c); };
 function watch() { S.app = 'insta'; show(); clips.forEach(c => c.reel ||= REELS.build(c.n)); feed.scrollTop = 0; start(clips[0]); }
+// How far the captions have got. They follow the voice, but they are the ones in charge: no voice, or one that stops, gets cut off or never says it has finished,
+// can make them skip a piece. They carry on by themselves, every piece gets its time, and the video waits for the last one to be read
+function follow(c, d) {
+  const v = speaking, pace = PACE[c.n], own = c.w + pace * d, end = c.count; if (c.t < .45 || v && !v.began && c.t < 1.6) return; let aim = own;
+  if (v && v.began) { v.quiet += d; const r = v.run, stuck = v.quiet > (r.marks ? 1.6 : (r.to - r.from) / pace * 1.6 + 1.5); if (v.ended) aim = end; else if (!stuck) aim = r.marks ? v.word + .99 : Math.min(own, r.to - .01); if (!v.ended && v.quiet < 3.5) aim = Math.min(aim, end - .01); }
+  c.w = Math.max(c.w, Math.min(aim, c.w + pace * 2.2 * d)); let edge = 0; for (let i = 0; i <= Math.max(0, c.piece); i++) edge += c.spans[i].length; if (c.held < .7) c.w = Math.min(c.w, edge - .01);
+}
 function play(c, d) { // one frame of the video that is on
-  c.t += d; const lead = .45, v = speaking, est = Math.max(0, (c.t - lead) * PACE[c.n]); let w = c.t < lead ? -1 : Math.floor(est); if (v && v.began) { if (v.marks) w = v.word; if (v.ended) w = c.count; else w = Math.min(w, c.count - 1); if (c.t > c.count / PACE[c.n] * 2.2 + 4) w = c.count; }
-  const ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
-  if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !(v && v.began)) SOUND.fx('talk' + { A: [330, 300, 130][c.n], B: 150, both: 230 }[REELS.who[c.n][i]]); }
+  c.t += d; c.held += d; follow(c, d); const v = speaking, w = c.t < .45 ? -1 : Math.floor(c.w), ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
+  if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.held = 0; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !(v && v.began)) SOUND.fx('talk' + [330, 105, 130][c.n]); }
   c.track.style.width = Math.min(1, ended ? 1 : Math.max(0, (w + .5) / c.count)) * 100 + '%'; c.reel.step(d, { t: c.t, piece: c.piece, over: c.over, talk: ended || w < 0 ? 0 : .3 + .7 * Math.abs(Math.sin(c.t * 10.5 + Math.sin(c.t * 4))) });
-  if (c.over > [2.5, 2.1, 3.4][c.n] && page() === c.n) { S.seen = Math.max(S.seen, c.n + 1); if (c.n < clips.length - 1) turn(c.n + 1); else { if (!S.watched) { S.watched = true; if (!S.wicked) nudge(); } start(c); } }
+  if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (c.n < clips.length - 1) turn(c.n + 1); else { if (!S.watched) { S.watched = true; if (!S.wicked) nudge(); } start(c); } }
 }
 let grab = null; feed.onpointerdown = e => { S.idle = 0; if (e.pointerType === 'mouse') { grab = { y: e.clientY, top: feed.scrollTop }; } }; feed.onpointerup = e => { if (grab && Math.abs(e.clientY - grab.y) > 24) turn(Math.round(grab.top / feed.clientHeight) + Math.sign(grab.y - e.clientY)); grab = null; }; // a mouse can flick it too
 
@@ -82,8 +87,9 @@ return { S, apps, clips, people, turn, watch, inbox, read, page, get on() { retu
     if (clock.textContent !== now) { clock.textContent = now; big.textContent = now.replace(/ .M/, ''); } S.idle += d; for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const run = later.splice(i, 1)[0][1]; run(); talk.scrollTop = 9e3; }
     if (!SOUND.on && speaking) hush(); if (on && !S.dead) { const n = page(); if (clips[n] !== on && Math.abs(feed.scrollTop - n * feed.clientHeight) < 3) start(clips[n]); play(on, d); }
     apps[0].classList.toggle('look', S.app === 'home' && !S.seen && S.idle > 6); apps[1].classList.toggle('look', S.app === 'home' && !!S.seen && !S.wicked && S.idle > 4);
-    // The battery: about a minute and a half. It goes faster once she has seen everything, or if she only stares at it
-    S.life = Math.max(0, S.life - d * (S.watched && S.wicked && (S.app === 'home' || S.idle > 6 || people.every(p => p.read || !p.texts.length) && S.app !== 'chat') ? 12 : S.app !== 'insta' && S.idle > 12 ? 4 : 1)); const k = 1 - S.life / LIFE; time(k); cell.style.width = 4 + 30 * (1 - k) + '%'; cell.className = k > .75 ? 'low' : '';
+    // The battery: about two minutes. It goes faster once she has seen everything, or if she only stares at it
+    S.life = Math.max(0, S.life - d * (S.watched && S.wicked && (S.app === 'home' || S.idle > 6 || people.every(p => p.read || !p.texts.length) && S.app !== 'chat') ? 12 : S.app !== 'insta' && S.idle > 12 ? 4 : 1)); if (S.app === 'insta' && on && !on.shown) S.life = Math.max(S.life, 1.5); const k = 1 - S.life / LIFE; time(k); // it never dies in the middle of a video she hasn't finished
+    cell.style.width = 4 + 30 * (1 - k) + '%'; cell.className = k > .75 ? 'low' : '';
     if (S.life > 0) return; const was = S.dead; S.dead += d; if (!was) { hush(); shell.className = 'dead'; SOUND.fx('click'); } if (S.dead > .9 && was <= .9) { shell.className = 'dead drop'; SOUND.fx('thud'); } if (S.dead > 1.6 && was <= 1.6) done();
   }
 };
