@@ -13,8 +13,9 @@ window.FLAME = (() => {
 
 // Santa's landing set fire to the apartment. She points, and the reindeer at the window blows snow on the flames.
 // Then the presents he dropped go back on the sleigh: the dog throws each one to the window and the reindeer heads it up.
-//   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done })   meet(resume) comes between the two.   light(k) starts flame k, begin() hands her the snow
-window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done }) => {
+// He calls everybody in (WORDS.deerCalls), and in they jump.
+//   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, say, meet, done })   meet(resume) comes between the two.   light(k) starts flame k, begin() hands her the snow
+window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, say, meet, done }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = (a, b) => a + Math.random() * (b - a), how = $('how'), canvas = $('c');
 const ROOM = { eye: [.35, .75, -.1], view: [.42, .62, 1.2], wide: 7.6 }, // the window and everything that burns, all in one picture
   LOAD = () => innerHeight > innerWidth ? { eye: [.45 + dog.position.x * .16, 1.75, -.5 + dog.position.z * .2], view: [.4, .66, 1.2], wide: innerHeight < 640 ? 6.3 : 5.4 } : { eye: [.4 + dog.position.x * .15, 2.0, -1.2], view: [.36, .46, 1.2], wide: 8.2 }; // the dog at work, with the sleigh over the window
@@ -55,9 +56,17 @@ function fetch() { // a loop round the rug that keeps clear of her and of Santa
 }
 
 // ---- Her finger
-const press = e => { if (!F.on) return; F.idle = 0; if (F.phase === 'gifts') return; F.aim = [e.clientX, e.clientY]; F.used = true; }, drag = e => { if (F.on && F.aim) { F.aim = [e.clientX, e.clientY]; F.idle = 0; } }, let_go = () => { F.aim = null; }, EVENTS = [['pointerdown', press], ['pointermove', drag], ['pointerup', let_go], ['pointercancel', let_go]];
+const press = e => { if (!F.on) return; F.idle = 0; if (F.phase === 'gifts') return; if (F.phase === 'call') { F.tap = true; return; } F.aim = [e.clientX, e.clientY]; F.used = true; }, drag = e => { if (F.on && F.aim) { F.aim = [e.clientX, e.clientY]; F.idle = 0; } }, let_go = () => { F.aim = null; }, EVENTS = [['pointerdown', press], ['pointermove', drag], ['pointerup', let_go], ['pointercancel', let_go]];
 for (const [name, f] of EVENTS) canvas.addEventListener(name, f);
-const end = () => { for (const [name, f] of EVENTS) canvas.removeEventListener(name, f); tell(''); if (S.chase) { S.chase = null; dog.rotation.x = 0; dog.position.y = .06; } F.on = false; };
+const end = () => { for (const [name, f] of EVENTS) canvas.removeEventListener(name, f); tell(''); $('rant').hidden = true; S.from = null; if (F.phase === 'call') { S.think = 0; $('idea').hidden = true; } if (S.chase) { S.chase = null; dog.rotation.x = 0; dog.position.y = .06; } F.on = false; };
+
+// ---- Everybody in. They jump over the wall, one after another, and the reindeer goes to the front
+let chin, crew = null; const leap = (o, seat, turn, when, spin, sound) => ({ o, seat, turn, when, spin, sound, from: o.position.clone(), yaw: o.rotation.y, in: false });
+function board() { const D = deer(); crew = [leap(dog, V(-.3, 1.2, .3), .5, .1, [-2, 0, 0], 'bark'), leap(hero, V(.12, .95, .72), .2, .45, [0, 1, 0], 'squeak'), leap(santa, V(.05, 1.15, -.25), .1, .85, [1, 0, .5], 'boom'), ...D ? [leap(D, V(0, .1, 2.35), 0, 1.35, [0, 0, 0], 'jingle')] : []]; look(innerHeight > innerWidth ? { eye: [.25, 3.4, -2], view: [.4, .5, 1.2], wide: innerHeight < 640 ? 5.8 : 5 } : { eye: [.3, 3.9, -2.4], view: [.36, .36, 1.2], wide: 7 }); SOUND.fx('whoosh'); }
+function jump(q) {
+  const { o, seat, spin } = q, k = clamp((F.t - q.when) / .85, 0, 1); if (k <= 0) return; if (!q.up) { q.up = true; q.from.copy(o.position); q.yaw = o.rotation.y; SOUND.fx('swipe'); burst(o.position, 5); }
+  sleigh.localToWorld(at.copy(seat)); o.position.lerpVectors(q.from, at, k); o.position.y += 1.5 * Math.sin(k * PI); const e = ease(k, .05, .9); o.rotation.set(spin[0] * e * PI * 2, lerp(q.yaw, sleigh.rotation.y + q.turn, e) + spin[1] * e * PI * 2, spin[2] * Math.sin(k * PI) * 2); if (k === 1) { o.rotation.set(0, sleigh.rotation.y + q.turn, sleigh.rotation.z); if (!q.in) { q.in = true; F.dip = 1; SOUND.fx(q.sound); burst(at, 8); if (o === santa) { S.shake = .7; F.sink = 1; } } }
+}
 
 const burnt = () => fires.every(f => f.want === 0);
 return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.want) { f.want = .8; f.g.visible = true; SOUND.fx('hiss'); } }, count: SPOTS.length,
@@ -87,7 +96,7 @@ return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.w
     else if (F.phase === 'hat' && !hat.want) { next('cold'); F.aim = null; SOUND.fx('bark'); S.wag = 3; }
     else if (F.phase === 'cold' && F.t > 1.1 && meet && !F.met) { F.met = true; F.on = false; tell(''); next('meet'); meet(() => { F.on = true; next('cold'); F.t = 1.4; }); }
     else if (F.phase === 'cold' && F.t > 1.5) { next('gifts'); tell(''); look(LOAD()); sleigh.visible = true; SOUND.fx('jingle'); SOUND.fx('whoosh'); gifts.forEach((g, i) => { g.t = -i * .05; g.from.copy(g.o.position); g.state = 'hop'; g.o.userData.v = null; }); }
-    if (sleigh.visible) { const k = F.phase === 'gifts' ? ease(F.t, 0, 1.3) : 1, off = F.phase === 'off' ? ease(F.t, .9, 2.2) : 0; F.dip = Math.max(0, (F.dip || 0) - d * 3); sleigh.position.set(DOCK.x + (1 - k) * 9, DOCK.y + (1 - k) * 1.5 + .07 * Math.sin(C * 1.7) - .14 * Math.sin(F.dip * PI) + off * .6, DOCK.z); sleigh.rotation.z = .04 * Math.sin(C * 1.3); }
+    if (sleigh.visible) { const k = F.phase === 'gifts' ? ease(F.t, 0, 1.3) : 1, off = F.phase === 'board' ? ease(F.t, 2.5, 4.1) : 0; F.sink = Math.max(0, (F.sink || 0) - d * 1.4); F.dip = Math.max(0, (F.dip || 0) - d * 3); sleigh.position.set(DOCK.x + (1 - k) * 9 - 7 * off * off, DOCK.y + (1 - k) * 1.5 + .07 * Math.sin(C * 1.7) - .14 * Math.sin(F.dip * PI) - .45 * Math.sin(F.sink * PI) + off * 1.8, DOCK.z); sleigh.rotation.z = .04 * Math.sin(C * 1.3); }
     if (F.phase === 'gifts') {
       for (const g of gifts) { g.t += d; const o = g.o;
         if (g.state === 'hop') { const k = clamp(g.t / .55, 0, 1); if (g.t > 0) { o.position.lerpVectors(g.from, g.home, k); o.position.y += .7 * Math.sin(k * PI); o.rotation.set(0, g.i * .7 + k * PI * 2, 0); } if (k >= 1) { g.state = 'floor'; g.t = 0; } }
@@ -97,6 +106,10 @@ return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.w
         else if (g.state === 'head') { const k = clamp(g.t / .6, 0, 1), goal = sleigh.localToWorld(at.copy(slot(g.i))); o.position.lerpVectors(g.from, goal, k); o.position.y += 1.2 * Math.sin(k * PI); o.position.z += .5 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.z += g.spin.z * d; if (k >= 1) { g.state = 'in'; pile.attach(o); o.position.copy(slot(g.i)); o.rotation.set(0, g.i * .5, 0); F.loaded++; F.dip = 1; SOUND.fx('pop'); SOUND.fx('clink'); burst(goal, 6); } } }
       if (F.t > 1.05 && !F.fetching) { F.fetching = true; fetch(); }
       if (F.loaded === gifts.length) { next('off'); SOUND.fx('jingle'); F.nod = 1; }
-    } else if (F.phase === 'off' && F.t > 1.7 && !calls++) { end(); done(); }
+    } else if (F.phase === 'off' && F.t > .8) { // the dog is done, and the reindeer has something to say
+      const text = ((window.WORDS || {}).deerCalls || [])[0], D = deer(); if (S.chase) { S.chase = null; dog.rotation.x = 0; dog.position.y = .06; } next(text && D ? 'call' : 'board'); if (F.phase === 'board') board(); else { look({ eye: [1.35, 1.98, -3.4], view: [.03, .1, 1], wide: 1.9 }); SOUND.fx('whoosh'); chin = M.ball(D.userData.head, .06, '#4a1a1c', 0, -.125, .2); chin.scale.set(1, .2, 1.1); F.tap = false; F.line = text; } }
+    else if (F.phase === 'call') { const h = deer().userData.head, on = F.told && F.t < .45 + F.line.length * .055; if (!F.told && F.t > .45) { F.told = true; F.tap = false; $('rant').className = 'lines soft'; $('rant').hidden = false; S.shake = .35; say(F.line, 'deer', () => h.localToWorld(V(0, .52, 0))); }
+      chin.scale.y = .2 + (on ? .9 * Math.abs(Math.sin(C * 15)) : 0); if (on) { h.rotation.x += .1 * Math.sin(C * 17); h.rotation.z = .1 * Math.sin(C * 13); if ((F.voice = (F.voice || 0) - d) <= 0) { F.voice = .12; SOUND.fx('talk300'); } } if (F.told && (S.think <= 0 || F.tap && F.t > 1.3)) { S.think = 0; S.from = null; $('idea').hidden = $('rant').hidden = true; chin.scale.y = .2; next('board'); board(); } }
+    else if (F.phase === 'board') { crew.forEach(jump); if (F.t > 3.6 && !calls++) { end(); done(); } }
   } };
 };

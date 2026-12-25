@@ -72,9 +72,11 @@ window.WORDS = {
   // Then Santa says this whatever she did. The three replies are the lyric, waiting and telling him off. The lyric gets santaPain and then santaWheel. The other two both get santaSpin
   santaEver: ['do you ever feel....'],
   feelReplies: ['I hurt myself today to see if I still feel', 'wait for him to finish', 'shut the fuck up santa'],
-  santaPain: ['You focused on the pain..... the only things that\'s real'],
-  santaWheel: ['but really no I\'m just drunk behind the wheel of possibility, wherever it may roam. Do you want to give it a spin? See how it can somehow factor in?'],
-  santaSpin: ['drunk behind the wheel of possibility? wherever it may roam? Do you want to give it a spin? See how it can somehow factor in?'],
+  santaPain: ['You focused on the pain.....', 'the only things that\'s real'],
+  santaWheel: ['but really no', 'I\'m just drunk behind the wheel of possibility,', 'wherever it may roam.', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
+  santaSpin: ['drunk behind the wheel of possibility?', 'wherever it may roam?', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
+  // The reindeer, once the dog has thrown him every present
+  deerCalls: ['get in guys! we need to save christmas!'],
   // What she taps to get up from praying
   amen: ['done praying, I hope He listens'],
   // The note tied to the gun when it comes back through the window
