@@ -120,6 +120,14 @@ window.WORDS = {
   travelHelp: ['for help, ring the bell'],
   travelSarajevo: ["Sarajevo is the first city I died in and the only woman I've ever loved.", 'I used to think that we are here as beautiful mistakes of an abandoned god.', 'Then I met Sarajevo.'],
 
+  // Outside again, before the last battle: the wooden penguin, the two things she can pick, what he says then, and the nutcracker
+  war: {
+    ask: 'I have some bad news and some bad news which do you want first',
+    picks: ['bad news', 'bad news'],
+    tracked: ["Ok so we were tracked. Santa IS drunk but he's always drunk.", 'The problem is we were sabotaged!'],
+    nut: ['Yes I love the arts, but I was born for war.', 'And we are at war']
+  },
+
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
   mouse: 'sayanara, kawabunga, and to all a good night!',
