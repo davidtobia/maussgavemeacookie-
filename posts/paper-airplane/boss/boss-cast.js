@@ -83,6 +83,11 @@ C.penguin = p => {
   put(head, new T.SphereGeometry(.278, 26, 12, 0, TAU, 0, PI / 2), OLIVE, 0, .1, -.01).scale.y = .95; torus(head, .278, .022, DEEP, 0, .1, -.01); for (const [x, y, z, r] of [[.13, .27, .17, .06], [-.12, .3, .13, .07], [-.21, .2, .1, .05], [.03, .355, .06, .06], [.22, .2, -.02, .06]]) ball(head, r, DEEP, x, y, z).scale.setScalar(.8); for (const s of [-1, 1]) for (const k of [0, 1]) box(head, .075, .016, .012, '#1c1420', s * .135, -.035 - .032 * k, .215, .004).rotation.y = s * .5;
   pen.scale.setScalar(1.12); Object.assign(pen.userData, { hull, head, under, wings, feet }); return pen;
 };
+// Help on the ropes: a heart, or two arrows pointing up
+C.help = (p, kind) => {
+  const g = group(p), heart = kind === 'heart', s = new T.Shape(); if (heart) { s.moveTo(0, -.24); s.bezierCurveTo(-.36, .02, -.27, .27, -.13, .25); s.bezierCurveTo(-.05, .25, 0, .18, 0, .13); s.bezierCurveTo(0, .18, .05, .25, .13, .25); s.bezierCurveTo(.27, .27, .36, .02, 0, -.24); } else [[-.25, -.12], [0, .13], [.25, -.12], [.25, .02], [0, .27], [-.25, .02]].forEach((v, i) => i ? s.lineTo(...v) : s.moveTo(...v));
+  const geo = new T.ExtrudeGeometry(s, { depth: .08, bevelEnabled: true, bevelSize: .025, bevelThickness: .03, bevelSegments: 3, curveSegments: 10 }), m = heart ? glow('#ff1f4f', .45) : glow('#10c98f', .5); for (const y of heart ? [0] : [.03, -.2]) put(g, geo, m, 0, y, -.04).castShadow = false; M.halo(g, heart ? '#ffd98a' : '#8dffe6', 1.6, .8).position.z = -.12; return g;
+};
 C.roof = scene => {
   scene.background = night; scene.fog = new T.Fog('#8d4a8a', 26, 70); put(scene, new T.CylinderGeometry(6, 6, .5, 48), mat(SNOW, .95), 0, -.25, 0); put(scene, new T.CylinderGeometry(5.8, 5.8, 12, 48), mat('#a8395c', .9), 0, -6.4, 0).castShadow = false;
   const hut = group(scene, -1.2, 0, -3.4); box(hut, 2.6, 2.5, 1.8, '#b8476c', 0, 1.25, 0, .06); box(hut, 2.9, .24, 2.1, SNOW, 0, 2.58, 0, .1); box(hut, 1.5, 2, .1, GOLD, 0, 1, .92, .05); for (const s of [-1, 1]) box(hut, .62, 1.8, .06, '#ff7fae', s * .33, .95, .97, .02);
