@@ -26,7 +26,7 @@ const burst = card => { const h = svg(HEART); h.className = 'love'; card.append(
 // Everybody in the videos has a recording, played the same way as the music. Without it the words still come at the same pace
 let speaking = null; const hush = () => { if (speaking) speaking.stop(); speaking = null; }, speak = c => { hush(); speaking = SOUND.speak(REELS.voice[c.n].file); }; REELS.voice.forEach(v => SOUND.ready(v.file));
 const PACE = [2.5, 2.4, 2.3], REST = [2, 2, 3], page = () => goal;
-function turn(n) { if (n > LAST) seenAll(); n = Math.min(LAST, Math.max(0, n)); if (n !== goal) { goal = n; SOUND.fx('swipe'); start(clips[n]); } } // past the last one there is only the message
+function turn(n) { n = Math.min(LAST, Math.max(0, n)); if (n !== goal) { goal = n; SOUND.fx('swipe'); start(clips[n]); } } // past the last one there is nothing. The message waits until he is done talking
 const seenAll = () => { if (!S.watched) { S.watched = true; nudge(); } };
 let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1, w: 0, held: 0, heard: -1, still: 0 }); c.say.replaceChildren(); c.track.style.width = 0; speak(c); };
 function watch() { S.app = 'insta'; show(); pos = goal = 0; pull = null; place(); start(clips[0]); }
