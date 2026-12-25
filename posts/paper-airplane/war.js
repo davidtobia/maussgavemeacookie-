@@ -6,15 +6,7 @@
 window.WAR = ({ scene, cam, c, lend, flashback, done }) => {
 const T = THREE, M = MODELS, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, W = (window.WORDS || {}).war || {}, { pen, hull, head, under, wings, feet, key } = lend;
 
-// Mrs. Claus, as she looks in her workshop
-function mrs() {
-  const g = M.group(scene), b = M.group(g), K = '#33232b', RED = '#d9303f', SKIN = '#f8cdb0', WHITE = '#f7f3fb', arms = []; M.cyl(b, .17, .36, .8, RED, 0, .5, 0); M.box(b, .36, .5, .06, '#fff5ee', 0, .42, .25, .03).rotation.x = -.2; M.cyl(b, .22, .24, .06, '#fff5ee', 0, .72, 0);
-  for (const s of [-1, 1]) { const a = M.group(b, s * .2, .84, .02); M.cyl(a, .06, .075, .36, RED, 0, -.16, 0); M.cyl(a, .08, .08, .05, '#fff5ee', 0, -.31, 0); M.ball(a, .075, SKIN, 0, -.37, 0); arms.push(a); }
-  const h = M.group(b, 0, 1.12, 0); M.ball(h, .27, SKIN, 0, 0, 0).scale.y = .95; for (const s of [-1, 1]) { M.ball(h, .034, K, s * .095, .01, .25).scale.y = 1.25; M.ball(h, .045, '#ff7fa2', s * .16, -.07, .205).scale.z = .4; const brow = M.box(h, .09, .02, .02, WHITE, s * .1, .115, .255, .006); brow.rotation.z = -s * .45; }
-  M.ball(h, .036, '#f0a08c', 0, -.03, .27); const mouth = M.ball(h, .05, '#8a2438', 0, -.125, .235); mouth.scale.z = .4; M.ball(h, .285, WHITE, 0, .06, -.07).scale.set(1.04, .95, .9); M.ball(h, .14, WHITE, 0, .35, -.06); for (const s of [-1, 0, 1]) M.ball(h, .1, WHITE, s * .13, .2 + (s ? 0 : .03), .13);
-  for (const s of [-1, 1]) { M.put(h, new T.TorusGeometry(.075, .011, 8, 24), '#ffce6b', s * .095, .01, .275); M.ball(h, .06, '#2f8a55', .16 + s * .06, .34, .05).scale.set(1.2, .5, .5); } M.ball(h, .035, RED, .16, .35, .08); return { g, b, h, arms, mouth };
-}
-const lady = mrs(); lady.g.position.set(-.05, 0, 6.05); lady.g.scale.setScalar(1.12);
+const lady = FOLK.mrs(scene); lady.g.position.set(-.05, 0, 6.05); lady.g.scale.setScalar(1.12);
 // Santa, flat on his back in the snow with his glass next to him and a bubble at his nose
 const roll = M.group(scene, .1, .4, 6.95), across = M.group(roll), santa = M.santa(across), U = santa.userData; roll.rotation.x = .62; across.rotation.y = -PI / 2; santa.rotation.x = -PI / 2; santa.position.set(0, 0, .75); U.eyes.forEach(e => { e.scale.set(1.5, .22, .6); }); const bubble = M.ball(U.head, .1, new T.MeshStandardMaterial({ color: '#d7f1ff', transparent: true, opacity: .55, roughness: .05, depthWrite: false }), .05, .04, .36); bubble.castShadow = false;
 const cup = M.group(scene, 1.5, .1, 7.5, .6); cup.rotation.z = PI / 2 - .1; M.cyl(cup, .1, .085, .2, new T.MeshStandardMaterial({ color: '#eaf6ff', transparent: true, opacity: .5, roughness: .05 }), 0, 0, 0); const spilt = M.put(scene, new T.CircleGeometry(.2, 24), M.mat('#e0a052', .6), 1.27, .012, 7.55); spilt.rotation.x = -PI / 2; spilt.scale.x = 1.5; spilt.castShadow = false;

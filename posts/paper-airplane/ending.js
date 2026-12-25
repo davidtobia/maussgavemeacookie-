@@ -67,5 +67,5 @@ function morning() {
     const [at, view, w] = SHOTS[shot], k = Math.min(1, d * 2.6), q = innerWidth / innerHeight, full = shot === 'room' ? Math.max(q < .9 ? 8.4 : 12, 10.8 * q) : Math.max(w, w * 1.12 * q); look.lerp(V(...at), k); eye.lerp(V(...view).normalize(), k); wide += (full - wide) * k; const far = wide / (2 * Math.tan(13 * PI / 180) * q); cam.position.copy(look).addScaledVector(eye.clone().normalize(), far); cam.far = far + 90; cam.lookAt(look);
   } }); SOUND.play('ballet');
 }
-window.ENDING = { start: () => fade(flight), home: () => fade(morning) };
+window.ENDING = { ticket, start: () => fade(flight), home: () => fade(morning) };
 })();

@@ -41,6 +41,12 @@ const SONGS = {
     build(A1, 2); drop(A1, 0); drop(A2, 1); build(B, 1); drop(A2, 2); drop(A1, 3);
   }, 'club'),
 
+  // What the town sings around its tree: a new, short carol for a small choir
+  carol: song(.24, ({ add, next }) => {
+    const LINES = [phrase('G4 2 B4 2 D5 3 C5 1 B4 2 A4 2 G4 4 A4 2 B4 2 C5 2 E5 2 D5 6 - 2', 'G G D G Am Am G G'), phrase('G4 2 B4 2 D5 3 E5 1 D5 2 B4 2 C5 4 B4 2 D5 2 A4 2 B4 2 G4 6 - 2', 'G G G C G D G G')];
+    for (const p of [LINES[0], LINES[1], LINES[0], LINES[1]]) { p.notes.forEach(([t, n, l]) => { add(t, n, 'choir', .95, l); add(t, n + 12, 'bell', .2, l); }); p.chords.forEach(([b, ...up], i) => { add(i * 4, b, 'choir', .55, 4); up.slice(0, 2).forEach(n => add(i * 4, n - 12, 'choir', .4, 4)); if (i % 2 === 0) add(i * 4, b + 24, 'bell', .15); }); next(p.size); }
+  }, 'hall'),
+
   // The waltz speeds up and lingers, so this lists the second each bar starts on
   orchestra: { record: 'orchestra.mp3', bars: [0,1.80,3.60,5.41,7.13,8.75,10.32,11.89,13.51,15.23,17.05,18.86,20.58,22.20,23.77,25.34,26.96,28.68,30.49,32.21,33.83,35.40,36.97,38.53,40.11,41.86,43.81,46.71,48.61,50.33,51.95,53.52,55.09,56.71,58.43,60.25,62.06,63.78,65.40,66.97,68.54,70.32,72.38,74.56,76.46,78.56,80.96,84.16,86.16] },
   country: { record: 'country.mp3', step: 60 / 138 / 4 }
@@ -62,6 +68,7 @@ function voice(ac, bus, t, note, kind, vel, len = 2, step = .15, x = 0) {
     case 'reed': osc('square', f, filter('lowpass', 700, 1, hold(.16, .02, .12)), t + d + .2); break;
     case 'string': osc('sawtooth', f, filter('lowpass', 1500, 1, hold(.16, .12, .12)), t + d + .2); break;
     case 'pad': { const a = filter('lowpass', 900, .5, hold(.07, .3, .5)); osc('sawtooth', f * .997, a, t + d + .6); osc('sawtooth', f * 1.004, a, t + d + .6); break; }
+    case 'choir': { const a = hold(.2, .07, .16); for (const [fr, q, g] of [[520, 4, 1], [980, 6, .45], [2500, 8, .1]]) { const m = ac.createGain(); m.gain.value = g; m.connect(a); const l = filter('bandpass', fr, q, m); for (const k of [.996, 1.004]) { const o = osc('sawtooth', f * k, l, t + d + .3), v = ac.createOscillator(), w = ac.createGain(); v.frequency.value = 5.2; w.gain.value = f * .006; v.connect(w).connect(o.frequency); v.start(t); v.stop(t + d + .3); } } break; } // people singing 'oo'
     case 'lead': { const a = filter('lowpass', 5200, 1.5, amp(.17, t + d + .12)); a.frequency.exponentialRampToValueAtTime(1600, t + d + .1); for (const k of [.994, 1.006]) { const o = osc('sawtooth', f * k * 1.06, a, t + d + .2); o.frequency.exponentialRampToValueAtTime(f * k, t + .035); } osc('square', f, a, t + d + .2); break; }
     case 'brass': { const l = filter('lowpass', 500, 1.5, hold(.11, .012, .1)); l.frequency.linearRampToValueAtTime(3400, t + .05); l.frequency.exponentialRampToValueAtTime(1100, t + d + .05); for (const k of [.99, 1, 1.011]) osc('sawtooth', f * k, l, t + d + .15); osc('sawtooth', f / 2, l, t + d + .15); break; }
     case 'hey': { const a = amp(.5, t + .2, .012), v = ac.createGain(); v.gain.value = 1; for (const [fr, q, g] of [[620, 7, 1], [1750, 9, .8], [2600, 9, .4]]) { const m = ac.createGain(); m.gain.value = g; m.connect(a); v.connect(filter('bandpass', fr, q, m)); } for (const h of [196, 233, 247, 294]) { const o = osc('sawtooth', h * 1.12, v, t + .22); o.frequency.exponentialRampToValueAtTime(h * .86, t + .2); } hiss('bandpass', 1900, 2, .16, .12); break; }

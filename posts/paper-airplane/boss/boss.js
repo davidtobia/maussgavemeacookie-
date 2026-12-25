@@ -11,6 +11,9 @@ const YELL = 'what technology is this! It is Shabbat!';
 // What the card says as the battle starts. WORDS.bossGoal, a plain string or a list, replaces it if it is there
 const GOAL = 'Defeat the Renegade Rabbi to Save Christmas, Get Your Presents, and Restore the Christmas Spirit!';
 
+// Once he is tied up on the roof, word for word. WORDS.bossWon and WORDS.bossPlace replace them, and take a plain string or a list
+const ENDING = { bossWon: ['Renegade Rabbi', 'And I would have destroyed Christmas too if not for the Christmas Spirit!'], bossPlace: ['Penguin', 'we know just the place for him'] };
+
 const CSS = `
 .bt{position:absolute;inset:0;overflow:hidden;background:#2b1b52;font:18px/1.4 Fredoka,system-ui,sans-serif;color:#59203f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .bt *{box-sizing:border-box}.bt [hidden]{display:none!important}
@@ -35,6 +38,7 @@ const CSS = `
 .bt .box p{margin:0;white-space:pre-line}
 .bt .goal{position:absolute;left:20px;right:20px;bottom:calc(9% + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:22px 24px;text-align:center;font-weight:600;font-size:clamp(20px,6vw,27px);line-height:1.25;color:#fff;background:#d62f72;border:5px solid #fff3f3;border-radius:26px;box-shadow:0 10px 30px #1a0d3588;cursor:pointer;animation:btyell .45s cubic-bezier(.2,1.8,.5,1)}
 @media(max-height:480px){.bt .goal{bottom:12px;padding:12px 18px;font-size:20px}}
+.bt .who{display:block;font-size:15px;color:#d62f72}
 .bt .picks{display:grid;gap:8px;margin-top:14px}.bt .picks .go{background:#d62f72;color:#fff;text-align:center}
 .bt .bubble{position:absolute;left:0;top:0;width:max-content;max-width:min(320px,calc(100% - 32px));padding:14px 18px;text-align:center;white-space:pre-line;font-weight:600;font-size:20px;line-height:1.2;color:#fff;background:#d62f72;border-radius:22px;box-shadow:0 6px 24px #1a0d3588;pointer-events:none}
 .bt .bubble.yell{font-size:27px;line-height:1.15;animation:btyell .45s cubic-bezier(.2,2.2,.5,1)}.bt .bubble::before{content:'';position:absolute;left:var(--x,50%);bottom:-9px;width:20px;height:20px;margin-left:-10px;background:#d62f72;transform:rotate(45deg)}
@@ -78,11 +82,11 @@ function open(host, done, from = 'dreidels') {
   let begin = null; const hurry = () => { if (goal.hidden || !begin || S.clock - S.shown < .6) return; scenes = null; begin(); }; root.addEventListener('pointerdown', e => { if (!e.target.closest('.skip')) hurry(); });
 
   // ---- Words
-  const visits = {}, node = k => { const l = (window.WORDS || {})[k]; if (!l || !l.length) return null; const i = Math.min(visits[k] || 0, l.length - 1); visits[k] = (visits[k] || 0) + 1; return typeof l[i] === 'string' ? { thought: l[i] } : l[i]; };
-  const box = (text, picks) => { panel.innerHTML = ''; panel.hidden = false; const p = el('p', '', '', panel); p.textContent = text || ''; p.hidden = !text; const q = el('div', 'picks', '', panel); for (const c of picks) { const b = el('button', c.go ? 'go' : '', '', q); b.textContent = c.label; b.onclick = () => { fx('click'); c.f(); }; } };
+  const visits = {}, node = k => { const l = (window.WORDS || {})[k]; if (!l || !l.length) return null; if (typeof l === 'string') return { thought: l }; const i = Math.min(visits[k] || 0, l.length - 1); visits[k] = (visits[k] || 0) + 1; return typeof l[i] === 'string' ? { thought: l[i] } : l[i]; };
+  const box = (text, picks) => { panel.innerHTML = ''; panel.hidden = false; const p = el('p', '', '', panel); p.textContent = text || ''; p.hidden = !text; if (ENDING[talking]) { const b = el('b', 'who', '', null); b.textContent = ENDING[talking][0]; p.prepend(b); } const q = el('div', 'picks', '', panel); for (const c of picks) { const b = el('button', c.go ? 'go' : '', '', q); b.textContent = c.label; b.onclick = () => { fx('click'); c.f(); }; } };
   const talk = (key, then) => {
     const end = () => { panel.hidden = true; talking = null; then(); }, next = [{ label: 'Next', go: 1, f: end }]; S.mode = 'talk'; talking = key; say(); joy = null; stick.hidden = true;
-    const run = (o, first) => { const list = (o.choices || []).filter(c => c.say); box(o.thought, list.length ? list.map(c => ({ label: c.say, f: () => c.then ? run(typeof c.then === 'string' ? { thought: c.then } : c.then) : end() })) : next); }, o = node(key);
+    const run = (o, first) => { const list = (o.choices || []).filter(c => c.say); box(o.thought, list.length ? list.map(c => ({ label: c.say, f: () => c.then ? run(typeof c.then === 'string' ? { thought: c.then } : c.then) : end() })) : next); }, o = node(key) || ENDING[key] && { thought: ENDING[key][1] };
     if (o && (o.thought || (o.choices || []).some(c => c.say))) run(o); else end();
   };
   const shout = (text, who, time, yell) => { bubble.textContent = text; bubble.className = 'bubble' + (yell ? ' yell' : ''); bubble.hidden = false; bubbleOn = { who, t: time }; };
@@ -171,8 +175,13 @@ function open(host, done, from = 'dreidels') {
   // ---- The end: tie him up and send him off
   const tie = () => { if (S.lap > 0 || S.mode !== 'tie') return; S.lap = .42; say(); fx('twang'); };
   const stepTie = d => { if (S.lap > 0) { S.lap = Math.max(0, S.lap - d); const k = 1 - S.lap / .42, a = PI + k * TAU; hero.position.set(1.35 * Math.cos(a), Math.abs(Math.sin(k * PI * 3)) * .12, .35 + 1.35 * Math.sin(a)); hero.rotation.y = -a; if (S.lap === 0) { loops.children[S.tied].visible = true; B.cape.visible = false; S.tied++; fx('grind'); burst(V(0, .6 + S.tied * .13, .5), 6, .5); if (S.tied === 6) { loops.userData.bow.visible = true; fx('secret'); burst(V(0, 1.4, .5), 40); sendOff(); } } } else hero.rotation.y = turn(hero.rotation.y, PI / 2, d * 9); rabbi.rotation.z = Math.sin(S.clock * 9) * .04 * (1 + S.tied * .3); };
-  const sendOff = () => { const { sled } = roof.set, ride = () => rabbi.position.copy(sled.position).add(V(-.1, .36, 0)); show(); say(); hero.position.set(-1.35, 0, .35);
-    play([[1, () => { hero.rotation.y = turn(hero.rotation.y, .4, .15); }], [1.1, k => { sled.position.x = lerp(9, 1.75, ease(k)); }, () => fx('whoosh')], [.8, k => { rabbi.position.set(lerp(0, 1.65, k), lerp(0, .36, k) + Math.sin(k * PI) * 1.1, lerp(0, .1, k)); rabbi.rotation.y = k * TAU; }, () => fx('twang')], [.4, () => {}, () => { fx('thud'); S.shake = .3; }]], () => { rabbi.rotation.set(0, 0, 0); talk('bossTied', () => play([[2.4, k => { sled.position.x = lerp(1.75, 13, k * k); ride(); rabbi.rotation.z = Math.sin(k * 30) * .06; H.arms[1].rotation.z = 2.4 + Math.sin(k * 30) * .4; }, () => { fx('jingle'); fx('whoosh'); }], [2.6, (k, d) => { rabbi.visible = false; hero.position.y = Math.abs(Math.sin(k * 16)) * .35; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 2.5); dog.position.y = .06 + Math.abs(Math.sin(k * 16 + 1)) * .3; if (Math.random() < d * 9) burst(V(R(2, -2), R(3.2, 2), R(1, -1)), 7, .7); }, () => { fx('secret'); fx('bark'); }]], () => talk('bossWon', () => leave(true)))); }); };
+  // He has his say, then the penguin waddles in with Santa, who is awake and still wobbly
+  const sendOff = () => { const { pen, santa } = roof.set; show(); say(); hero.position.set(-1.35, 0, .35); S.come = 0;
+    play([[1.3, (k, d) => { hero.rotation.y = turn(hero.rotation.y, PI / 2 - .5, d * 6); }]], () => talk('bossWon', () => play([[2.6, k => { S.come = k; }, () => { pen.visible = santa.visible = true; fx('jingle'); }], [.4, () => {}, () => fx('bark')]], () => talk('bossPlace', () => play([[1.9, (k, d) => { S.cheer = k; hero.position.y = Math.abs(Math.sin(k * 13)) * .3; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * 2.5); dog.position.y = .06 + Math.abs(Math.sin(k * 13 + 1)) * .25; if (Math.random() < d * 9) burst(V(R(2, -2), R(3.2, 2), R(1, -1)), 7, .7); if (k > .72) fade.classList.add('on'); }, () => { fx('secret'); }]], () => leave(true)))))); };
+  const guests = d => { const { pen, santa } = roof.set; if (!pen.visible) return; const p = pen.userData, u = santa.userData, k = S.come, go = k < 1, t = S.clock, step = Math.sin(t * 13);
+    pen.position.set(lerp(4.6, 1.08, ease(k, 0, .85)), S.cheer ? Math.abs(Math.sin(S.cheer * 13 + 2)) * .22 : 0, .95); pen.rotation.y = turn(pen.rotation.y, go ? -PI / 2 + .35 : -.45, d * 6); pen.rotation.z = go ? step * .13 : 0; p.feet.forEach((f, i) => f.position.y = .05 + (go ? Math.max(0, i ? step : -step) * .09 : 0)); p.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * (S.cheer ? 1.6 : .25 + (go ? .3 * Math.abs(step) : 0))); if (penTalks()) p.wings[0].rotation.z = -1.25 - .12 * Math.sin(t * 9); p.under.rotation.x = PI / 2 + .25 + (penTalks() ? .3 * Math.abs(Math.sin(t * 12)) : 0); p.head.rotation.y = penTalks() ? .12 * Math.sin(t * 3) : 0;
+    santa.position.set(lerp(5.6, 1.95, ease(k, .08, 1)) + .05 * Math.sin(t * 1.7), go ? Math.abs(Math.sin(t * 8)) * .05 : 0, -.25); santa.rotation.y = turn(santa.rotation.y, go ? -PI / 2 + .3 : -.35, d * 5); santa.rotation.z = .11 * Math.sin(t * 2.1); u.head.rotation.z = .13 * Math.sin(t * 1.7 + 1); u.legs.forEach((l, i) => l.rotation.x = go ? (i ? 1 : -1) * Math.sin(t * 8) * .5 : 0); u.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * ((S.cheer ? 2.3 : .6) + .12 * Math.sin(t * 2.3 + i))); };
+  const penTalks = () => talking === 'bossPlace';
 
   // ---- Starting each part
   const go = (part, again) => {
@@ -182,7 +191,7 @@ function open(host, done, from = 'dreidels') {
     if (part === 'latkes') { S.mode = 'fight'; song('dubstep'); show('foe', 'Grab'); say('Dodge, or tap Grab when the ring turns gold'); after(1, latkes); }
     if (part === 'escape') escape();
     if (part === 'shaft') { enter(shaft); pet('back'); song('orchestra'); Object.assign(S, { mode: 'fight', y: from, x: -.8, lane: -1, car: Math.max(2, Math.ceil((from + 4.7) / F)) * F, due: 0, next: S.clock + 1.2, slip: 0, same: 0, last: 0 }); B.cape.visible = false; B.pan.visible = false; rabbi.scale.setScalar(1.1); show('climb'); say('Swipe to switch ropes'); stepShaft(0); }
-    if (part === 'roof') { enter(roof); pet([-2.3, .06, -.1]); song('ballet'); show(); rabbi.position.set(0, 0, 0); hero.position.set(-1.35, 0, .35); hero.rotation.y = PI / 2; H.head.rotation.x = 0; roof.set.sled.position.x = 9; B.hat.rotation.z = -.42; B.pan.visible = false; loops.children.forEach(o => o.visible = false); S.tied = S.lap = 0; S.dizzy = 1.6; play([[1.6, () => {}, () => { fx('thud'); fx('bark'); burst(V(0, 1, .4), 20); }]], () => talk('bossCaught', () => { S.mode = 'tie'; show('', 'Tie'); act.classList.add('near'); say('Tap to wrap the rope'); })); }
+    if (part === 'roof') { enter(roof); pet([-2.3, .06, -.1]); song('ballet'); show(); rabbi.position.set(0, 0, 0); hero.position.set(-1.35, 0, .35); hero.rotation.y = PI / 2; H.head.rotation.x = 0; S.come = S.cheer = 0; roof.set.pen.visible = roof.set.santa.visible = false; B.hat.rotation.z = -.42; B.pan.visible = false; loops.children.forEach(o => o.visible = false); S.tied = S.lap = 0; S.dizzy = 1.6; play([[1.6, () => {}, () => { fx('thud'); fx('bark'); burst(V(0, 1, .4), 20); }]], () => talk('bossCaught', () => { S.mode = 'tie'; show('', 'Tie'); act.classList.add('near'); say('Tap to wrap the rope'); })); }
     if (S.mode !== 'scene') snap();
   };
   const NEXT = { dreidels: 'latkes', latkes: 'escape', escape: 'shaft', shaft: 'roof' }; const pass = () => { goal.hidden = true; timers.length = 0; scenes = null; panel.hidden = true; bubbleOn = null; bubble.hidden = true; const { doors, arrow: n } = stage.set; doors.forEach((o, i) => o.position.x = (i ? 1 : -1) * .485); n.rotation.z = PI / 2 - .1; NEXT[S.part] ? wipe(() => go(NEXT[S.part])) : leave(true); }; skip.onclick = () => { if (!fade.classList.contains('on')) window.SKIP ? SKIP.ask(pass) : pass(); }; // the sad elf asks first, when he is there
@@ -226,7 +235,7 @@ function open(host, done, from = 'dreidels') {
     const wide = cam.aspect, k = now ? 1 : Math.min(1, d * 4), half = 2 * Math.atan(.27 / wide) * 180 / PI; let e, l;
     if (S.at === stage) { if (S.part === 'dreidels' && S.mode === 'scene' && S.hits === 0) { cam.fov = 50; e = eye; l = look; } else { cam.fov = clamp(half, 38, 62); e = V(S.x * .55, 5.4, 9.8 + (Math.max(S.z, 2) - 3) * .5); l = V(S.x * .4, .1, -1.1); if (S.part === 'escape') { e.set(0, 3.6, 5.5); l.set(0, 1.9, -5); } } }
     else if (S.at === shaft) { cam.fov = clamp(2 * Math.atan(.335 / wide) * 180 / PI, 46, 66); e = V(S.x * .15, S.y + .7, 7.4); l = V(S.x * .1, S.y + 2.75, 0); }
-    else { cam.fov = clamp(2 * Math.atan(.38 / wide) * 180 / PI, 36, 62); e = V(.15, 2.5, 7.6); l = V(.15, 1.05, 0); if (panel.hidden === false) l.y = .45; }
+    else { S.wide = now ? 0 : lerp(S.wide || 0, S.tied === 6 ? 1 : 0, Math.min(1, d * 3)); /* room for the two who fetch him */ const x = .15 * (1 - S.wide), z = 7.6 + (wide < 1 ? 1.3 * S.wide : 0); cam.fov = clamp(2 * Math.atan(.38 / wide) * 180 / PI, 36, 62); e = V(x, 2.5, z); l = V(x, 1.05, 0); if (panel.hidden === false) l.y = wide > 1.2 ? -.15 : .45; }
     if (e !== eye) { eye.lerp(e, k); look.lerp(l, k); if (S.at === shaft && !now) { eye.y = lerp(eye.y, e.y, Math.min(1, d * 6)); } } cam.position.copy(eye); if (S.shake > 0) cam.position.add(V(R(.2, -.2) * S.shake, R(.2, -.2) * S.shake, 0)); cam.lookAt(look); cam.updateProjectionMatrix();
   };
   const snap = () => frameCam(0, true);
@@ -238,7 +247,7 @@ function open(host, done, from = 'dreidels') {
       if (spin) { spin.t += d; const o = spin.o, a = hero.rotation.y += d * 21; o.g.position.set(S.x + Math.sin(a) * .75, .95, S.z + Math.cos(a) * .75); if (spin.t > .7) { o.state = 'back'; spin = null; hero.rotation.y = PI; fx('whoosh'); } }
       if (S.mode !== 'lost' && S.mode !== 'talk') for (const o of [...toys]) o.kind === 'latke' ? stepLatke(o, d) : stepDreidel(o, d); marks(); }
     else if (S.at === shaft) { if (S.mode === 'fight') { stepShaft(d); for (const o of [...toys]) stepDrop(o, d); } boss(d); }
-    else { boss(d); if (S.mode === 'tie') stepTie(d); if (S.tied > 0) B.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * .12; }); }
+    else { boss(d); guests(d); if (S.mode === 'tie') stepTie(d); if (S.tied > 0) B.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * .12; }); }
     for (let i = toys.length; i--;) if (toys[i].gone) { toys[i].g.removeFromParent(); toys.splice(i, 1); }
     for (const o of bits) if (o.visible) { const u = o.userData; u.life -= d; u.v.y -= d * 9; o.position.addScaledVector(u.v, d); o.rotation.x += d * 8; o.scale.setScalar(clamp(u.life * 1.7, .01, 1)); o.visible = u.life > 0; }
     for (const [r, f] of flakes) if (S.at === r) f(d, S.clock); hero.visible = !(S.safe > 0 && S.mode === 'fight' && !spin && S.hearts < S.max && Math.sin(S.clock * 38) > .35); dog.userData.tail.rotation.z = Math.sin(S.clock * 12) * .6; frameCam(real);

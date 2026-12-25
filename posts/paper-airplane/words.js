@@ -132,6 +132,18 @@ window.WORDS = {
     rabbi: ['You have all always wanted a Silent Night!', 'So now you can have it!']
   },
 
+  // The end: the little girl in the town, what she can answer, and the big words over the dance party
+  town: {
+    thanks: ['thank you miss for saving christmas.', "we do things a certain way around here, but we'll leave it up to you."],
+    ask: 'Do you want to choose mercy or revenge?',
+    picks: ['mercy', 'revenge'],
+    revenge: ['yes! yes! revenge'],
+    mercy: ['oh?'],
+    sure: 'are you sure???',
+    surePicks: ['yes', 'no'],
+    big: ['MERRY CHRISTMAS 2026', 'THE BEST CHRISTMAS YET']
+  },
+
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
   mouse: 'sayanara, kawabunga, and to all a good night!',
