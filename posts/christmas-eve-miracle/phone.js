@@ -40,13 +40,14 @@ function play(c, d) { // one frame of the video that is on
   c.t += d; c.held += d; follow(c, d); const v = speaking, w = c.t < .45 ? -1 : Math.floor(c.w), ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
   if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.held = 0; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !v) SOUND.fx('talk' + [330, 105, 130][c.n]); }
   c.track.style.width = Math.min(1, ended ? 1 : Math.max(0, (w + .5) / c.count)) * 100 + '%'; c.reel.step(d, { t: c.t, piece: c.piece, over: c.over, talk: ended || w < 0 ? 0 : .3 + .7 * Math.abs(Math.sin(c.t * 10.5 + Math.sin(c.t * 4))) });
-  if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (pull) return; if (c.n < LAST) turn(c.n + 1); else { seenAll(); start(c); } }
+  if (c.over > REST[c.n] + 6) pull = null; // a finger that never let go does not hold up the next one
+  if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (pull && pull.far) return; if (c.n < LAST) turn(c.n + 1); else { seenAll(); start(c); } }
 }
 // A finger or a mouse pulls the video along with it. Let go after a short pull or a quick flick and the next one comes, otherwise it slides back
-feed.onpointerdown = e => { S.idle = 0; if (!pull) pull = { id: e.pointerId, y: e.clientY, from: pos, at: goal, last: e.clientY, when: e.timeStamp, speed: 0, far: false }; };
+feed.onpointerdown = e => { S.idle = 0; if (e.isPrimary) pull = { id: e.pointerId, y: e.clientY, from: pos, at: goal, last: e.clientY, when: e.timeStamp, speed: 0, far: false }; };
 feed.onpointermove = e => { if (!pull || e.pointerId !== pull.id) return; const dy = pull.y - e.clientY, ms = e.timeStamp - pull.when; if (!pull.far && Math.abs(dy) < 8) return; if (!pull.far) { pull.far = true; try { feed.setPointerCapture(e.pointerId); } catch {} } S.idle = 0; if (ms > 0) { pull.speed = pull.speed * .5 + (pull.last - e.clientY) / ms * .5; pull.last = e.clientY; pull.when = e.timeStamp; }
   const to = pull.from + dy / Math.max(1, feed.clientHeight), near = Math.min(pull.at + 1, Math.max(pull.at - 1, to)), end = Math.min(LAST, Math.max(0, near)); pos = end + (near - end) * .25; };
-const drop = e => { if (!pull || e.pointerId !== pull.id) return; const q = pull, dy = q.y - e.clientY; pull = null; if (!q.far) return; const quick = e.timeStamp - q.when < 90 && Math.abs(q.speed) > .3 && q.speed * dy > 0; if (quick || Math.abs(dy) > feed.clientHeight * .14) turn(q.at + Math.sign(dy)); }; feed.onpointerup = feed.onpointercancel = drop;
+const drop = e => { if (!pull || e.pointerId !== pull.id) return; const q = pull, dy = q.y - e.clientY; pull = null; if (!q.far) return; const quick = e.timeStamp - q.when < 90 && Math.abs(q.speed) > .3 && q.speed * dy > 0; if (quick || Math.abs(dy) > feed.clientHeight * .14) turn(q.at + Math.sign(dy)); }; const DROPS = ['pointerup', 'pointercancel']; DROPS.forEach(k => addEventListener(k, drop, true)); // wherever the finger lets go
 feed.onwheel = e => { e.preventDefault(); const fresh = e.timeStamp - wheeled > 160; wheeled = e.timeStamp; S.idle = 0; if (fresh && Math.abs(e.deltaY) > 3 && !pull) turn(goal + Math.sign(e.deltaY)); }; // one video for one turn of the wheel, however long it keeps rolling
 feed.onkeydown = e => { const k = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (k) { e.preventDefault(); if (!e.repeat) turn(goal + k); } };
 
@@ -96,7 +97,7 @@ GAME.screen = (renderer, vw, vh) => { // the videos, drawn into the gap. Two of 
   renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh);
 };
 return { S, apps, clips, people, turn, watch, inbox, read, page, get on() { return on; },
-  end() { hush(); GAME.screen = null; shell.hidden = true; clips.forEach(c => c.reel && c.reel.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); })); },
+  end() { hush(); DROPS.forEach(k => removeEventListener(k, drop, true)); GAME.screen = null; shell.hidden = true; clips.forEach(c => c.reel && c.reel.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); })); },
   step(d, now) {
     if (clock.textContent !== now) { clock.textContent = now; big.textContent = now.replace(/ .M/, ''); } S.idle += d; if (!S.answered && S.app === 'home' && (S.open += d) > 1.2) { SOUND.fx('click'); watch(); } if (note && (note.wait += d) > 4.5) note.click(); /* it opens by itself */ if (choice && (choice.wait += d) > 20) choice.firstChild.click(); /* saying nothing is an answer too */ for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const run = later.splice(i, 1)[0][1]; run(); talk.scrollTop = 9e3; }
     if (!SOUND.on && speaking) hush(); if (on && !S.dead) { if (!pull || !pull.far) { pos += (goal - pos) * (1 - Math.exp(-d * GLIDE)); if (Math.abs(goal - pos) < .002) pos = goal; } place(); play(on, d); }
