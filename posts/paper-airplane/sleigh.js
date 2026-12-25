@@ -23,12 +23,13 @@ function crew(scene) {
 }
 function snowfall(scene, n, w, h, l) { const p = new Float32Array(n * 3), v = []; for (let i = 0; i < n; i++) { p.set([(Math.random() - .5) * w, Math.random() * h, -Math.random() * l], i * 3); v.push(1 + Math.random()); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const o = new T.Points(g, new T.PointsMaterial({ size: .35, map: M.soft, transparent: true, depthWrite: false })); o.frustumCulled = false; scene.add(o); return d => { for (let i = 0; i < n; i++) if ((p[i * 3 + 1] -= v[i] * d * 1.6) < 0) p[i * 3 + 1] = h; g.attributes.position.needsUpdate = true; }; }
 
-// Dragging steers, a tap is a tap. Works with several fingers at once
-function hands(canvas, onTap) {
+// Dragging steers, a tap is a tap. Works with several fingers at once. The middle of the stick comes along behind the finger, so turning back is instant.
+// With onDrag there is no stick: it hears how far the finger moved, every time it moves
+function hands(canvas, onTap, onDrag) {
   const off = [], on = (o, e, f) => { o.addEventListener(e, f); off.push(() => o.removeEventListener(e, f)); }, keys = {}, touches = new Map(), want = new T.Vector2();
-  on(canvas, 'pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY, drag: false }); try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } });
-  on(canvas, 'pointermove', e => { const q = touches.get(e.pointerId); if (!q) return; const x = e.clientX - q.x, y = e.clientY - q.y; if (Math.hypot(x, y) > 12) q.drag = true; if (q.drag) { want.set(clamp(x / 60, -1, 1), clamp(-y / 60, -1, 1)); $('pad').hidden = true; } });
-  for (const e of ['pointerup', 'pointercancel']) on(canvas, e, ev => { const q = touches.get(ev.pointerId); touches.delete(ev.pointerId); if (!q) return; if (q.drag) want.set(0, 0); else if (e === 'pointerup' && $('box').hidden) onTap(ev.clientX, ev.clientY); });
+  on(canvas, 'pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY, a: e.clientX, b: e.clientY, drag: false }); try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ } });
+  on(canvas, 'pointermove', e => { const q = touches.get(e.pointerId); if (!q) return; const x = e.clientX - q.x, y = e.clientY - q.y; if (Math.hypot(x, y) > 12) q.drag = true; if (onDrag) { onDrag(e.clientX - q.a, e.clientY - q.b); q.a = e.clientX; q.b = e.clientY; return; } if (q.drag) { q.x = e.clientX - clamp(x, -60, 60); q.y = e.clientY - clamp(y, -60, 60); want.set(clamp(x / 60, -1, 1), clamp(-y / 60, -1, 1)); $('pad').hidden = true; } });
+  for (const e of ['pointerup', 'pointercancel']) on(canvas, e, ev => { const q = touches.get(ev.pointerId); touches.delete(ev.pointerId); if (!q) return; if (q.drag) { if (!onDrag) want.set(0, 0); } else if (e === 'pointerup' && $('box').hidden) onTap(ev.clientX, ev.clientY); });
   const key = down => e => { if (/^(Arrow|Key[WASD])/.test(e.code)) { keys[e.code] = down; const k = (...c) => c.some(c => keys[c]) ? 1 : 0; want.set(k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS')); $('pad').hidden = true; } else if (down && e.code === 'Space' && e.target.tagName !== 'BUTTON') onTap(null); };
   on(window, 'keydown', key(true)); on(window, 'keyup', key(false)); return { want, end: () => off.forEach(f => f()) };
 }
