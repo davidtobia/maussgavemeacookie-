@@ -82,7 +82,7 @@ window.WORDS = {
   // The tags on the presents the dog finds in the bag
   bagTag: ['New York', 'For: You'],
   // Then the reindeer looks back at her
-  peakDeer: ["it's only Christmas Eve, but if you want to take a peak I won't tell anyone"],
+  peekDeer: ["it's only Christmas Eve, but if you want to take a peek I won't tell anyone"],
   // The warning sign, and the two buttons on it. The first one waits
   warning: 'SPOILERS AHEAD - PLAY FOR THE CHANCE TO REVEAL YOUR PRESENTS, OR CHOOSE PATIENCE',
   warningPicks: ['PATIENCE', 'I WANT TO KNOW'],
