@@ -120,7 +120,7 @@ const SOUND = window.SOUND = {
   // A recorded voice, with the music turned down under it. began: it is loaded and on its way, time: how many seconds of it have been heard
   ready(file) { if (ac) recording(file).catch(() => {}); },
   speak(file) {
-    if (!on || !ac) return null; const me = { began: false, failed: false, at: 0, node: null, off: false, get time() { return ac.currentTime - me.at; }, stop() { if (me.off) return; me.off = true; duck.gain.setTargetAtTime(1, ac.currentTime, .15); if (me.node) me.node.stop(); } };
+    if (!on || !ac) return null; const me = { began: false, failed: false, at: 0, node: null, off: false, get time() { return ac.currentTime - me.at - (ac.outputLatency || 0); }, stop() { if (me.off) return; me.off = true; duck.gain.setTargetAtTime(1, ac.currentTime, .15); if (me.node) me.node.stop(); } };
     recording(file).then(buffer => { if (me.off) return; const s = me.node = ac.createBufferSource(); s.buffer = buffer; s.connect(master); me.at = ac.currentTime + .3; s.start(me.at); s.onended = () => { if (!me.off) duck.gain.setTargetAtTime(1, ac.currentTime, .3); }; me.began = true; duck.gain.setTargetAtTime(.35, ac.currentTime, .1); }).catch(() => { me.failed = true; }); return me;
   },
   play(name) { if (!SONGS[name] || name === want) return Promise.resolve(); want = name; if (!ac) return Promise.resolve(); SOUND.fx('dial'); return change(name); },
