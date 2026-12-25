@@ -7,10 +7,10 @@
 //   song: 'trap'   switches the music: ballet, trap, dubstep, orchestra or country
 //   then: what appears afterwards. Either text, or another node with its own choices.
 //
-// Before an action: sleep, water, takeCookies, putCookies, takeCarrots, putCarrots,
+// Before an action: water, takeCookies, putCookies, takeCarrots, putCarrots,
 //                   lamp, window, dog, clock, calendar, radio and stockings (thought only)
 //                   takeBall (the ball on the shelf), throwBall (at the dog), nutcracker (as the close-up opens, thought only)
-// In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken (thought only)
+// In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken, takeEggs, takeCheese (thought only)
 // On the radio's display:     stationBallet, stationTrap, stationDubstep, stationOrchestra, stationCountry (thought only)
 // Little things she can tap:   tree, teddy, pic, pack, boots, rad, mug, sock, hero (thought only)
 // Thoughts that come by themselves: optional, below
@@ -34,8 +34,7 @@ window.WORDS = {
   optional: [
     { key: 'hintJournal', after: 60, unless: 'journal', thought: 'I keep getting distracted. I think my journal has my to do list' },
     { key: 'hintMusic', still: 7, unless: 'music' }, { key: 'hintSanta', still: 7, unless: 'santa' }, { key: 'hintStockings', still: 7, unless: 'stockings' },
-    { key: 'hintEat', still: 7, unless: 'eat' }, { key: 'hintPray', still: 7, unless: 'pray' }, { key: 'hintMovie', still: 7, unless: 'movie' },
-    { key: 'hintBed', still: 7, done: ['music', 'santa', 'stockings', 'eat', 'pray', 'movie'] }],
+    { key: 'hintEat', still: 7, unless: 'eat' }, { key: 'hintPray', still: 7, unless: 'pray' }, { key: 'hintMovie', still: 7, unless: 'movie' }],
   // The journal on the table. The first line is the heading, and each line after it is crossed off once she has done it
   journal: ['checklist before Santa comes:', 'Put on Christmas music', 'Leave out a snack for Santa and his friends', 'Hang stockings', 'Make a midnight snack', 'Pray', 'Put on a Christmas movie', 'Start some shit'],
   // The three videos on her phone, in the pieces they appear in. Joined together, each one is the whole line
@@ -44,8 +43,9 @@ window.WORDS = {
     ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a biproduct?',
       'maybe you think this', 'maybe you don’t', 'but no matter what', 'please like and subscribe to my channel', 'and sign up for my service', 'to cleanse your sins', 'for just $100 per day',
       'it is the best money you will ever spend', 'I do not believe in money', 'but please give me yours', 'thank you and namaste']],
-  // Her messages. haha: the ones she can laugh at, counted from 0. reply: what she answered, and after which one. Otherwise she never replies
-  contacts: [{ name: 'Manager Bitch', texts: ['are you coming in?', 'Can you cover a shift today?', 'Where are you', 'come meet us for drinks'], haha: [0, 2] },
+  // Her messages. The first one comes in once she has watched all three videos. haha: the ones she can laugh at, counted from 0. reply: what she answered, and after which one. Otherwise she never replies
+  contacts: [{ name: 'Manager Bitch', texts: ['are you coming in?', 'Can you cover a shift today?', 'Where are you', 'come meet us for drinks'], haha: [0, 2],
+      answers: ['ignore', 'die loser', 'i hope you drown in a pot of pasta water'] }, // what she can pick from. The first one sends nothing
     { name: 'Stupid Ho', texts: ['let’s go to the bar', '11pm', 'everyone drunk', 'are you coming'] },
     { name: 'Stupid Ho 2', from: 'textHo2' },
     { name: 'Braindead Dumbass', texts: ['how can I make money without a job', 'can you send me your dentist?', 'Where can I get a sandwich?', 'Do you know any French people?'] },
@@ -54,10 +54,16 @@ window.WORDS = {
   clock: ['only X left before midnight!'],
   // The TV, whatever is on
   tv: ['stim stim stim stim'],
+  // With the candle in her hand, when she tries to do something with her hands
+  hands: ['i should put this down'],
+  // Trying to go to bed before her list is done
+  tooEarly: ['it\'s still too early! I have more to do!'],
   // What she taps to get up from praying
   amen: ['done praying, I hope He listens'],
   // The note tied to the gun when it comes back through the window
   returned: 'we already have this, throw us some chicken',
+  // The note that comes back for the carrots
+  healed: 'thank you for that miracle drug. I was blind and now I see. I used to need to smoke crack to see but now I am healed. Take my pipe as a token of my gratitude',
   // The dog, whenever she talks to him. It depends on the station that is on. With the ballet, which is on from the start, it also depends on whether he has had anything to eat
   dogSays: {
     hungry: 'I’m hungry and this music is for babies',

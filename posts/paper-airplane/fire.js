@@ -1,3 +1,16 @@
+// A cartoon flame: three licks, each with a cooler color outside and a hot one in front.
+//   FLAME.make(parent, x, y, z, size, licks)   FLAME.dance(flame, clock, still)   f.k is how much of it there is, f.wet how much it cowers
+window.FLAME = (() => {
+  const T = THREE, M = MODELS, lick = new T.LatheGeometry([[0, 0], [.15, .03], [.225, .15], [.2, .31], [.115, .5], [.04, .66], [0, .76]].map(p => new T.Vector2(...p)), 14), skin = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), HOT = [skin('#ff4a12', .86), skin('#ff981c', .92), skin('#ffe88a', .95)], FRONT = new T.Vector3(.78, .3, 1.12).normalize();
+  return {
+    make(p, x, y, z, size, licks = [[0, 0, 1], [-.2, .06, .62], [.2, -.05, .7]]) {
+      const g = M.group(p, x, y, z), tongues = licks.map(([a, b, h], i) => { const t = M.group(g, a, 0, b); HOT.forEach((m, k) => { const o = new T.Mesh(lick, m); o.position.copy(FRONT).multiplyScalar(k * .1); o.scale.setScalar(1 - k * .27); o.renderOrder = 3 + k; o.raycast = () => {}; t.add(o); }); t.userData = { h, s: i * 2.1 }; return t; }), glow = M.halo(g, '#ff7a26', 2.2, .4); glow.position.y = .35; glow.raycast = () => {}; g.visible = false;
+      return { g, tongues, glow, size, k: 0, want: 0, hp: 1, wet: 0, mid: new T.Vector3(x, y + .3 * size, z) };
+    },
+    dance(f, C, still) { for (const t of f.tongues) { const u = t.userData, w = C * (6 + u.h * 3) + u.s + f.size * 5; t.scale.set(1 + .1 * Math.sin(w * 1.3), u.h * (1.12 + (still ? 0 : .2 * Math.sin(w * 1.7) + .1 * Math.sin(w * 3.1))) * (1 - .3 * f.wet), 1 + .1 * Math.cos(w)); t.rotation.z = (still ? 0 : .13 * Math.sin(w)) + .3 * f.wet * Math.sin(C * 31); t.rotation.x = .1 * Math.cos(w * .8); } }
+  };
+})();
+
 // Santa's landing set fire to the apartment. She points, and the reindeer at the window blows snow on the flames.
 // Then the presents he dropped go back on the sleigh: she tosses each one to the window and the reindeer heads it up.
 //   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, done })   light(k) starts flame k, begin() hands her the snow
@@ -8,9 +21,8 @@ const NOSE = V(1.35, 2.13, -3.05), F = { on: false, phase: 'burn', t: 0, clock: 
 const tell = text => { if (how.textContent !== text) how.textContent = text; how.hidden = !text; };
 const next = p => { F.phase = p; F.t = 0; F.idle = 0; };
 
-// ---- Flames: three licks each, a cooler color outside and a hot one in front
-const lick = new T.LatheGeometry([[0, 0], [.15, .03], [.225, .15], [.2, .31], [.115, .5], [.04, .66], [0, .76]].map(p => new T.Vector2(...p)), 14), skin = (color, opacity) => new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), HOT = [skin('#ff4a12', .86), skin('#ff981c', .92), skin('#ffe88a', .95)], FRONT = V(.78, .3, 1.12).normalize();
-const flame = (p, x, y, z, size) => { const g = M.group(p, x, y, z), tongues = [[0, 0, 1], [-.2, .06, .62], [.2, -.05, .7]].map(([a, b, h], i) => { const t = M.group(g, a, 0, b); HOT.forEach((m, k) => { const o = new T.Mesh(lick, m); o.position.copy(FRONT).multiplyScalar(k * .1); o.scale.setScalar(1 - k * .27); o.renderOrder = 3 + k; t.add(o); }); t.userData = { h, s: i * 2.1 }; return t; }), glow = M.halo(g, '#ff7a26', 2.2, .4); glow.position.y = .35; g.visible = false; return { g, tongues, glow, size, k: 0, want: 0, hp: 1, wet: 0, mid: V(x, y + .3 * size, z), drift: null }; };
+// ---- The flames
+const flame = FLAME.make;
 const SPOTS = [[.3, .02, -1.0, 1.4], [2.45, .86, .95, 1], [-2.2, .92, -.75, 1.35], [-.35, .75, -2.05, 1.2], [2.45, .02, 2.7, 1.3], [-2.35, .02, 1.75, 1.25], [2.35, .95, -2.75, 1.05]], fires = SPOTS.map(p => flame(scene, ...p)), hat = flame(santa.userData.head, 0, .34, -.02, .62); hat.hp = 1.35;
 const light = new T.PointLight('#ff8a3c', 0, 9, 1.3); light.position.set(.2, 1.7, .2); scene.add(light);
 const smoke = Array.from({ length: 16 }, (_, i) => { const o = M.halo(scene, '#6a5570', 1, 0, false); o.userData = { t: i / 16 * 1.8, of: null }; return o; }), steam = Array.from({ length: 14 }, () => { const o = M.halo(scene, '#ffffff', 1, 0, false); o.userData = { t: 9, v: V(0, 0, 0) }; return o; }); let puffed = 0;
@@ -55,7 +67,7 @@ return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.w
     for (const f of all) {
       if (hit === f) { f.wet = Math.min(1, f.wet + d * 5); f.hp -= d * 1.15; f.heap ||= heap(f); if (f.hp <= 0) { f.want = 0; hiss(f.where()); burst(f.where(), 6); } } else { f.wet = Math.max(0, f.wet - d * 3); if (f.want && f.hp < 1) f.hp = Math.min(1, f.hp + d * .07); }
       const goal = f.want ? f.want * (.45 + .55 * clamp(f.hp, 0, 1)) : 0; f.k = lerp(f.k, goal, Math.min(1, d * (f.want ? 4 : 9))); f.g.visible = f.k > .02; if (!f.g.visible) continue; heat += f.k * f.size; f.g.scale.setScalar(f.k * f.size * (1 + (still ? 0 : .04 * Math.sin(C * 17 + f.size * 9)))); f.glow.material.opacity = .32 + .1 * Math.sin(C * 13 + f.size * 7);
-      for (const t of f.tongues) { const u = t.userData, w = C * (6 + u.h * 3) + u.s + f.size * 5; t.scale.set(1 + .1 * Math.sin(w * 1.3), u.h * (1.12 + (still ? 0 : .2 * Math.sin(w * 1.7) + .1 * Math.sin(w * 3.1))) * (1 - .3 * f.wet), 1 + .1 * Math.cos(w)); t.rotation.z = (still ? 0 : .13 * Math.sin(w)) + .3 * f.wet * Math.sin(C * 31); t.rotation.x = .1 * Math.cos(w * .8); }
+      FLAME.dance(f, C, still);
     }
     light.intensity += ((heat ? 3 + heat * 1.6 : 0) * (1 + (still ? 0 : .12 * Math.sin(C * 19) + .08 * Math.sin(C * 31))) - light.intensity) * Math.min(1, d * 12); for (const g of heaps) g.scale.setScalar(lerp(g.scale.x, g.userData.size, Math.min(1, d * 2.6)));
     const burning = all.filter(f => f.k > .1); smoke.forEach((o, i) => { const u = o.userData; u.t += d; if (u.t > 1.8) { u.t = 0; u.of = burning.length ? burning[(i + (C * 3 | 0)) % burning.length].where().clone() : null; if (u.of) o.position.copy(u.of).add(V(R(-.1, .1), .35, R(-.1, .1))); } const k = u.t / 1.8; o.visible = !!u.of; if (u.of) { o.position.y += d * 1.1; o.position.x += d * .12 * Math.sin(C + i); o.scale.setScalar(.3 + k * .9); o.material.opacity = .22 * Math.sin(k * PI); } });

@@ -1,9 +1,10 @@
-// In bed with her phone. A home screen with apps she can open: Instagram plays three videos, Messages has everyone who wants something.
+// In bed with her phone. It opens on Instagram by itself, and she watches all three videos. Then a message comes in, and she picks what to say to it.
+// After that the phone is hers: a home screen, the videos, and Messages with everyone who wants something.
 //   PHONE({ time(k), tint(color), trouble(), done() })   k runs from 0 to 1 while the battery runs down, and then it dies
 // The videos are little 3D scenes (reels.js), drawn by the game straight into the gap in the phone's glass.
 window.PHONE = ({ time, tint, trouble, done }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), el = (tag, cls, ...inside) => { const o = document.createElement(tag); if (cls) o.className = cls; o.append(...inside); return o; }, svg = (d, box = 26) => { const o = el('span', 'art'); o.innerHTML = `<svg viewBox="0 0 ${box} ${box}">${d}</svg>`; return o; }, btn = (cls, label, run, ...inside) => { const b = el('button', cls, ...inside); b.ariaLabel = label; b.onclick = run; return b; };
-const LIFE = 135, words = window.WORDS || {}, S = { life: LIFE, app: 'home', idle: 0, dead: 0, seen: 0, watched: false, wicked: false, sent: 0 };
+const LIFE = 135, words = window.WORDS || {}, S = { life: LIFE, app: 'home', idle: 0, dead: 0, seen: 0, watched: false, answered: false, wicked: false, open: 0 };
 
 // ---- Home
 const clock = el('b'), cell = el('i'), bar = el('div', 'bar', clock, el('span', 'cell', cell)), big = el('div', 'big'), day = el('div', 'day', 'Thursday, December 24'), badge = el('em', '', '4');
@@ -18,6 +19,7 @@ const clips = LINES.map((pieces, n) => {
   const spans = pieces.map(p => p.split(' ').map(w => el('span', '', w))), count = spans.reduce((a, p) => a + p.length, 0); return { n, card, say, track, pieces, spans, count, t: 0, over: 0, at: -1, piece: -1, reel: null };
 });
 const feed = el('div', 'feed', ...clips.map(c => c.card)); feed.tabIndex = 0; feed.setAttribute('aria-label', 'Videos');
+let far = 0; const locks = () => clips.forEach(c => c.card.hidden = c.n > far); locks(); // the next video is only there once she has seen the one before
 const burst = card => { const h = svg(HEART); h.className = 'love'; card.append(h); setTimeout(() => h.remove(), 900); };
 // Her phone reads the lines out loud where the browser can. Without a voice the words still come at the same pace
 const synth = window.speechSynthesis; let speaking = null;
@@ -32,7 +34,8 @@ function speak(c) {
 }
 const PACE = [2.5, 2.4, 2.3], REST = [2.5, 3, 4.2], page = () => Math.min(clips.length - 1, Math.max(0, Math.round(feed.scrollTop / Math.max(1, feed.clientHeight)))), turn = n => feed.scrollTo({ top: n * feed.clientHeight, behavior: self.HOLD ? 'auto' : 'smooth' });
 let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1, w: 0, held: 0 }); speak(c); };
-function watch() { S.app = 'insta'; show(); clips.forEach(c => c.reel ||= REELS.build(c.n)); feed.scrollTop = 0; start(clips[0]); }
+function watch() { S.app = 'insta'; show(); feed.scrollTop = 0; start(clips[0]); }
+for (const c of clips) c.reel = REELS.build(c.n); // ready before it opens
 // How far the captions have got. They follow the voice, but they are the ones in charge: no voice, or one that stops, gets cut off or never says it has finished,
 // can make them skip a piece. They carry on by themselves, every piece gets its time, and the video waits for the last one to be read
 function follow(c, d) {
@@ -44,7 +47,7 @@ function play(c, d) { // one frame of the video that is on
   c.t += d; c.held += d; follow(c, d); const v = speaking, w = c.t < .45 ? -1 : Math.floor(c.w), ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
   if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.held = 0; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !(v && v.began)) SOUND.fx('talk' + [330, 105, 130][c.n]); }
   c.track.style.width = Math.min(1, ended ? 1 : Math.max(0, (w + .5) / c.count)) * 100 + '%'; c.reel.step(d, { t: c.t, piece: c.piece, over: c.over, talk: ended || w < 0 ? 0 : .3 + .7 * Math.abs(Math.sin(c.t * 10.5 + Math.sin(c.t * 4))) });
-  if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (c.n < clips.length - 1) turn(c.n + 1); else { if (!S.watched) { S.watched = true; if (!S.wicked) nudge(); } start(c); } }
+  if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (c.n < clips.length - 1) { far = Math.max(far, c.n + 1); locks(); turn(c.n + 1); } else { if (!S.watched) { S.watched = true; nudge(); } start(c); } }
 }
 let grab = null; feed.onpointerdown = e => { S.idle = 0; if (e.pointerType === 'mouse') { grab = { y: e.clientY, top: feed.scrollTop }; } }; feed.onpointerup = e => { if (grab && Math.abs(e.clientY - grab.y) > 24) turn(Math.round(grab.top / feed.clientHeight) + Math.sign(grab.y - e.clientY)); grab = null; }; // a mouse can flick it too
 
@@ -61,21 +64,31 @@ function read(p) {
   const drop = make => { if (first) { later.push([at, make]); at += .55; } else make(); };
   p.texts.forEach((text, i) => { drop(() => { talk.append(bubble(p, text, i)); SOUND.fx(first ? 'pop' : 'none'); }); if (p.reply && p.reply.after === i) drop(() => { talk.append(el('div', 'mine', p.reply.text)); SOUND.fx(first ? 'swipe' : 'none'); }); });
   if (p.haha && p.laughed.size < p.haha.length) { const up = () => { const o = talk.querySelector('.haha:not(.on)'); if (o) setTimeout(() => talk.scrollTo({ top: Math.max(0, o.parentNode.offsetTop - talk.offsetTop - 24), behavior: self.HOLD ? 'auto' : 'smooth' }), 30); }; first ? later.push([at + .5, up]) : up(); } // a short screen shows the first one she can laugh at
-  if (p.laughed.size === (p.haha || [0]).length && S.wicked) fume(); show();
+  if (p.answers) { if (S.answered) { if (p.said) talk.append(el('div', 'mine', p.said)); if (S.wicked) fume(); } else later.push([at + .3, () => ask(p)]); } show();
 }
+// What to say to it. The first answer is to say nothing, and then she is back at the rest of her messages
+function ask(p) {
+  const bar = el('div', 'answers', ...p.answers.map((text, i) => btn(i ? '' : 'silent', text, () => {
+    S.answered = true; S.idle = 0; bar.remove(); chat.classList.remove('waiting'); free(); if (!i) { SOUND.fx('swipe'); return inbox(); }
+    p.said = text; talk.append(el('div', 'mine', text)); talk.scrollTop = 9e3; SOUND.fx('swipe'); later.push([1.1, () => { fume(); mean(); }], [4.4, () => { if (S.app === 'chat' && open === p) inbox(); }]);
+  }, text))); chat.classList.add('waiting'); chat.append(bar);
+}
+const mean = () => { if (S.wicked) return; S.wicked = true; trouble(); cross(); }; // some shit was started
 function bubble(p, text, i) { // the ones she can laugh at have a small haha waiting beside them
-  const o = el('div', 'theirs', text); if (!(p.haha || []).includes(i)) return o; const b = btn('haha', 'haha', () => { if (p.laughed.has(i)) return; p.laughed.add(i); b.classList.add('on'); SOUND.fx('squeak'); S.idle = 0; if (p.laughed.size === p.haha.length) { later.push([.9, () => { fume(); if (!S.wicked) { S.wicked = true; trouble(); cross(); } }]); } }, 'haha'); if (p.laughed.has(i)) b.classList.add('on'); o.append(b); o.classList.add('can'); o.onclick = () => b.click(); return o;
+  const o = el('div', 'theirs', text); if (!(p.haha || []).includes(i)) return o; const b = btn('haha', 'haha', () => { if (p.laughed.has(i)) return; p.laughed.add(i); b.classList.add('on'); SOUND.fx('squeak'); S.idle = 0; if (p.laughed.size === p.haha.length) { later.push([.9, () => { fume(); mean(); }]); } }, 'haha'); if (p.laughed.has(i)) b.classList.add('on'); o.append(b); o.classList.add('can'); o.onclick = () => b.click(); return o;
 }
-function fume() { if (talk.querySelector('.dots')) return; const o = el('div', 'theirs dots', el('i'), el('i'), el('i')); talk.append(o); talk.scrollTop = 9e3; SOUND.fx('buzz'); $('phone').classList.remove('buzz'); void $('phone').offsetWidth; $('phone').classList.add('buzz'); } // typing, and thinking better of it
+function fume() { const was = talk.querySelector('.dots'); if (was) was.remove(); const o = el('div', 'theirs dots', el('i'), el('i'), el('i')); talk.append(o); talk.scrollTop = 9e3; buzz(); } // typing, and thinking better of it
 // The last line of her journal, crossed off
 function cross() { const last = (words.journal || []).slice(-1)[0]; if (!last) return; const o = el('div', 'slip', el('span', '', last)); glass.append(o); setTimeout(() => o.remove(), 3400); }
-function nudge() { const p = people[0]; if (!p || !p.texts.length) return; const o = btn('note', 'New message', () => { o.remove(); hush(); read(p); }, face(0), el('div', '', el('b', '', p.name), el('span', '', p.texts[0]))); glass.append(o); SOUND.fx('buzz'); setTimeout(() => o.remove(), 9000); }
+let note = null; function nudge() { const p = people[0]; if (!p || !p.texts.length) return S.answered = true, free(); note = btn('note', 'New message', () => { note.remove(); note = null; hush(); read(p); }, face(0), el('div', '', el('b', '', p.name), el('span', '', p.texts[0]))); note.wait = 0; glass.append(note); buzz(); }
+const buzz = () => { SOUND.fx('buzz'); shell.classList.remove('buzz'); void shell.offsetWidth; shell.classList.add('buzz'); };
 
 // ---- The phone itself
 const pill = btn('pill', 'Home screen', () => { SOUND.fx('swipe'); S.app = 'home'; show(); }, el('i')), glass = el('div', 'glass', home, feed, list, chat, bar, pill), shell = $('phone'); shell.replaceChildren(glass); shell.className = ''; shell.hidden = false; shell.onpointerdown = () => S.idle = 0;
 const TINT = { home: '#ffc2d6', insta: '#ffe0c8', inbox: '#e6ecff', chat: '#e6ecff' };
-function show() { S.idle = 0; home.hidden = S.app !== 'home'; feed.hidden = S.app !== 'insta'; list.hidden = S.app !== 'inbox'; chat.hidden = S.app !== 'chat'; pill.hidden = S.app === 'home'; glass.className = 'glass ' + S.app; if (S.app !== 'insta') { on = null; hush(); } const n = people.filter(p => p.fresh).length; badge.textContent = n; badge.hidden = !n; tint(TINT[S.app]); }
-show(); if (synth) synth.getVoices(); // iPhones only load the list once asked
+function free() { home.classList.remove('locked'); back.style.visibility = ''; if (S.app !== 'home') pill.hidden = false; }
+function show() { S.idle = 0; home.hidden = S.app !== 'home'; feed.hidden = S.app !== 'insta'; list.hidden = S.app !== 'inbox'; chat.hidden = S.app !== 'chat'; pill.hidden = S.app === 'home' || !S.answered; glass.className = 'glass ' + S.app; if (S.app !== 'insta') { on = null; hush(); } const n = people.filter(p => p.fresh).length; badge.textContent = n; badge.hidden = !n; tint(TINT[S.app]); }
+home.classList.add('locked'); back.style.visibility = 'hidden'; show(); if (synth) synth.getVoices(); // iPhones only load the list once asked
 GAME.screen = (renderer, vw, vh) => { // the videos, drawn into the gap. Two of them while she is between two
   if (S.app !== 'insta' || S.dead || shell.hidden) return; const f = feed.getBoundingClientRect(); if (f.top >= vh) return; const x0 = Math.max(0, f.left), y1 = Math.min(vh, f.bottom); renderer.setScissorTest(true);
   for (const c of clips) { const r = c.card.getBoundingClientRect(), a = Math.max(f.top, r.top), b = Math.min(y1, r.bottom); if (!c.reel || b - a < 1) continue; if (c !== on) c.reel.step(0, { t: c.t, piece: Math.max(0, c.piece), over: c.over, talk: 0 }); c.reel.cam.aspect = r.width / r.height; c.reel.cam.fov = r.width / r.height < .6 ? 37 : 34; c.reel.cam.updateProjectionMatrix(); renderer.setViewport(x0, vh - r.bottom, r.width, r.height); renderer.setScissor(x0, vh - b, r.width, b - a); renderer.render(c.reel.scene, c.reel.cam); }
@@ -84,13 +97,15 @@ GAME.screen = (renderer, vw, vh) => { // the videos, drawn into the gap. Two of 
 return { S, apps, clips, people, turn, watch, inbox, read, page, get on() { return on; },
   end() { hush(); GAME.screen = null; shell.hidden = true; clips.forEach(c => c.reel && c.reel.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); })); },
   step(d, now) {
-    if (clock.textContent !== now) { clock.textContent = now; big.textContent = now.replace(/ .M/, ''); } S.idle += d; for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const run = later.splice(i, 1)[0][1]; run(); talk.scrollTop = 9e3; }
+    if (clock.textContent !== now) { clock.textContent = now; big.textContent = now.replace(/ .M/, ''); } S.idle += d; if (!S.answered && S.app === 'home' && (S.open += d) > 1.2) { SOUND.fx('click'); watch(); } if (note && (note.wait += d) > 4) { note.wait = 0; buzz(); } for (let i = later.length; i--;) if ((later[i][0] -= d) <= 0) { const run = later.splice(i, 1)[0][1]; run(); talk.scrollTop = 9e3; }
     if (!SOUND.on && speaking) hush(); if (on && !S.dead) { const n = page(); if (clips[n] !== on && Math.abs(feed.scrollTop - n * feed.clientHeight) < 3) start(clips[n]); play(on, d); }
-    apps[0].classList.toggle('look', S.app === 'home' && !S.seen && S.idle > 6); apps[1].classList.toggle('look', S.app === 'home' && !!S.seen && !S.wicked && S.idle > 4);
+    apps[1].classList.toggle('look', S.app === 'home' && S.answered && !badge.hidden && S.idle > 3);
     // The battery: about two minutes. It goes faster once she has seen everything, or if she only stares at it
-    S.life = Math.max(0, S.life - d * (S.watched && S.wicked && (S.app === 'home' || S.idle > 6 || people.every(p => p.read || !p.texts.length) && S.app !== 'chat') ? 12 : S.app !== 'insta' && S.idle > 12 ? 4 : 1)); if (S.app === 'insta' && on && !on.shown) S.life = Math.max(S.life, 1.5); const k = 1 - S.life / LIFE; time(k); // it never dies in the middle of a video she hasn't finished
+    S.life = Math.max(0, S.life - d * (S.answered && (S.app === 'home' || S.idle > 6 || people.every(p => p.read || !p.texts.length) && S.app !== 'chat') ? 12 : S.app !== 'insta' && S.idle > 12 ? 4 : 1)); if (!S.answered) S.life = Math.max(S.life, 45); if (S.app === 'insta' && on && !on.shown) S.life = Math.max(S.life, 1.5); const k = 1 - S.life / LIFE; time(k); // it never dies in the middle of a video she hasn't finished
     cell.style.width = 4 + 30 * (1 - k) + '%'; cell.className = k > .75 ? 'low' : '';
     if (S.life > 0) return; const was = S.dead; S.dead += d; if (!was) { hush(); shell.className = 'dead'; SOUND.fx('click'); } if (S.dead > .9 && was <= .9) { shell.className = 'dead drop'; SOUND.fx('thud'); } if (S.dead > 1.6 && was <= 1.6) done();
   }
 };
 };
+// An iPhone only lets a page talk by itself after it has once talked at a tap. So the first tap of the evening says nothing, out loud
+{ const say = () => { const s = window.speechSynthesis; removeEventListener('click', say, true); removeEventListener('touchend', say, true); if (s && !s.speaking) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } }; addEventListener('click', say, true); addEventListener('touchend', say, true); }

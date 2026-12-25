@@ -1,7 +1,7 @@
 // The end of chapter 1: bed, her phone until midnight, and Santa coming through the window.
 window.FINALE = ({ scene, S, hero, dog, walkTo, lie, wake, dark, look, carry, think, wrote, straight }) => {
 const $ = id => document.getElementById(id), T = THREE, M = MODELS, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = () => Math.random() - .5;
-const W = scene.userData.window, HOLE = V(1.35, 2.05, -3.5), REST = V(1.0, .1, 2.0), F = { phase: 'walk', t: 0, clock: 0, lit: 0 }, stars = [], bits = [], flakes = []; let santa, glow, deer, fire;
+const W = scene.userData.window, HOLE = V(1.35, 2.05, -3.5), REST = V(1.0, .1, 2.0), F = { phase: 'walk', t: 0, clock: 0, lit: 0, had: 0 }, stars = [], bits = [], flakes = []; let santa, glow, deer, fire;
 const next = p => { F.phase = p; F.t = 0; }, leave = () => { if (fire) fire.end(); F.phase = 'gone'; SLEIGH.globe(); };
 function smash() {
   W.pane.visible = false; W.bars.forEach(b => b.visible = false); SOUND.fx('smash'); S.shake = 1; S.gust = 14;

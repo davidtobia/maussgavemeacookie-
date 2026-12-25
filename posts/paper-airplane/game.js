@@ -29,7 +29,7 @@ const screen = M.tex(96, 64, () => {}), CHANNELS = [
   (g, w, h) => { for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { const v = 60 + Math.random() * 180 | 0; g.fillStyle = `rgb(${v},${v},${v + 15})`; g.fillRect(x, y, 4, 4); } }, M.mountains,
   (g, w, h) => ['#fff', '#ffe14d', '#4de0e0', '#4fd45e', '#ff5fc1', '#ef3b3b', '#3b52ef'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * w / 7, 0, w / 7 + 1, h); }),
   (g, w, h) => { g.fillStyle = '#33120f'; g.fillRect(0, 0, w, h); for (const [c, s] of [['#ff5a1f', 1], ['#ffa62b', .7], ['#fff0a0', .4]]) { g.fillStyle = c; for (let i = 0; i < 5; i++) { const x = w * (.2 + i * .15); g.beginPath(); g.moveTo(x - 9 * s, h * .8); g.quadraticCurveTo(x - 6 * s, h * .5, x + (i % 2 ? 4 : -4), h * (.8 - .55 * s)); g.quadraticCurveTo(x + 8 * s, h * .5, x + 9 * s, h * .8); g.fill(); } } g.fillStyle = '#7a4128'; g.fillRect(w * .12, h * .78, w * .76, 9); }, movie], MOVIE = CHANNELS.length - 1;
-tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, carrying: null, sleep: 0, gust: 1, dim: 1, drink: 0, chomp: 0, wag: 0, sway: 0, busy: false, focus: null, shot: null, shake: 0, over: false, follow: false, eaten: [], minutes: 22 * 60, shown: 22 * 60, done: {}, think: 0, rest: 0, hang: null, gong: 0, sting: 0, pray: 0, still: 0, hinted: {}, tries: {}, flips: 0, read: false };
+tv.userData.screen.material.map = screen; const S = { channel: -1, lamp: true, carrying: null, sleep: 0, gust: 1, dim: 1, drink: 0, chomp: 0, wag: 0, sway: 0, busy: false, focus: null, shot: null, shake: 0, over: false, follow: false, eaten: [], minutes: 22 * 60, shown: 22 * 60, done: {}, think: 0, rest: 0, hang: null, gong: 0, sting: 0, pray: 0, still: 0, hinted: {}, tries: {}, flips: 0, read: false, spent: 0 };
 const tune = n => { S.channel = n; const g = screen.image.getContext('2d'); if (n < 0) { g.fillStyle = '#2a1d33'; g.fillRect(0, 0, 96, 64); } else CHANNELS[n](g, 96, 64); screen.needsUpdate = true; tvLight.intensity = n < 0 ? 0 : 4; };
 
 // Dialogue box. It opens before each action, and her choice decides whether the action happens.
@@ -46,7 +46,7 @@ function open(node, act) {
 }
 function perform(act, then) { const a = ACT[act], takes = a.takes || .8; S.focus = act; S.rest = a.view ? 2.6 : Math.min(2.4, takes + .5); a.run(); if (then) later.push([takes, then]); if (!a.part) did(act); }
 // A thought floats by without stopping her. With who: 'dog' it is his, and he says it out loud
-function think(text, who) { if (!text) return; $('idea').textContent = text; $('idea').className = (S.phone ? 'high' : '') + (who ? ' says' : ''); $('idea').hidden = false; S.voice = who || ''; S.think = Math.max(3.2, text.length * .065); }
+function think(text, who) { if (!text) return; $('idea').textContent = text; $('idea').style.cssText = ''; $('idea').className = (S.phone ? 'high' : '') + (who ? ' says' : ''); $('idea').hidden = false; S.voice = who || ''; S.think = Math.max(3.2, text.length * .065); }
 // What the dog has to say about the music
 function dogTalks() { const on = SOUND.playing, text = (WORDS.dogSays || {})[on === 'ballet' && !S.fed ? 'hungry' : on]; if (!text) return; think(text, 'dog'); S.rest = S.think; S.chat = { t: 0, next: .25, text }; }
 function chatter(d) { // his mouth goes and his voice comes out until he is done. CAPITALS are low and loud
@@ -117,18 +117,17 @@ const motes = Array.from({ length: 16 }, (_, i) => { const o = new T.Mesh(new T.
 const AMEN = 1; // where the clock on it waits for her
 function kneel() { S.pray = 5.4; S.amen = 0; S.focus = 'pray'; S.back = hero.position.clone(); hero.position.set(-.9, .1, -1.12); hero.rotation.y = -Math.PI / 2; SOUND.hush(true); SOUND.fx('pray'); muse('pray'); }
 function amen() { shut(); $('box').classList.remove('slow'); S.amen = 2; S.pray = Math.min(S.pray, .9); SOUND.hush(false); }
+let holy = 0;
 function praying(d) {
   const on = S.pray > 0; if (on) { S.pray = Math.max(S.pray - d, S.amen === 2 ? 0 : AMEN); if (!S.amen && S.pray < 2.2) { S.amen = 1; const say = line('amen').text; if (say) { panel({ kind: 'slow' }); fill(press(say, amen)); } else amen(); }
     const k = Math.min(1, (5.4 - S.pray) * 1.2, Math.max(0, S.pray) * 2.5), breath = .012 * Math.sin(clock * 1.5); H.body.position.y = -.2 * k + breath * k; H.body.rotation.x = .16 * k; H.head.rotation.x = .3 * k; H.arms.forEach((a, i) => { a.rotation.x = -1.75 * k; a.rotation.z = (i ? 1 : -1) * (.5 - .98 * k); });
     if (S.pray <= 0) { hero.position.copy(S.back); H.body.rotation.x = H.head.rotation.x = H.body.position.y = 0; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .5); S.focus = null; did('pray'); } }
-  grace.intensity += ((on ? 7 : 0) - grace.intensity) * Math.min(1, d * 2.5); motes.forEach((o, i) => { const u = (clock * .28 + i / motes.length) % 1, a = i * 2.4 + clock * .5; o.position.set(-1.0 + .55 * Math.cos(a), .3 + u * 1.7, -1.1 + .5 * Math.sin(a)); o.material.opacity = grace.intensity / 7 * Math.sin(u * Math.PI); o.rotation.y = clock * 2 + i; });
+  holy += ((on ? 1 : 0) - holy) * Math.min(1, d * 2.5); const g = S.glow; if (!on && g) grace.position.lerp(g.at, holy > .05 ? 0 : 1); else if (on) grace.position.set(-1.1, 1.75, -1.0); grace.intensity = Math.max(7 * holy, on || holy > .05 ? 0 : g ? g.power : 0); // one light, for her prayer and for the candle
+  motes.forEach((o, i) => { const u = (clock * .28 + i / motes.length) % 1, a = i * 2.4 + clock * .5; o.position.set(-1.0 + .55 * Math.cos(a), .3 + u * 1.7, -1.1 + .5 * Math.sin(a)); o.material.opacity = holy * Math.sin(u * Math.PI); o.rotation.y = clock * 2 + i; });
 }
 
-// Bed. The first tap is only a try, unless the evening is over
-function bed_(act) {
-  if (ready()) return bedtime(); if (!S.tried && !S.done.movie) { S.tried = true; return open(nodeFor('sleep'), act); }
-  S.focus = act; panel({}); fill(press('Go to bed', () => { shut(); bedtime(); }), press('Stay up', () => { shut(); S.focus = null; }));
-}
+// Bed. Not before her list is done
+function bed_() { if (ready()) bedtime(); else muse('tooEarly'); }
 
 // Close-ups with their own little stage: the nutcracker and the midnight snack
 function closeUp(make) { S.busy = true; S.focus = null; SLEIGH.kit.fade(() => { GAME.lift = 0; GAME.stage = make(back => { GAME.stage.end(); GAME.stage = null; S.busy = false; back(); }); }); }
@@ -140,7 +139,7 @@ const SPOT = { santa: 'putDown', dog: 'dog', out: 'window' }; // where she takes
 const four = list => { $('four').replaceChildren(...(list || []).map(([label, run, cls]) => { const b = press(label, run); b.className = cls || ''; return b; })); $('four').hidden = !list; };
 
 // The fridge: a close look inside. She takes something out and decides where it goes. The neighbors want chicken, so there is always some until they get it
-const STOCK = ['carrots', 'milk', 'gun', 'chinese', 'chicken'], gone = k => k === 'chicken' && S.wanted && !S.traded ? false : table.userData[k].visible || S.eaten.includes(k) || !!(S.kept[k] || S.dogHas[k]);
+const STOCK = ['carrots', 'milk', 'gun', 'chinese', 'chicken', 'eggs', 'cheese'], gone = k => k === 'chicken' && S.wanted && !S.traded ? false : table.userData[k].visible || S.eaten.includes(k) || !!(S.kept[k] || S.dogHas[k]);
 function lookInside() {
   S.busy = true; S.focus = null; SLEIGH.kit.fade(() => { if (STOCK.includes(S.carrying)) carry(null); GAME.lift = 0;
     GAME.stage = FRIDGE.open({ missing: STOCK.filter(gone), done(k, what) { GAME.stage.end(); GAME.stage = null; S.busy = false; if (!k) return; if (what === 'use' && k === 'gun') return give.keep(k); carry(k); if (what === 'use') give.eat(k); else go(SPOT[what]); } }); });
@@ -159,11 +158,11 @@ function bubble() {
   o.style.cssText = `left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;--ax:${a[0].toFixed(1)}px;--ay:${a[1].toFixed(1)}px;--bx:${b[0].toFixed(1)}px;--by:${b[1].toFixed(1)}px`;
 }
 const say = moment => { const n = nodeFor(moment); if (n) open(n); };
-const ask = act => ACT[act].open ? ACT[act].open(act) : ACT[act].simple && ACT[act].simple() ? perform(act) : open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
+const ask = act => candle.takes(act) ? null : ACT[act].open ? ACT[act].open(act) : ACT[act].simple && ACT[act].simple() ? perform(act) : open(nodeFor(ACT[act].moment ? ACT[act].moment() : act), act);
 $('sound').onclick = () => $('sound').setAttribute('aria-pressed', SOUND.toggle());
 
 // Things she can carry
-const held = { cookies: M.cookies(H.hold), carrots: M.carrots(H.hold), glass: M.glass(H.hold), ball: M.monsterBall(H.hold, 0, .08, .02, .13) }; for (const [k, x, z, turn] of [['milk', -.36, -.42, .5], ['gun', -.06, .66, 0], ['chinese', -.45, .4, .5], ['chicken', .55, -.02, -.7]]) { const small = (p, size) => { const g = M.group(p); FRIDGE.model[k](g); g.scale.setScalar(size); return g; }; held[k] = small(H.hold, k === 'gun' ? .34 : .3); held[k].position.y = -.08; const o = table.userData[k] = small(table, .27); o.position.set(x, .86, z); o.rotation.y = turn; if (k === 'gun') { o.rotation.set(-Math.PI / 2, 0, .5); o.position.y = .885; } o.visible = false; } held.snack = M.group(H.hold, 0, -.06, .02); table.userData.snack = M.group(table, .16, .87, .06); table.userData.snack.visible = false; held.phone = M.group(H.hold, 0, .1, .12); M.box(held.phone, .2, .36, .03, '#2b2333', 0, 0, 0, .014); M.put(held.phone, new T.PlaneGeometry(.17, .32), M.glow('#dfeaff', 1.4), 0, 0, -.017).rotation.y = Math.PI; const carry = k => { S.carrying = k; kitchen.userData.ball.visible = k !== 'ball' && !S.follow && !S.thrown; for (const n in held) held[n].visible = n === k; }; carry(null);
+const held = { cookies: M.cookies(H.hold), carrots: M.carrots(H.hold), glass: M.glass(H.hold), ball: M.monsterBall(H.hold, 0, .08, .02, .13) }; for (const [k, x, z, turn] of [['milk', -.36, -.42, .5], ['gun', -.06, .66, 0], ['chinese', -.45, .4, .5], ['chicken', .55, -.02, -.7], ['eggs', .18, .6, .2], ['cheese', -.6, .17, .9]]) { const small = (p, size) => { const g = M.group(p); FRIDGE.model[k](g); g.scale.setScalar(size); return g; }; held[k] = small(H.hold, k === 'gun' ? .34 : .3); held[k].position.y = -.08; const o = table.userData[k] = small(table, .27); o.position.set(x, .86, z); o.rotation.y = turn; if (k === 'gun') { o.rotation.set(-Math.PI / 2, 0, .5); o.position.y = .885; } o.visible = false; } held.snack = M.group(H.hold, 0, -.06, .02); table.userData.snack = M.group(table, .16, .87, .06); table.userData.snack.visible = false; held.phone = M.group(H.hold, 0, .1, .12); M.box(held.phone, .2, .36, .03, '#2b2333', 0, 0, 0, .014); M.put(held.phone, new T.PlaneGeometry(.17, .32), M.glow('#dfeaff', 1.4), 0, 0, -.017).rotation.y = Math.PI; const carry = k => { S.carrying = k; kitchen.userData.ball.visible = k !== 'ball' && !S.follow && !S.thrown; for (const n in held) held[n].visible = n === k; }; carry('candle');
 
 const outside = act => open(nodeFor(act), act); // the plain version of something that can also go another way
 
@@ -175,7 +174,7 @@ const ACT = {
   water: { at: [2.2, -2.0], mark: [2.35, 1.55, -2.9], of: [kitchen.userData.sink], takes: 2.4, run() { carry('glass'); S.drink = 2.2; held.glass.userData.water.visible = true; } },
   takeCookies: { part: true, at: [1.75, -2.05], mark: [1.84, 1.35, -2.7], of: [kitchen.userData.jar], ok: () => !table.userData.cookies.visible && S.carrying !== 'cookies', run() { carry('cookies'); } },
   fridge: { at: [3.1, -1.95], mark: [3.27, 1.75, -2.4], of: [fridge], open: lookInside, run() {} },
-  putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => ['cookies', 'snack', ...STOCK].includes(S.carrying), simple: () => S.carrying !== 'cookies' && S.carrying !== 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
+  putDown: { at: [1.45, 1.45], mark: [2.35, 1.4, .75], of: [table], ok: () => ['candle', 'cookies', 'snack', ...STOCK].includes(S.carrying), simple: () => S.carrying !== 'cookies' && S.carrying !== 'carrots', moment: () => S.carrying === 'cookies' ? 'putCookies' : 'putCarrots', run() { const k = S.carrying; table.userData[k].visible = true; carry(null); } },
   journal: { at: [1.5, 1.55], mark: [2.78, 1.08, 1.1], of: [table.userData.journal], view: [.5, 1.1, .8], wide: 2.4, eye: [2.7, .9, 1.05], open: readJournal, run() {} },
   eat: { at: [2.45, 2.25], mark: [3.2, 1.2, 2.42], of: [cart], open: makeSnack, run() {} },
   pray: { at: [-.8, -1.12], mark: [-1.0, .42, -1.12], of: [pillow], takes: 5.4, view: [.3, .3, 1], wide: 3, eye: [-1.05, .75, -1.05], open: kneel, run() {} },
@@ -194,7 +193,7 @@ kitchen.userData.ball.traverse(o => o.userData.act = 'takeBall');
 for (const [k, a] of Object.entries(ACT)) { a.of.forEach(g => g.traverse(o => o.userData.act = k)); a.m = M.group(scene, ...a.mark); }
 
 // Three stockings under the window, one for each of them. She hangs them up with a tap on each hook
-const HOOKS = [['#ff8fbd'], ['#d9344f'], ['#8fd6c4', true]].map(([color, paw], i) => { const x = .74 + i * .46; M.ball(scene, .035, '#ffbe45', x, 1.2, -3.32); const s = M.stocking(scene, color, paw); s.position.set(x, 1.19, -3.1); s.visible = false; return { s, m: M.group(scene, x, 1.02, -3.05), swing: 0 }; }), fun = FUN({ scene, S, hero, tree, teddy, kitchen, HOOKS }), give = GIVE({ scene, S, hero, dog, held, carry, go, choose, did, think, dance });
+const HOOKS = [['#ff8fbd'], ['#d9344f'], ['#8fd6c4', true]].map(([color, paw], i) => { const x = .74 + i * .46; M.ball(scene, .035, '#ffbe45', x, 1.2, -3.32); const s = M.stocking(scene, color, paw); s.position.set(x, 1.19, -3.1); s.visible = false; return { s, m: M.group(scene, x, 1.02, -3.05), swing: 0 }; }), fun = FUN({ scene, S, hero, tree, teddy, kitchen, HOOKS }), give = GIVE({ scene, S, hero, dog, teddy, held, carry, go, choose, did, think, dance }), candle = CANDLE({ scene, S, hero, dog, held, table, carry, kit: give.kit, think, did }), tumble = FALL({ scene, S, hero, ball: kitchen.userData.ball, act: ACT.takeBall, retry() { if (then === 'takeBall') go('takeBall'); } });
 function hangUp(act) { S.busy = true; S.focus = act; S.hang = { left: 3, t: 0 }; muse(act); }
 function hook(e) { // any tap hangs the closest one that is still missing
   const free = HOOKS.filter(h => !h.s.visible); if (!free.length) return; const far = h => { const v = h.m.position.clone().project(cam); return Math.hypot((v.x + 1) / 2 * vw - e.clientX, (1 - v.y) / 2 * vh - e.clientY); }, h = free.reduce((a, b) => far(a) < far(b) ? a : b);
@@ -235,8 +234,8 @@ const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttri
 // The clock only runs while she walks: 90 seconds of walking would take her from 10:00 to bedtime. Then it's her phone until midnight
 const LAST = 24 * 60, BED = LAST - 15, PACE = (BED - 22 * 60) / 90; let finale = null, ending = null;
 const walkTo = (x, z) => { goal = new T.Vector3(x, 0, z); then = null; stuck = 0; }; walkTo.done = () => !goal;
-function bedtime(straight) { // straight to midnight, for testing the crash
-  if (finale) return; S.put = true; if (S.musing) { S.musing = null; S.busy = false; $('idea').hidden = true; } S.minutes = straight ? LAST : BED; if (!straight) chime(0); SOUND.loud = 1; /* the radio's volume stays in the apartment */ carry(null); S.drink = 0; S.focus = null; S.think = 0; later.length = 0; if (S.channel !== MOVIE) tune(MOVIE); 
+function bedtime(straight) { // straight to midnight, for testing the crash 
+  if (finale) return; tumble.finish(); if (S.musing) { S.musing = null; S.busy = false; $('idea').hidden = true; } S.minutes = straight ? LAST : BED; if (!straight) chime(0); SOUND.loud = 1; /* the radio's volume stays in the apartment */ carry(null); S.drink = 0; S.focus = null; S.think = 0; later.length = 0; if (S.channel !== MOVIE) tune(MOVIE);
   finale = FINALE({ scene, S, hero, dog, walkTo, straight, carry, think: muse, wrote: moment => !!line(moment).text, look: s => S.shot = s, dark: yes => { S.lamp = !yes; SOUND.asleep(yes); S.night = yes; if (!yes) tune(-1); },
     trouble() { S.done.trouble = true; }, lie() { goal = null; S.asleep = true; hero.position.set(-2.15, .74, -2.1); hero.rotation.y = 0; H.body.rotation.x = -Math.PI / 2; H.body.position.set(0, .16, .6); },
     wake(x, z, turn) { S.asleep = S.phone = false; H.body.rotation.set(0, 0, 0); H.body.position.set(0, 0, 0); hero.position.set(x, 0, z); hero.rotation.y = turn; } });
@@ -248,12 +247,12 @@ function step(d) {
   if (GAME.paused) return; if (GAME.stage) return GAME.stage.step(d);
   if (OPENING.active) { clock += d; tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = 1.1 + .7 * Math.sin(clock * 2.4 + i * 1.7)); return OPENING.step(d); }
   clock += d; const t = clock, arms = S.carrying && S.carrying !== 'glass' ? -1.15 : 0;
-  const free = !S.busy && !S.over && !S.chase && S.sleep <= 0 && S.pray <= 0; if (free) { if (goal) S.minutes = Math.min(BED, S.minutes + d * PACE); if (S.minutes >= BED && !goal && !later.length && S.drink <= 0 && S.rest <= 0) bedtime(); } if (free && !S.focus && !later.length) wonder(d, !goal); else S.still = 0; $('time').hidden = false; const now = clockText(Math.min(Math.round(S.shown), LAST)); if ($('time').textContent !== now) $('time').textContent = now;
+  let free = !S.busy && !S.over && !S.chase && S.sleep <= 0 && S.pray <= 0 && !tumble.on; if (free && !tumble.down && S.minutes >= 23 * 60 && !S.focus && S.think <= 0 && S.drink <= 0 && !later.length && kitchen.userData.ball.visible) { tumble.start(); free = false; } if (free) { if (goal) S.minutes = Math.min(BED, S.minutes + d * PACE); if (ready()) S.spent += d; if ((S.minutes >= BED || S.spent > 1.6) && !goal && !later.length && S.drink <= 0 && S.rest <= 0 && S.think <= 0) bedtime(); } if (free && !S.focus && !later.length) wonder(d, !goal); else S.still = 0; $('time').hidden = false; const now = clockText(Math.min(Math.round(S.shown), LAST)); if ($('time').textContent !== now) $('time').textContent = now;
   if (S.rest > 0 && (S.rest -= d) <= 0 && !S.busy && S.pray <= 0) S.focus = null; if (S.musing) { if ((S.musing.left -= d) <= 0) S.musing.next(); } else if (S.think > 0 && (S.think -= d) <= 0) $('idea').hidden = true;
   if (S.hang && S.hang.t > 0 && (S.hang.t -= d) <= 0) { S.hang = null; S.busy = false; S.focus = null; did('stockings'); } HOOKS.forEach((h, i) => { h.swing *= Math.exp(-d * 1.6); h.s.rotation.z = h.swing * .7 * Math.sin(t * 8 + i); h.s.position.y = 1.19 + Math.max(0, h.swing - .8) * .8; });
   if (finale) finale.step(d, still); if (S.chase) S.chase.step(d);
   if (S.sleep > 0) { S.sleep -= d; if (S.sleep <= 0) { S.gust = 12; SOUND.asleep(false); hero.position.copy(S.back); H.body.rotation.set(0, 0, 0); H.body.position.set(0, 0, 0); } }
-  else if (goal && !S.busy) walk(d); else if (!S.asleep) { H.body.position.y = 0; H.body.rotation.z = 0; if (!still) H.body.scale.y = 1 + .012 * Math.sin(t * 2.5); }
+  else if (goal && !S.busy && !tumble.on) walk(d); else if (!S.asleep) { H.body.position.y = 0; H.body.rotation.z = 0; if (!still) H.body.scale.y = 1 + .012 * Math.sin(t * 2.5); }
   if (S.drink > 0) { S.drink -= d; held.glass.position.y = Math.min(.38, (2.2 - S.drink) * .5); held.glass.rotation.x = -Math.max(0, Math.min(.9, (1.5 - S.drink))); held.glass.userData.water.visible = S.drink > .6; if (S.drink <= 0) { carry(null); held.glass.position.y = 0; } }
   H.arms.forEach(a => a.rotation.x = S.drink > 0 ? -1.6 : S.hang ? -2.6 : S.phone ? -1.5 : arms); H.eyes.forEach(e => e.scale.y = S.asleep && !S.phone || S.sleep > 0 || S.pray > .3 || t % 4 > 3.88 ? .15 : 1);
   fun.step(d, still); praying(d); if (S.chew > 0) { S.chew -= d; H.head.rotation.z = still || S.chew <= 0 ? 0 : .1 * Math.sin(t * 16); }
@@ -263,11 +262,11 @@ function step(d) {
   if (S.sway > 0) S.sway -= d; calendar.rotation.z = S.sway > 0 ? .06 * S.sway * Math.sin(t * 9) : 0;
   if (S.chomp > 0) S.chomp -= d; nut.userData.jaw.position.y = -.07 - (S.chomp > 0 ? .05 * Math.abs(Math.sin(t * 14)) : 0);
   if (S.wag > 0) S.wag -= d; dog.userData.tail.rotation.z = Math.sin(t * (S.wag > 0 ? 22 : 3)) * (S.wag > 0 ? .7 : .12); dog.userData.head.rotation.z = S.wag > 0 ? .22 * Math.sin(t * 5) : 0; dog.userData.head.position.y = .56 + (still ? 0 : .012 * Math.sin(t * 2)); const trots = S.follow && !give.busy && !S.asleep && S.sleep <= 0 ? S.follow(d) : false; dance(d, S.focus === 'radio', still, !!S.chase || trots || give.busy); if (trots) dog.userData.paws.forEach((p, i) => p.rotation.x = -.7 * Math.max(0, Math.sin(S.trot + i * Math.PI))); if (S.follow) { ACT.dog.mark[0] = ACT.dog.m.position.x = dog.position.x; ACT.dog.m.position.z = dog.position.z; PET[2] = -9; }
-  give.step(d, still); chatter(d);
+  give.step(d, still); candle.step(d, still); tumble.step(d, still); chatter(d);
   if (S.channel === 0 && !still || S.channel === MOVIE && (S.sting -= d) <= 0) { S.sting = still ? 1 : .1; tune(S.channel); } tree.userData.lights.forEach((o, i) => o.material.emissiveIntensity = still ? 1.3 : 1.1 + .7 * Math.sin(t * 2.4 + i * 1.7) + (S.twinkle || 0) * 2.4 * Math.max(0, Math.sin(t * 16 + i * 2.1)));
   S.gust += (1 - S.gust) * Math.min(1, d * .7); for (let i = 0; i < N; i++) { pos[i * 3 + 1] -= fall[i] * d * S.gust; pos[i * 3] += Math.sin(t + i) * .003 * S.gust; if (pos[i * 3 + 1] < -11) pos[i * 3 + 1] = 11; } sg.attributes.position.needsUpdate = true;
   S.dim += ((S.sleep > 0 || S.night ? .32 : S.pray > 0 ? .42 : S.lamp ? 1 : .72) - S.dim) * Math.min(1, d * 5); amb.intensity = 1.55 * S.dim + S.flash * 1.6; key.intensity = 1.75 * S.dim; lamp.intensity = S.lamp && S.sleep <= 0 ? S.pray > 0 ? 3 : 9 : 0; stand.userData.shade.material.emissiveIntensity = S.lamp && S.sleep <= 0 ? 1 : .05;
-  for (const a of Object.values(ACT)) a.m.visible = (!a.ok || a.ok()) && S.sleep <= 0 && S.pray <= 0 && !S.busy && !S.over && !S.chase;
+  for (const a of Object.values(ACT)) a.m.visible = (!a.ok || a.ok()) && S.sleep <= 0 && S.pray <= 0 && !S.busy && !S.over && !S.chase && !tumble.on;
   aim(Math.min(1, d * 3));
 }
 function aim(k) { // follow her; lean in on whatever she is thinking about
@@ -283,13 +282,13 @@ function aim(k) { // follow her; lean in on whatever she is thinking about
 const badge = (cls, label, run) => { const b = document.createElement('button'); b.className = cls; b.ariaLabel = label; b.onclick = run; return b; }, NAMED = { sleep: 'Bed', tv: 'TV', lamp: 'Lamp', water: 'Glass of water', takeCookies: 'Cookies', fridge: 'Fridge', putDown: 'Table', tableGun: 'Gun', journal: 'Journal', eat: 'Midnight snack', pray: 'Pray', radio: 'Radio', window: 'Window', nutcracker: 'Nutcracker', dog: 'Dog', takeBall: 'Ball', throwBall: 'Throw the ball', stockings: 'Stockings', clock: 'Grandfather clock', calendar: 'Advent calendar' };
 const pins = Object.fromEntries(Object.keys(ACT).map((k, i) => { const b = badge('pin', NAMED[k], () => idle() && go(k)); b.style.setProperty('--wait', -i * .7 + 's'); $('marks').append(b); return [k, { b, m: ACT[k].m, size: 0 }]; })), tried = {};
 const hooks = HOOKS.map((h, i) => { const b = badge('pin hook', 'Hook ' + (i + 1), () => S.hang && hook({ clientX: b.offsetLeft, clientY: b.offsetTop })); $('marks').append(b); return { b, m: h.m, h }; });
-const idle = () => !(OPENING.active || GAME.stage || S.over || S.chase || S.busy || S.sleep > 0 || S.pray > 0 || S.drink > 0 || later.length);
+const idle = () => !(OPENING.active || GAME.stage || S.over || S.chase || tumble.on || S.busy || S.sleep > 0 || S.pray > 0 || S.drink > 0 || later.length);
 function place(p, on, cls) { // put a speck over its spot on the screen
   if (p.b.hidden === on) p.b.hidden = !on; if (!on) { p.size = 0; return; } if (p.cls !== cls) p.b.className = p.cls = cls; const v = p.m.position.clone().project(cam), x = (v.x + 1) / 2 * vw, y = (1 - v.y) / 2 * vh; p.x = x; p.y = y; p.size = 1; p.b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
 }
 function signs() {
   const home = !OPENING.active && !GAME.stage && !S.over, live = home && !S.busy && !S.chase && S.sleep <= 0 && S.pray <= 0; if ($('marks').hidden === home) $('marks').hidden = !home; if (GAME.stage || OPENING.active) $('idea').hidden = true; if (!home) return;
-  for (const k in pins) { const m = ACT[k].m.position; place(pins[k], live && ACT[k].m.visible, 'pin' + (k === 'journal' && !S.read || k === 'putDown' ? ' first' : tried[k] ? ' tried' : '') + (Math.hypot(m.x - hero.position.x, m.z - hero.position.z) < 1.7 ? ' near' : '') + (then === k ? ' going' : '')); }
+  for (const k in pins) { const m = ACT[k].m.position; place(pins[k], live && ACT[k].m.visible, 'pin' + (k === 'journal' && !S.read || k === 'putDown' || k === 'takeBall' && tumble.down ? ' first' : tried[k] ? ' tried' : '') + (Math.hypot(m.x - hero.position.x, m.z - hero.position.z) < 1.7 ? ' near' : '') + (then === k ? ' going' : '')); }
   for (const p of hooks) place(p, !!S.hang && !p.h.s.visible, 'pin hook');
 }
 let sharp = 2, slow = 0; // on a slow phone the picture gets a little softer, so it stays smooth
@@ -318,7 +317,7 @@ function skipTo() {
 }
 // A photo of another little scene, taken between two frames
 function snap(set, eye, w, h) { renderer.setPixelRatio(1); renderer.setSize(w, h, false); eye.aspect = w / h; eye.updateProjectionMatrix(); renderer.render(set, eye); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(renderer.domElement, 0, 0); size(); return c; }
-window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, four, give, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, HOOKS, pins, fun, under, go, skipTo, stage: null, screen: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
+window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, four, give, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, HOOKS, pins, fun, under, go, skipTo, tumble, stage: null, screen: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 tune(-1); clock3d.userData.hour.rotation.z = -S.shown / 720 * Math.PI * 2;
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); musing('start'); }); size();
 // For testing: ?apartment=1 skips the opening, ?go=bed, crash, sleigh, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive

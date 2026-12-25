@@ -1,7 +1,7 @@
 // What becomes of the food, the gun and the bazooka: eaten, left out for Santa, given to the dog, or thrown out the window.
 //   GIVE({ scene, S, hero, dog, held, carry, go, choose, did, think, dance })  returns { window, dog, eat, keep, step, tap, busy, ... }
-// S.kept and S.dogHas say who carries the gun and the bazooka. The words are WORDS.returned and WORDS.carrots.
-window.GIVE = ({ scene, S, hero, dog, held, carry, go, choose, did, think, dance }) => {
+// S.kept and S.dogHas say who carries the gun and the bazooka. The words are WORDS.returned, WORDS.carrots and WORDS.healed.
+window.GIVE = ({ scene, S, hero, dog, teddy, held, carry, go, choose, did, think, dance }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), arch = u => Math.sin(PI * clamp(u, 0, 1)), R = () => Math.random() - .5;
 const H = hero.userData, D = dog.userData, UP = V(0, 1, 0), W = scene.userData.window, HOLE = V(1.35, 2.02, -3.55), BELOW = V(1.2, -4.5, -9), RUG = V(1.0, .1, -1.15), WEAPON = ['gun', 'bazooka'];
 S.kept = { gun: false, bazooka: false }; S.dogHas = { gun: false, bazooka: false }; S.wanted = S.traded = false; S.flash = 0;
@@ -15,15 +15,15 @@ const mount = M.group(H.body, .47, .79, -.02), zook = ARMS.aimed(mount, ARMS.baz
 // Crumbs, confetti and smoke
 const N = 220, bits = new T.InstancedMesh(new T.OctahedronGeometry(.05), new T.MeshBasicMaterial({ color: '#ffffff', fog: false }), N), chips = Array.from({ length: N }, () => ({ p: V(0, -50, 0), v: V(0, 0, 0), life: 0, whole: 1, size: 0, fall: 6, spin: 0 })), dummy = new T.Object3D(), tint = new T.Color(); bits.frustumCulled = false; bits.raycast = () => {}; for (let i = 0; i < N; i++) bits.setColorAt(i, tint); scene.add(bits); let turnOf = 0, lively = 0;
 const spray = (at, n, colors, { speed = 1, up = 1, size = .5, life = .9, fall = 6, round = false } = {}) => { for (let i = 0; i < n; i++) { const q = chips[turnOf = (turnOf + 1) % N], a = Math.random() * PI * 2, b = Math.acos(2 * Math.random() - 1), s = speed * (.45 + Math.random() * .75); q.p.copy(at); round ? q.v.set(Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s) : q.v.set(Math.cos(a) * s, up * (.5 + Math.random()), Math.sin(a) * s); q.life = q.whole = life * (.7 + Math.random() * .6); q.size = size * (.7 + Math.random() * .7); q.fall = fall; q.spin = 6 + Math.random() * 10; bits.setColorAt(turnOf, tint.set(colors[i % colors.length])); } bits.instanceColor.needsUpdate = true; lively = 3; };
-const smoke = Array.from({ length: 16 }, () => { const o = M.halo(scene, '#ffffff', .5, 0, false); o.userData = { t: 9, v: V(0, 0, 0), size: 1 }; o.raycast = () => {}; return o; }), puff = (at, v, size) => { const o = smoke.reduce((a, b) => b.userData.t > a.userData.t ? b : a); o.position.copy(at); Object.assign(o.userData, { t: 0, size }); o.userData.v.copy(v); };
-const CRUMBS = { milk: ['#ffffff'], carrots: ['#ff8a2b', '#45b35c'], chinese: ['#f6cf72', '#eeb950', '#45b35c'], chicken: ['#f6c3ab', '#fbd8c6'], snack: ['#f7dca8', '#c98644', '#ffc83d'], cookies: ['#cf8a49', '#4a2318'] }, PARTY = ['#ff5c9a', '#ffd34d', '#7fe0ff', '#ffffff', '#9be86f'];
+const smoke = Array.from({ length: 22 }, () => { const o = M.halo(scene, '#ffffff', .5, 0, false); o.userData = { t: 9, v: V(0, 0, 0), size: 1 }; o.raycast = () => {}; return o; }), puff = (at, v, size, color = '#ffffff') => { const o = smoke.reduce((a, b) => b.userData.t > a.userData.t ? b : a); o.position.copy(at); o.material.color.set(color); Object.assign(o.userData, { t: 0, size }); o.userData.v.copy(v); };
+const CRUMBS = { milk: ['#ffffff'], carrots: ['#ff8a2b', '#45b35c'], chinese: ['#f6cf72', '#eeb950', '#45b35c'], chicken: ['#f6c3ab', '#fbd8c6'], snack: ['#f7dca8', '#c98644', '#ffc83d'], cookies: ['#cf8a49', '#4a2318'], eggs: ['#fff3e4', '#ffc83d'], cheese: ['#ffd257', '#e8ae2e'] }, PARTY = ['#ff5c9a', '#ffd34d', '#7fe0ff', '#ffffff', '#9be86f'];
 
 // The window slides up, and down again
 let open = 0, wide = false; const [post, bar] = W.bars; function sash(d) { open += ((wide ? 1 : 0) - open) * Math.min(1, d * 9); if (Math.abs(open) < .002) open = 0; const k = 1 - .9 * open; post.scale.y = W.pane.scale.y = k; post.position.y = W.pane.position.y = .8 * (1 - k); bar.position.y = .74 * open; if (wide) S.gust = Math.max(S.gust, 6); }
 
 // A little film: each part runs for some seconds, or until its function returns true
 let settle = false, film = null; const play = (parts, end) => { S.busy = true; film = { parts, i: 0, t: 0, fresh: true, end }; }, finish = act => { S.busy = false; S.shot = null; S.focus = null; wide = false; if (act) did(act); };
-const at = V(0, 0, 0), arms = { lift: null, out: null }, pose = { dog: 0, yaw: 0, home: V(0, 0, 0), dip: 0, nod: 0, paws: null, set: false }; let queasy = 0, milky = 0;
+const at = V(0, 0, 0), arms = { lift: null, out: null }, pose = { dog: 0, bow: 0, yaw: 0, home: V(0, 0, 0), dip: 0, nod: 0, paws: null, set: false }; let queasy = 0, milky = 0;
 const hands = () => H.hold.getWorldPosition(V(0, 0, 0)), face = (o, to, d, quick = 9) => { const want = Math.atan2(to.x - o.position.x, to.z - o.position.z), by = Math.atan2(Math.sin(want - o.rotation.y), Math.cos(want - o.rotation.y)); o.rotation.y += by * Math.min(1, d * quick); return Math.abs(by) < .06; };
 // Like face, but never turning far from the camera, so that whatever happens can be seen
 const CAM = Math.atan2(.55, 1.1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), aside = (from, to, most) => CAM + clamp(wrap(Math.atan2(to.x - from.x, to.z - from.z) - CAM), -most, most), ease2 = (a, want, d) => a + wrap(want - a) * Math.min(1, d * 9);
@@ -36,6 +36,7 @@ function toss(k) {
     [.42, (u, d, first) => { if (first) { held[k].position.z = 0; o = prop(k, hands()); o.userData.from = o.position.clone(); carry(null); S.kept.gun = back ? false : S.kept.gun; SOUND.fx('whoosh'); } arms.lift = -2.3 * (1 - ease(u, .5, 1)); arc(o, o.userData.from, HOLE, u, .35); o.rotation.x -= d * 9; o.rotation.z += d * 5; }],
     [.75, (u, d) => { arc(o, HOLE, BELOW, u, 1.1); o.rotation.x -= d * 9; o.rotation.z += d * 5; }]];
   if (!back) S.eaten.push(k);
+  if (k === 'carrots') return play(throwIt, () => { drop(o); thanks(); });
   if (!back && !trade) return play([...throwIt, [.6, (u, d, first) => { if (first) { drop(o); SOUND.fx('thud'); wide = false; } }]], () => finish('window'));
   const sent = back ? 'gun' : 'bazooka', heavy = !back;
   play([...throwIt, [heavy ? 1.3 : .9, (u, d, first) => { if (first) drop(o); if (u > .4 && !o.userData.heard) { o.userData.heard = true; SOUND.fx(heavy ? 'munch' : 'thud'); } }],
@@ -48,7 +49,7 @@ function toss(k) {
   () => { if (heavy) { const p = pick; pick = null; finish(p === 'shoot' ? '' : 'window'); if (p === 'shoot') launch(); if (p === 'dog') hand('bazooka'); } else finish('window'); });
 }
 let pick = null; const paper = o => { const n = M.box(o, .62, .46, .02, '#fffaf0', .1, .1, .22, .008); n.rotation.z = .2; const s = M.box(o, .7, .05, .5, '#d62f72', .1, .1, 0, .01); s.rotation.z = .2; };
-function letter() { S.wanted = true; $('scrap').textContent = WORDS.returned; $('letter').hidden = false; $('letter').focus({ preventScroll: true }); SOUND.fx('flap'); }
+function letter(text = WORDS.returned) { if (text === WORDS.returned) S.wanted = true; $('scrap').textContent = text; $('scrap').className = text.length > 90 ? 'long' : ''; $('letter').hidden = false; $('letter').focus({ preventScroll: true }); SOUND.fx('flap'); }
 $('letter').onclick = () => { $('letter').hidden = true; SOUND.fx('swipe'); };
 // The bazooka, out of the window and up over the rooftops
 function launch() {
@@ -66,8 +67,8 @@ function feed(k) {
   const look = (w, y = .6) => S.shot = { eye: [.37, y, .68], view: [.55, .5, 1.1], wide: w }; look(2.6);
   const steps = [Math.max(.05, far / 2.6, trot / 2.6), (u, d) => { dog.position.lerpVectors(lay, HIS, u); if (trot > .1) dog.position.y += .14 * Math.abs(Math.sin(film.t * 13)); hero.position.lerpVectors(start, spot, u); if (far > .1) { H.body.position.y = .09 * Math.abs(Math.sin(film.t * 11)); if (u < .85) face(hero, spot, d); else hero.rotation.y = ease2(hero.rotation.y, aside(spot, dog.position, 1.1), d); } pose.yaw = ease2(pose.yaw, trot > .1 && u < .8 ? Math.atan2(HIS.x - lay.x, HIS.z - lay.z) : aside(HIS, spot, .75), d); dog.rotation.y = pose.yaw; }];
   const passes = [.45, (u, d, first) => { if (first) { const a = hands(); if (held[k]) held[k].position.z = 0; o = prop(k, a); o.userData.from = a; if (weapon) S.kept[k] = false; carry(null); SOUND.fx('swipe'); } hero.rotation.y = ease2(hero.rotation.y, aside(hero.position, dog.position, 1.1), d); arms.lift = -1.5 * arch(u); if (!weapon) arc(o, o.userData.from, k === 'carrots' ? at.copy(pose.home).add(V(Math.sin(pose.yaw), 0, Math.cos(pose.yaw)).multiplyScalar(.75)).setY(.5) : at.copy(mouth()).setY(.28), u, .3); else arc(o, o.userData.from, at.copy(pose.home).setY(1.15), u, .2); }];
-  const over = () => { pose.set = false; pose.dog = pose.dip = pose.nod = 0; pose.paws = null; dog.rotation.set(0, pose.yaw, 0); dog.position.copy(pose.home); D.head.position.z = .4; S.wag = 2.4; settle = !S.follow; finish('dog'); };
-  if (k === 'carrots') return reindeerFood(() => o, [steps, passes], look, over);
+  const over = () => { pose.set = false; pose.dog = pose.dip = pose.nod = pose.bow = 0; pose.paws = null; dog.rotation.set(0, pose.yaw, 0); dog.position.copy(pose.home); D.head.position.z = .4; S.wag = 2.4; settle = !S.follow; finish('dog'); };
+  if (k === 'carrots') return reindeerFood(() => o, [steps, passes], look, () => { over(); thanks(); });
   if (weapon) { // he straps it on and carries it from now on
     const kit = ARMS.dress(dog), strap = k === 'gun' ? kit.belt : kit.strap, mine = k === 'gun' ? kit.gun : kit.zook, to = V(0, 0, 0);
     return play([steps, passes, [.45, (u, d, first) => { if (first) { strap.visible = true; mine.visible = false; SOUND.fx('twang'); } const s = 1 + .5 * (1 - ease(u, 0, .7)) * Math.cos(u * 9); strap.scale.set(s, s, 1); o.rotation.y += d * 9; o.position.y = 1.15 + .12 * Math.sin(u * PI); pose.nod = -.35 * ease(u); }],
@@ -76,12 +77,69 @@ function feed(k) {
   }
   let was = 1; S.eaten.push(k); S.fed = true;
   play([steps, passes, [2.3, (u, d, first) => { if (first) { was = o.scale.x; film.n = 0; S.wag = 3; } const n = Math.floor(u * 4.6); pose.dip = ease(u, 0, .08) * (1 - ease(u, .92, 1)); pose.nod = .5 * pose.dip + .16 * Math.sin(u * 46) * pose.dip; if (film.n <= n && n < 4) { film.n = n + 1; SOUND.fx(k === 'milk' ? 'swipe' : 'munch'); spray(mouth().setY(.25), 7, CRUMBS[k], { up: 1.2, speed: .7, size: .4 }); o.scale.setScalar(Math.max(.001, was * (1 - (n + 1) / 4))); } }],
-    [.7, (u, d, first) => { if (first) { drop(o); SOUND.fx('bark'); } dog.position.y = pose.home.y + .14 * arch(u); }]], over);
+    [.7, (u, d, first) => { if (first) { drop(o); SOUND.fx('bark'); } dog.position.y = pose.home.y + .14 * arch(u); }], ...k === 'chinese' ? bows(look) : k === 'eggs' || k === 'cheese' ? hugs(look) : []], over);
+}
+// Points around him: x to his side, y up, z in front. paws() puts his front paws at two of them
+const local = (x, y, z) => V(x, y, z).applyAxisAngle(UP, pose.yaw).add(pose.home), paws = (l, r) => { dog.updateMatrixWorld(); pose.paws = [dog.worldToLocal(l.clone()), dog.worldToLocal(r.clone())]; };
+// Chinese food: up on his back legs, paws together, and a bow
+function bows(look) {
+  let still; const chest = () => paws(local(-.07, .74, .5), local(.07, .74, .5)), bow = [1.5, u => { pose.bow = ease(u, 0, .3) * (1 - ease(u, .68, 1)); pose.paws = still; }];
+  return [[.6, (u, d, first) => { if (first) look(tall() ? 2.9 : 3.8, .8); pose.yaw = ease2(pose.yaw, CAM - .35, d); pose.dog = ease(u); chest(); if (u === 1) still = pose.paws; }], [.3, () => { chest(); still = pose.paws; }], bow, [.25, () => { pose.paws = still; pose.bow = 0; }], [1.1, bow[1]], [.45, u => { pose.bow = 0; pose.paws = null; pose.dog = 1 - ease(u); }]];
+}
+// Eggs or cheese: up he gets, and he gives her a hug
+function hugs(look) {
+  const from = V(0, 0, 0), to = V(0, 0, 0), n = V(0, 0, 0), side = V(0, 0, 0), zs = [-.5, .5]; let hug = 0;
+  const hold = k => { side.set(n.z, 0, -n.x); const c = hero.position.clone().setY(.86).addScaledVector(n, -.02), a = local(-.24, .8, .4), b = local(.24, .8, .4); paws(a.lerp(c.clone().addScaledVector(side, -.25), k), b.lerp(c.clone().addScaledVector(side, .25), k)); }, squeeze = k => { arms.lift = -1.45 * k; H.arms.forEach((a, i) => a.rotation.z = zs[i] * (1 - 1.5 * k)); };
+  return [[.55, (u, d, first) => { if (first) { from.copy(pose.home); n.copy(from).sub(hero.position).setY(0).normalize(); to.copy(hero.position).addScaledVector(n, .5).setY(from.y); S.wag = 6; look(tall() ? 2.5 : 3.4, .85); SOUND.fx('bark'); } pose.yaw = ease2(pose.yaw, Math.atan2(-n.x, -n.z), d); hero.rotation.y = ease2(hero.rotation.y, Math.atan2(n.x, n.z), d * .8); pose.dog = ease(u); hold(0); }],
+    [.6, (u, d) => { pose.home.lerpVectors(from, to, ease(u)); pose.home.y = from.y + .07 * Math.abs(Math.sin(u * PI * 2)); pose.yaw = ease2(pose.yaw, Math.atan2(-n.x, -n.z), d); hero.rotation.y = ease2(hero.rotation.y, Math.atan2(n.x, n.z), d); hug = ease(u, .35, 1); hold(hug); squeeze(hug); if (u === 1) { SOUND.fx('squeak'); SOUND.fx('jingle'); spray(hero.position.clone().add(V(0, 1.5, 0)), 26, ['#ff5c9a', '#ffb3cd', '#ffffff'], { up: 2, speed: .9, life: 1.3, fall: 3.5 }); } }],
+    [2.5, u => { hold(1); squeeze(1); const w = .055 * Math.sin(u * PI * 4) * (1 - ease(u, .85, 1)); hero.rotation.z = w; pose.home.x = to.x + w * .3; pose.nod = .16; H.head.rotation.z = .17 * ease(u, 0, .15) * (1 - ease(u, .85, 1)); }],
+    [.65, u => { const k = 1 - ease(u, 0, .4); hold(k); squeeze(k); hero.rotation.z = 0; pose.nod = 0; pose.home.lerpVectors(to, from, ease(u)); pose.dog = 1 - ease(u, .45, 1); if (u > .5) pose.paws = null; if (u === 1) H.arms.forEach((a, i) => a.rotation.z = zs[i]); }]];
+}
+// Carrots, out of the window: the neighbors can see again, and they are grateful
+const GOLD = '#ffbe45', stuff = {
+  glasses(p) { const g = M.group(p), K = '#7a2f45'; for (const s of [-1, 1]) { const r = M.put(g, new T.TorusGeometry(.13, .02, 8, 26), K, s * .16, 0, 0); r.castShadow = false; M.put(g, new T.CircleGeometry(.125, 24), new T.MeshStandardMaterial({ color: '#d5f0ff', transparent: true, opacity: .45, roughness: .1, side: T.DoubleSide }), s * .16, 0, 0).castShadow = false; M.cyl(g, .012, .012, .3, K, s * .29, .01, -.15).rotation.x = PI / 2; } M.cyl(g, .014, .014, .07, K, 0, .03, 0).rotation.z = PI / 2; return g; },
+  pipe(p) { const g = M.group(p), glass = new T.MeshStandardMaterial({ color: '#58b7ee', transparent: true, opacity: .78, roughness: .05, emissive: '#2f8fd6', emissiveIntensity: .3 }); M.cyl(g, .028, .028, .42, glass, 0, 0, 0).rotation.x = PI / 2; const ball = M.ball(g, .1, glass, 0, 0, .28); ball.castShadow = false; const rock = M.ball(g, .035, M.glow('#fff3d0', .5), 0, -.02, .27); const soot = M.ball(g, .05, new T.MeshBasicMaterial({ color: '#33242a', transparent: true, opacity: .55 }), 0, -.07, .28); soot.castShadow = false; M.cyl(g, .034, .034, .05, GOLD, 0, 0, -.19).rotation.x = PI / 2; g.userData = { rock }; return g; }
+};
+function thanks() {
+  const spec = stuff.glasses(scene), pipe = stuff.pipe(scene), FROM = V(.6, -3, -8), A = V(.62, .17, -.62), B = V(1.32, .1, -.72), warm = M.halo(scene, '#ffb347', .7, 0), a = V(0, 0, 0); let said = null; paper(pipe); pipe.children[pipe.children.length - 2].scale.setScalar(.6); pipe.children[pipe.children.length - 1].visible = false; const note = pipe.children[pipe.children.length - 2]; spec.scale.setScalar(1.25); pipe.scale.setScalar(1.35); spec.visible = pipe.visible = false; warm.raycast = () => {};
+  const mine = k => { hero.updateMatrixWorld(); return hero.localToWorld(V(0, lerp(.62, .93, k), lerp(.44, .5, k))); }, lerp = T.MathUtils.lerp, clean = () => { drop(pipe); scene.remove(warm); finish('window'); };
+  play([[1.5, (u, d, first) => { if (first) { S.shot = OUT(); wide = true; film.n = 0; } if (u > .3 && !film.n) { film.n = 1; SOUND.fx('munch'); } if (u > .75 && film.n === 1) { film.n = 2; SOUND.fx('secret'); } face(hero, HOLE, d, 6); }],
+    [.8, (u, d, first) => { if (first) { SOUND.fx('whoosh'); spec.visible = pipe.visible = true; } for (const [o, to, lag] of [[spec, A, 0], [pipe, B, .12]]) { const k = clamp(u * 1.12 - lag, 0, 1); k < .5 ? arc(o, FROM, HOLE, k * 2, 1.2) : arc(o, HOLE, to, k * 2 - 1, .5); o.rotation.set(k * 11, k * 6, 0); } face(hero, RUG, d, 6); }],
+    [.6, (u, d, first) => { if (first) { wide = false; SOUND.fx('clink'); SOUND.fx('clank'); } spec.position.copy(A); pipe.position.copy(B); spec.position.y += .22 * Math.abs(Math.cos(u * 4.7)) * (1 - u); pipe.position.y += .26 * Math.abs(Math.cos(u * 5.5)) * (1 - u); spec.rotation.set(-.25, CAM * .6, 0); pipe.rotation.set(0, 1.9 + (1 - u) * 3, 0); S.shot = { eye: [1.05, .55, -1.0], view: [.4, .6, 1], wide: tall() ? 2.7 : 3.6 }; face(hero, RUG, d); }],
+    [99, (u, d, first) => { if (first) return void letter(WORDS.healed); return $('letter').hidden; }],
+    [.6, (u, d, first) => { if (first) { note.visible = false; SOUND.fx('swipe'); spec.userData.from = spec.position.clone(); S.shot = { eye: [hero.position.x, .85, hero.position.z], view: [.5, .4, 1.1], wide: tall() ? 2.9 : 3.8 }; } arms.lift = -1.3 * ease(u); arc(pipe, B, mine(0), ease(u), .4); pipe.rotation.y = hero.rotation.y; hero.rotation.y = ease2(hero.rotation.y, CAM, d); const bear = teddy.localToWorld(a.set(0, .66, .3)); arc(spec, spec.userData.from, bear, ease(u), 1.4); spec.rotation.y += d * 9; if (u === 1) { teddy.add(spec); spec.position.set(0, .65, .235); spec.rotation.set(0, 0, .08); spec.scale.setScalar(.52); SOUND.fx('pop'); } }],
+    [99, (u, d, first) => { if (first) choose('', '', [['Smoke it', () => { said = 'smoke'; }], ['Throw it back', () => { said = 'back'; }]]); S.busy = true; arms.lift = -1.3; pipe.position.copy(mine(0)); pipe.rotation.y = hero.rotation.y + .3 * Math.sin(film.t * 2); return !!said; }]],
+  () => {
+    if (said === 'back') return play([[.5, (u, d, first) => { if (first) { S.shot = OUT(); wide = true; SOUND.fx('creak'); } face(hero, HOLE, d); arms.lift = -1.3 - ease(u); pipe.position.copy(mine(.4 * u)); }], [.45, (u, d, first) => { if (first) { a.copy(pipe.position); pipe.userData.from = a.clone(); SOUND.fx('whoosh'); } arms.lift = -2.3 * (1 - ease(u, .4, 1)); arc(pipe, pipe.userData.from, HOLE, u, .4); pipe.rotation.x -= d * 11; }], [.8, (u, d) => { arc(pipe, HOLE, BELOW, u, 1.1); pipe.rotation.x -= d * 11; if (u === 1) SOUND.fx('clink'); }], [.5, () => { wide = false; }]], clean);
+    lightUp(pipe, warm, mine, clean);
+  });
+}
+// The two of them light up, and then they run a lap around the house
+function lightUp(pipe, warm, mine, clean) {
+  const lay = dog.position.clone().setY(.06), start = hero.position.clone(), yaw0 = dog.rotation.y, lerp = T.MathUtils.lerp, trot = Math.max(.05, start.distanceTo(HERS) / 2.6, lay.distanceTo(HIS) / 2.6), v = V(0, 0, 0), his = () => dog.localToWorld(V(-.02, .47, .92));
+  const ring = new T.CatmullRomCurve3([[1.0, .4], [1.35, -.95], [2.7, -1.35], [3.5, -.35], [3.5, 1.2], [2.8, 1.85], [1.6, 2.75], [0, 3.0], [-1.7, 2.85], [-2.15, 1.7], [-1.75, .5], [-.95, -.1], [-.45, -1.2], [.45, -.95]].map(([x, z]) => V(x, 0, z)), true, 'centripetal'), SIZE = pipe.scale.x;
+  const wideEyes = k => { H.eyes.forEach(e => e.scale.set(1 + .9 * k, 1 + .9 * k, 1)); D.eyes.forEach(e => e.scale.set(1 + .8 * k, 1 + .8 * k, 1)); }, burn = (at, k) => { warm.position.copy(at); warm.material.opacity = .75 * k; pipe.userData.rock.material.emissiveIntensity = .5 + 3 * k; }, tip = () => pipe.localToWorld(v.set(0, 0, .27)), breathe = at => { for (let i = 0; i < 11; i++) puff(at, V(R() * .9 + .2, .35 + Math.random() * .9, R() * .9 + .4), .5 + .3 * Math.random(), i % 3 ? '#b6a9d2' : '#ffffff'); SOUND.fx('gust'); };
+  Object.assign(pose, { yaw: yaw0, home: HIS.clone(), dip: 0, nod: 0, dog: 0, bow: 0 }); dog.rotation.x = 0; pose.set = true;
+  const turnDog = d => { pose.yaw = ease2(pose.yaw, aside(HIS, HERS, .75), d); dog.rotation.y = pose.yaw; }, turnHer = d => hero.rotation.y = ease2(hero.rotation.y, aside(HERS, HIS, .7), d);
+  const lap = (o, u, lift) => { ring.getPointAt(((u % 1) + 1) % 1, v); const x = v.x, z = v.z; ring.getTangentAt(((u % 1) + 1) % 1, v); o.position.set(x, lift, z); o.rotation.y = Math.atan2(v.x, v.z); };
+  play([[trot, (u, d, first) => { if (first) S.shot = { eye: [.42, .75, .68], view: [.55, .45, 1.1], wide: tall() ? 2.7 : 3.6 }; dog.position.lerpVectors(lay, HIS, u); hero.position.lerpVectors(start, HERS, u); if (trot > .1) { dog.position.y += .14 * Math.abs(Math.sin(film.t * 13)); H.body.position.y = .09 * Math.abs(Math.sin(film.t * 11)); } if (u < .8 && trot > .2) face(hero, HERS, d); else turnHer(d); turnDog(d); arms.lift = -1.3; pipe.position.copy(mine(0)); pipe.rotation.set(0, hero.rotation.y, 0); }],
+    [.5, (u, d) => { turnHer(d); turnDog(d); arms.lift = lerp(-1.3, -2.0, ease(u)); pipe.position.copy(mine(ease(u))); pipe.rotation.set(0, hero.rotation.y, 0); }],
+    [1.3, (u, d, first) => { if (first) SOUND.fx('click'); if (u > .12 && !film.n) { film.n = 1; SOUND.fx('hiss'); } turnHer(d); arms.lift = -2.0; pipe.position.copy(mine(1)); pipe.rotation.y = hero.rotation.y; burn(tip(), arch(u) * (.8 + .2 * Math.sin(u * 60))); H.head.rotation.x = -.1 * ease(u); wideEyes(.25 * u); }],
+    [.55, (u, d, first) => { if (first) { burn(tip(), 0); breathe(hero.localToWorld(V(0, .95, .5))); pipe.userData.from = pipe.position.clone(); } H.head.rotation.x = 0; wideEyes(1); arms.lift = lerp(-2.0, -1.2, u); arc(pipe, pipe.userData.from, his(), ease(u, .2, 1), .25); pipe.rotation.y = lerp(hero.rotation.y, pose.yaw, u); turnDog(d); }],
+    [1.3, (u, d, first) => { if (first) SOUND.fx('click'); if (u > .12 && !film.n) { film.n = 1; SOUND.fx('hiss'); } H.eyes.forEach(e => e.scale.set(1.9, 1.9, 1)); D.eyes.forEach(e => e.scale.set(1 + .3 * u, 1 + .3 * u, 1)); pipe.position.copy(his()); pipe.rotation.y = pose.yaw; pipe.scale.setScalar(SIZE * .9); burn(tip(), arch(u) * (.8 + .2 * Math.sin(u * 60))); }],
+    [.5, (u, d, first) => { if (first) { burn(tip(), 0); pipe.visible = false; breathe(his()); SOUND.fx('clink'); } wideEyes(1); }],
+    [1.0, (u, d, first) => { if (first) { SOUND.fx('zap'); SOUND.fx('bark'); film.x = [hero.position.x, dog.position.x]; } wideEyes(1); const j = .035 * u; hero.position.x = HERS.x + R() * j * 2; dog.position.x = HIS.x + R() * j * 2; hero.rotation.z = R() * .1 * u; arms.lift = -2.6 * ease(u); H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (.5 + .7 * u)); }],
+    [4.2, (u, d, first) => { if (first) { hero.rotation.z = 0; S.shot = { eye: [.1, .5, .1], view: [.6, .8, 1.1], wide: tall() ? 8.2 : 11 }; SOUND.fx('launch'); film.n = 0; } wideEyes(1); const k = (u < .12 ? u * u / .24 : u - .06) / .94, beat = film.t * 24;
+      lap(hero, k, 0); H.body.position.y = .16 * Math.abs(Math.sin(beat * .8)); H.body.rotation.x = .28; arms.lift = -2.7 + .5 * Math.sin(beat); H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (1.0 + .35 * Math.sin(beat + i * 2))); lap(dog, .955 * k + .045 * ease(u, 0, .1), .06 + .16 * Math.abs(Math.sin(beat))); if (u > .9) dog.position.lerp(HIS, ease(u, .9, 1)); dog.rotation.x = .16 * Math.sin(beat); pose.yaw = dog.rotation.y;
+      const n = Math.floor(film.t / .055); if (film.n < n) { film.n = n; puff(hero.position.clone().setY(.15), V(R() * .5, .45, R() * .5), .4); puff(dog.position.clone().setY(.12), V(R() * .5, .4, R() * .5), .34); if (n % 7 === 0) SOUND.fx('whoosh'); if (n % 19 === 5) SOUND.fx('bark'); if (n % 4 === 0) SOUND.fx('swipe'); } }],
+    [.35, (u, d, first) => { if (first) { SOUND.fx('creak'); H.body.rotation.x = 0; H.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * .5); dog.rotation.x = 0; film.from = hero.position.clone(); film.dog = dog.position.clone(); S.shot = { eye: [.42, .75, .68], view: [.55, .45, 1.1], wide: tall() ? 2.9 : 3.8 }; } wideEyes(1); hero.position.lerpVectors(film.from, HERS, ease(u)); dog.position.lerpVectors(film.dog, HIS, ease(u)); turnHer(d * 1.5); turnDog(d * 1.5); }],
+    [1.9, (u, d) => { turnHer(d); turnDog(d); wideEyes(1 - ease(u, .5, 1)); H.body.position.y = .035 * Math.sin(film.t * 19) * (1 - u); pose.nod = .09 * Math.sin(film.t * 19) * (1 - u); D.mouth.scale.y = 1 + 1.4 * (1 - u); arms.lift = -.2 * (1 - u); }]],
+  () => { wideEyes(0); D.eyes.forEach(e => e.scale.set(1, 1, 1)); H.eyes.forEach(e => e.scale.x = 1); D.mouth.scale.y = 1; pose.set = false; pose.nod = 0; dog.position.copy(HIS); S.wag = 2.4; settle = !S.follow; clean(); });
 }
 // Carrots: up on his hind legs, and out of the window they go
 function reindeerFood(get, passes, look, over) {
-  const local = (x, y, z) => V(x, y, z).applyAxisAngle(UP, pose.yaw).add(pose.home); let from; S.eaten.push('carrots');
-  const paws = (l, r) => pose.paws = [dog.worldToLocal(l), dog.worldToLocal(r)], hold = c => paws(c.clone().add(V(-.13, -.02, 0).applyAxisAngle(UP, pose.yaw)), c.clone().add(V(.13, -.02, 0).applyAxisAngle(UP, pose.yaw)));
+  let from; S.eaten.push('carrots');
+  const hold = c => paws(c.clone().add(V(-.13, -.02, 0).applyAxisAngle(UP, pose.yaw)), c.clone().add(V(.13, -.02, 0).applyAxisAngle(UP, pose.yaw)));
   const spot = V(0, 0, 0); play([...passes, [.75, (u, d, first) => { if (first) SOUND.fx('sniff'); pose.dog = ease(u); spot.copy(local(0, .5 + .42 * ease(u), .72 - .1 * u)); get().position.copy(spot); get().rotation.z = .15 * Math.sin(u * 20); hold(spot); }],
     [.55, () => { spot.copy(local(0, .92, .62)); get().position.copy(spot); hold(spot); pose.nod = .22; }],
     [.5, (u, d, first) => { if (first) { wide = true; SOUND.fx('creak'); S.shot = { eye: [.72, 1.25, -1.35], view: [.5, .5, 1], wide: tall() ? 4.9 : 6 }; } pose.yaw = ease2(pose.yaw, Math.atan2(HOLE.x - pose.home.x, HOLE.z - pose.home.z), d); pose.nod = 0; spot.copy(local(0, .92 + .22 * ease(u, .4, 1), .62 - .34 * ease(u, .4, 1))); get().position.copy(spot); hold(spot); }],
@@ -92,8 +150,8 @@ function reindeerFood(get, passes, look, over) {
     [.45, u => { pose.paws = null; pose.dog = 1 - ease(u); D.mouth.scale.y = 1; }]], over);
 }
 function posture() { // after the dancing, so that it wins
-  if (!pose.set) return; const pitch = -.95 * pose.dog, P = V(0, -.02, -.42), q = new T.Quaternion().setFromAxisAngle(UP, pose.yaw).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), pitch)); if (pose.dog > 0) { dog.quaternion.copy(q); dog.position.copy(P).sub(P.clone().applyAxisAngle(V(1, 0, 0), pitch)).applyAxisAngle(UP, pose.yaw).add(pose.home); dog.updateMatrixWorld(); }
-  D.head.rotation.x += .9 * pose.dog + pose.nod; D.head.position.y -= .17 * pose.dip; D.head.position.z = .4 + .12 * pose.dip; if (pose.paws) pose.paws.forEach((v, i) => dance.reach(i, v, 1));
+  if (!pose.set) return; const pitch = -.95 * pose.dog + .52 * pose.bow, P = V(0, -.02, -.42), q = new T.Quaternion().setFromAxisAngle(UP, pose.yaw).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), pitch)); if (pose.dog > 0) { dog.quaternion.copy(q); dog.position.copy(P).sub(P.clone().applyAxisAngle(V(1, 0, 0), pitch)).applyAxisAngle(UP, pose.yaw).add(pose.home); dog.updateMatrixWorld(); }
+  D.head.rotation.x += .9 * pose.dog + .12 * pose.bow + pose.nod; D.head.position.y -= .17 * pose.dip; D.head.position.z = .4 + .12 * pose.dip; if (pose.paws) pose.paws.forEach((v, i) => dance.reach(i, v, 1));
 }
 
 // ---- Her
@@ -106,7 +164,8 @@ function eat(k) { // four bites, or three gulps
 const lip = M.group(H.head, 0, -.115, .315); for (const s of [-1, 1]) { const o = M.ball(lip, .035, '#ffffff', s * .03, 0, 0); o.scale.set(1.3, .6, .5); } const green = M.put(H.head, new T.SphereGeometry(.336, 28, 20), new T.MeshStandardMaterial({ color: '#7fc25a', transparent: true, opacity: 0, roughness: .6, depthWrite: false }), 0, 0, .004); green.scale.y = .92; green.castShadow = false; lip.visible = green.visible = false;
 
 return {
-  get busy() { return !!film; }, hand,
+  kit: { play, finish, arc, face, pose, arms, tall, ease2, spray, puff, hands, PARTY, CAM, settle() { settle = !S.follow; }, get film() { return film; } },
+  get busy() { return !!film; }, hand, thanks,
   // At the window or beside the dog. Each returns true when it has something to do there, and otherwise the usual thing happens
   window(plain) { const p = S.plan, k = p || S.carrying; S.plan = null; if (p === 'bazooka') return launch(), true; if (k && (held[k] && k !== 'glass' && k !== 'ball' && k !== 'phone')) return toss(k), true; if (!S.kept.gun && !S.kept.bazooka) return false;
     S.focus = 'window'; choose('', '', [...S.kept.bazooka ? [['Shoot the bazooka out the window', launch]] : [], ...S.kept.gun ? [['Throw the gun out the window', () => { S.kept.gun = false; carry('gun'); toss('gun'); }]] : [], ['Look outside', plain]]); return true; },
