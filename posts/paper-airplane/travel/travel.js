@@ -320,5 +320,5 @@ function open(host, done) {
   TRAVEL.skip = then => { if (!shut) close(); then(); }; // leaving early, for the skip arrow
   TRAVEL.test = { trip, V, C, E, pause() { cancelAnimationFrame(raf); }, advance(s) { for (let i = 0; i < s * 30; i++) live(1 / 30); frame(); }, go, spin, get step() { return step; }, get bell() { return { thrown, found, aim, outside, y: bell.position.y, bared, ripT, pose, cine: stage.visible, vestT, walking, popped }; }, ycam, lost };
 }
-window.TRAVEL = { open };
+window.TRAVEL = { open, elf }; // elf(parent) makes him on his own, for the last scene
 })();
