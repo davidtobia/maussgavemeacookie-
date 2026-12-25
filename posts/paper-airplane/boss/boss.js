@@ -171,22 +171,53 @@ function open(host, done, from = 'dreidels') {
   };
 
   // ---- Part 3: up the shaft. The elevator stops at every floor, and he throws from the hatch while it waits
-  const tri = p => { const A = 1.75, q = ((p % (4 * A)) + 4 * A) % (4 * A); return q < 2 * A ? q - A : 3 * A - q; };
-  const drop = () => {
-    const lv = S.y / TOP, v = 3.6 + lv * 1.5, y = S.car - .9, tta = (y - S.y - .9) / (v + CLIMB); if (S.clock + tta < S.due) return; S.due = S.clock + tta + lerp(1.3, .78, lv); S.side = Math.random() < .62 ? S.lane : -S.lane; if (S.side === S.last) S.same++; else S.same = 0; if (S.same > 1) { S.side = -S.side; S.same = 0; } S.last = S.side;
-    const g = C.dreidel(shaft.scene, Math.random() * 4 | 0, .8), bounce = Math.random() < .3 + lv * .3; toys.push({ kind: 'drop', g, y, v, t: 0, tta, bounce, lane: S.side, dir: Math.random() < .5 ? 1 : -1, x: 0, a: R(TAU) }); S.throwing = .35; fx('flap');
+  // Five ropes, lanes -2 to 2. Lanes -3 and 3 are the nooks in the side walls: nothing hits her there, but the climb stops and the floor gives way
+  const LANE = .65, CLIMB = 1.35, WAVES = [6, 14, 22, 28, 34, 40], EDGE = 1.55, HOLDS = 2.2;
+  const xOf = lane => Math.abs(lane) === 3 ? Math.sign(lane) * 2.06 : lane * LANE, hidden = () => Math.abs(S.lane) === 3 && Math.abs(S.x) > 1.65;
+  const tri = p => { const q = ((p % (4 * EDGE)) + 4 * EDGE) % (4 * EDGE); return q < 2 * EDGE ? q - EDGE : 3 * EDGE - q; };
+  const mixed = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // What falls next, as [seconds after the first one lands, lane, bounces off the walls]. Every pattern leaves a way through
+  const RAIN = {
+    aimed: (me, s) => [[0, me], [.55, clamp(me + s, -2, 2)]],
+    gate: me => [me, ...mixed([-2, -1, 0, 1, 2].filter(l => l !== me)).slice(0, 2)].map(l => [0, l]),
+    wall: me => [me, ...mixed([-2, -1, 0, 1, 2].filter(l => l !== me)).slice(0, 3)].map(l => [0, l]),
+    sweep: (me, s) => [-2, -1, 0, 1].map((l, i) => [i * .2, l * s]),
+    comb: () => [[0, -2], [0, 0], [0, 2], [.75, -1], [.75, 1]],
+    zigzag: (me, s) => [[0, me, s], [.7, clamp(me - s, -2, 2), -s]]
   };
-  const CLIMB = 1.35, stepDrop = (o, d) => {
-    o.t += d; o.y -= o.v * d; const inn = ease(o.t, 0, .3), { tilt, top } = o.g.userData; let x, z = .1;
-    if (o.bounce) { const w = 4.4, base = o.dir > 0 ? o.lane * .8 + 1.75 : 5.25 - o.lane * .8; x = tri(base + w * (o.t - o.tta)); const wall = Math.abs(x) > 1.62; if (wall && !o.wall && Math.abs(o.y - S.y) < 5) fx('click'); o.wall = wall; tilt.rotation.z += d * 9; z = .15; } else { x = o.lane * .8; z = .02; tilt.rotation.set(.12 * Math.sin(o.t * 12), 0, .12 * Math.cos(o.t * 12)); }
-    top.rotation.y += d * 18; o.x = x * inn; o.g.position.set(o.x, o.y - .4, z + .12); if (Math.abs(o.y - S.y - .9) < .5 && Math.abs(o.x - S.x) < .5 && hurt()) { S.slip = 1.6; burst(V(o.x, o.y, .4), 10, .7); fx('pop'); o.gone = true; } if (o.y < S.y - 5) o.gone = true;
+  const rain = () => { // plans the next pattern, or the wave that fills every rope
+    const lv = clamp(S.y / TOP, 0, 1), now = S.clock;
+    if (S.y > WAVES[S.wave]) { const at = now + 2.4, rows = S.wave > 3 ? 3 : S.wave > 0 ? 2 : 1; S.wave++; S.warn = 2.4; for (let k = 0; k < rows; k++) for (let l = -2; l < 3; l++) S.plan.push({ at: at + k * .5, lane: l }); S.next = at + rows * .5 + .5; fx('rumble'); S.shake = .2; if (!S.hides) say('Swipe past the last rope to hide'); return; }
+    const mix = (lv < .2 ? ['aimed', 'gate', 'sweep'] : lv < .55 ? ['gate', 'sweep', 'comb', 'zigzag', 'aimed'] : ['wall', 'sweep', 'comb', 'zigzag', 'gate']).filter(k => k !== S.lastRain), k = S.lastRain = mix[Math.random() * mix.length | 0], list = RAIN[k](clamp(S.lane, -2, 2), Math.random() < .5 ? 1 : -1);
+    for (const [t, lane, dir] of list) S.plan.push({ at: now + 1 + t, lane, dir }); S.next = now + Math.max(...list.map(q => q[0])) + lerp(1.35, .85, lv) / easy();
   };
-  const hop = s => { if (S.mode !== 'fight' || S.part !== 'shaft' || s === S.lane) return; S.lane = s; S.taught = true; fx('whoosh'); if (S.y > 3) say(); };
+  const drop = () => { const lv = S.y / TOP, v = 3.6 + lv * 1.5, y = S.car - .9, tta = (y - S.y - .9) / (v + (Math.abs(S.lane) === 3 ? 0 : CLIMB)); S.plan = S.plan.filter(q => { if (S.clock + tta < q.at) return true; toys.push({ kind: 'drop', g: C.dreidel(shaft.scene, Math.random() * 4 | 0, .8), y, v, t: 0, tta, bounce: !!q.dir, lane: q.lane, dir: q.dir, x: 0, a: R(TAU) }); S.last = q.lane; S.throwing = .35; fx('flap'); return false; }); };
+  const stepDrop = (o, d) => {
+    o.t += d; o.y -= o.v * d; const inn = ease(o.t, 0, .3), { tilt, top } = o.g.userData, to = xOf(o.lane); let x, z = .1;
+    if (o.bounce) { x = tri((o.dir > 0 ? to + EDGE : 3 * EDGE - to) + 3 * (o.t - o.tta)); const wall = Math.abs(x) > EDGE - .1; if (wall && !o.wall && Math.abs(o.y - S.y) < 5) fx('click'); o.wall = wall; tilt.rotation.z += d * 9; z = .15; } else { x = to; z = .02; tilt.rotation.set(.12 * Math.sin(o.t * 12), 0, .12 * Math.cos(o.t * 12)); }
+    top.rotation.y += d * 18; o.x = x * inn; o.g.position.set(o.x, o.y - .4, z + .12); if (!hidden() && Math.abs(o.y - S.y - .9) < .5 && Math.abs(o.x - S.x) < .36 && hurt()) { S.slip = 1.6; S.safe = 1.4; burst(V(o.x, o.y, .4), 10, .7); fx('pop'); o.gone = true; } if (o.y < S.y - 5) o.gone = true;
+  };
+  const nookBy = side => shaft.set.nooks.find(n => n.side === side && n.gone <= 0 && Math.abs(n.y - S.y) < .95);
+  const hop = s => { // one lane left or right; past the last rope only where there is a nook, and an early swipe is remembered for a moment
+    if (!s || S.mode !== 'fight' || S.part !== 'shaft') return; const to = S.lane + s; if (Math.abs(to) > 3) return;
+    if (Math.abs(to) === 3) { const n = nookBy(s); if (!n) { S.want = { s, t: .45 }; return; } S.nook = n; S.hid = 0; S.hides = true; fx('thud'); } else S.nook = null;
+    S.want = null; S.lane = to; S.taught = true; fx('whoosh'); if (S.y > 3 && !(S.warn > 0 && !S.hides)) say();
+  };
   const stepShaft = d => {
-    if (S.mode === 'fight') { if (S.slip > 0) { const q = Math.min(S.slip, d * 6); S.slip -= q; S.y = Math.max(0, S.y - q); } else S.y += CLIMB * d; if (S.taught && S.y > 3) say(); }
-    const floor = Math.min(N, Math.ceil((S.y + 4.7) / F)), to = floor * F, before = S.car; S.car = Math.max(S.car, Math.min(to, S.car + d * 4.5)); const still = S.car >= to - .001; if (still && before < to - .001) { fx('jingle'); S.shake = .12; }
-    if (S.mode === 'fight') { if (still && S.car - S.y > 3.4 && S.clock > S.next) { S.next = S.clock + .3; drop(); } if (S.y > TOP - 1.7) { S.mode = 'wait'; show(); say(); fx('secret'); wipe(() => go('roof')); } }
-    S.x += (S.lane * .8 - S.x) * Math.min(1, d * 14); const lean = S.lane * .8 - S.x, swing = Math.sin(S.y * 5.5); hero.position.set(S.x, S.y, .34 + Math.abs(lean) * .35); hero.rotation.set(0, PI, lean * .5); H.arms.forEach((a, i) => { a.rotation.x = -2.75 + (i ? 1 : -1) * swing * .35; a.rotation.z = (i ? 1 : -1) * -.22; }); H.head.rotation.x = -.35;
+    const fight = S.mode === 'fight';
+    if (fight) {
+      if (S.want) { S.want.t -= d; if (S.want.t <= 0 || Math.abs(S.lane) !== 2) S.want = null; else if (nookBy(S.want.s)) hop(S.want.s); }
+      if (S.nook) { S.slip = 0; S.hid += d; S.y = lerp(S.y, S.nook.y, Math.min(1, d * 12)); if (S.hid > HOLDS) { const n = S.nook; n.gone = 6; burst(V(n.side * 2, n.y, .3), 14, .8); fx('thud'); fx('clank'); hop(-n.side); } }
+      else if (S.slip > 0) { const q = Math.min(S.slip, d * 6); S.slip -= q; S.y = Math.max(0, S.y - q); } else S.y += CLIMB * d;
+      if (S.taught && S.y > 3 && !(S.warn > 0 && !S.hides)) say();
+    }
+    climb.style.opacity = S.lane === 3 ? .2 : 1; // the height bar stands in front of the right-hand nooks
+    S.warn = Math.max(0, S.warn - d); const blink = S.warn > 0 ? .5 + .5 * Math.sin(S.warn * 16) : 0;
+    shaft.set.ropes.forEach(o => { o.material.emissive.set('#ff2a4d'); o.material.emissiveIntensity = blink * .9; o.position.x = o.userData.x + (S.warn > 0 ? .03 * Math.sin(S.clock * 50 + o.userData.x * 9) : 0); });
+    for (const n of shaft.set.nooks) { n.gone = Math.max(0, n.gone - d); const weak = n === S.nook ? ease(S.hid, 1, HOLDS) : 0; n.g.visible = n.gone <= 0; n.g.position.x = n.side * 2.06 + weak * .04 * Math.sin(S.clock * 60); n.g.rotation.z = -n.side * weak * .1; n.halo.material.opacity = .35 + blink * .65; }
+    const floor = Math.min(N, Math.ceil((S.y + 4.7) / F)), to = floor * F, before = S.car; S.car = Math.max(S.car, Math.min(to, S.car + d * 4.5)); if (S.car >= to - .001 && before < to - .001) { fx('jingle'); S.shake = .12; }
+    if (fight) { if (!S.plan.length && S.clock > S.next) rain(); if (S.plan.length) drop(); if (S.y > TOP - 1.7) { S.mode = 'wait'; show(); say(); fx('secret'); wipe(() => go('roof')); } }
+    S.x += (xOf(S.lane) - S.x) * Math.min(1, d * 16); const lean = xOf(S.lane) - S.x, swing = Math.sin(S.y * 5.5), inside = S.nook ? 1 : 0; S.sit = lerp(S.sit || 0, inside, Math.min(1, d * 12)); hero.position.set(S.x, S.y, .34 + Math.abs(lean) * .35 - S.sit * .24); hero.rotation.set(0, PI * (1 - S.sit), lean * .5 * (1 - S.sit)); H.arms.forEach((a, i) => { a.rotation.x = lerp(-2.75 + (i ? 1 : -1) * swing * .35, 0, S.sit); a.rotation.z = (i ? 1 : -1) * lerp(-.22, .35, S.sit); }); H.head.rotation.x = -.35 * (1 - S.sit);
     shaft.set.car.position.y = S.car; const hide = ease(S.car - S.y, 1.6, 3); rabbi.position.set(0, S.car + 1.35 - .45 * hide + .05 * Math.sin(S.clock * 5), .2); rabbi.rotation.set(0, 0, PI); B.arms.forEach((a, i) => { a.rotation.x = 0; a.rotation.z = (i ? 1 : -1) * (S.throwing > 0 && (S.last > 0) === !i ? 1.1 + S.throwing * 3 : 2.3 + .15 * Math.sin(S.clock * 7 + i)); });
     climb.children[0].style.bottom = clamp(S.car / TOP, 0, 1) * 100 + '%'; climb.children[1].style.bottom = clamp(S.y / TOP, 0, 1) * 100 + '%';
   };
@@ -209,7 +240,7 @@ function open(host, done, from = 'dreidels') {
     if (part === 'dreidels') { const start = () => { goal.hidden = true; S.mode = 'fight'; S.safe = 1; song('trap'); show('foe'); say('Drag to move and dodge'); after(.6, dreidels); }; show(); if (again) start(); else { const w = typeof (window.WORDS || {}).bossGoal === 'string' ? { thought: WORDS.bossGoal } : node('bossGoal'); goal.textContent = w && w.thought || GOAL; goal.hidden = false; begin = start; S.shown = S.clock; play([[4.2, q => { const k = Math.min(1, q * 1.9); eye.set(lerp(1.6, 0, ease(k)), lerp(1.7, 3, ease(k)), lerp(-.6, 3, ease(k))); look.set(0, 1.5, BZ); B.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * lerp(.5, 1.9, Math.sin(k * PI))); }, () => { snap(); fx('rumble'); }]], start); } }
     if (part === 'latkes') { S.mode = 'fight'; song('dubstep'); show('foe', 'Grab'); say('Dodge, or tap Grab when the ring turns gold'); after(1, latkes); }
     if (part === 'escape') escape();
-    if (part === 'shaft') { enter(shaft); pet('back'); song('orchestra'); Object.assign(S, { mode: 'fight', y: from, x: -.8, lane: -1, car: Math.max(2, Math.ceil((from + 4.7) / F)) * F, due: 0, next: S.clock + 1.2, slip: 0, same: 0, last: 0 }); B.cape.visible = false; B.pan.visible = false; rabbi.scale.setScalar(1.1); show('climb'); say('Swipe to switch ropes'); stepShaft(0); }
+    if (part === 'shaft') { enter(shaft); pet('back'); song('orchestra'); Object.assign(S, { mode: 'fight', y: from, x: 0, lane: 0, nook: null, hid: 0, sit: 0, want: null, warn: 0, plan: [], wave: WAVES.filter(y => y < from).length, car: Math.max(2, Math.ceil((from + 4.7) / F)) * F, next: S.clock + .4, slip: 0, last: 0 }); shaft.set.nooks.forEach(n => n.gone = 0); B.cape.visible = false; B.pan.visible = false; rabbi.scale.setScalar(1.1); show('climb'); say('Swipe to switch ropes'); stepShaft(0); }
     if (part === 'roof') { enter(roof); pet([-2.3, .06, -.1]); song('ballet'); show(); rabbi.position.set(0, 0, 0); hero.position.set(-1.35, 0, .35); hero.rotation.y = PI / 2; H.head.rotation.x = 0; S.come = S.cheer = 0; roof.set.pen.visible = roof.set.santa.visible = false; B.hat.rotation.z = -.42; B.pan.visible = false; loops.children.forEach(o => o.visible = false); S.tied = S.lap = 0; S.dizzy = 1.6; play([[1.6, () => {}, () => { fx('thud'); fx('bark'); burst(V(0, 1, .4), 20); }]], () => talk('bossCaught', () => { S.mode = 'tie'; show('', 'Tie'); act.classList.add('near'); say('Tap to wrap the rope'); })); }
     if (S.mode !== 'scene') snap();
   };
@@ -226,12 +257,12 @@ function open(host, done, from = 'dreidels') {
   const aimUp = e => { if (!aim || aim.id !== e.pointerId) return; if (e.type !== 'pointerup') aim = null; else if (aim.p > 0) shoot(); else if (aim.fresh) { aim.fresh = false; aim.id = null; if (aim.mouse) [aim.x, aim.y] = seen(aim.o); } else aim = null; };
   canvas.addEventListener('pointermove', aimMove); canvas.addEventListener('pointerup', aimUp); canvas.addEventListener('pointercancel', aimUp);
   const down = e => { if (aimDown(e) || joy || S.mode === 'talk') return; joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, t: S.clock }; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} if (S.part !== 'shaft' && S.mode === 'fight') { const r = root.getBoundingClientRect(); stick.hidden = false; stick.style.left = e.clientX - r.left + 'px'; stick.style.top = e.clientY - r.top + 'px'; stick.firstChild.style.transform = ''; } };
-  const move = e => { if (!joy || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x, dy = e.clientY - joy.y; if (S.part === 'shaft') { if (Math.abs(dx) > 22) { hop(Math.sign(dx)); joy.x = e.clientX; joy.swiped = true; } return; } const n = Math.hypot(dx, dy) || 1, k = Math.min(1, n / 46); joy.dx = dx / n * k; joy.dy = dy / n * k; stick.firstChild.style.transform = `translate(${joy.dx * 34}px,${joy.dy * 34}px)`; };
-  const up = e => { if (!joy || e.pointerId !== joy.id) return; if (S.part === 'shaft' && !joy.swiped && e.type === 'pointerup') { const r = root.getBoundingClientRect(); hop(e.clientX - r.left < r.width / 2 ? -1 : 1); } joy = null; stick.hidden = true; };
+  const move = e => { if (!joy || e.pointerId !== joy.id) return; let dx = e.clientX - joy.x, dy = e.clientY - joy.y; if (S.part === 'shaft') { if (Math.abs(dx) > 30) { hop(Math.sign(dx)); joy.x = e.clientX; joy.swiped = true; } return; } const n = Math.hypot(dx, dy) || 1, k = Math.min(1, n / 46); joy.dx = dx / n * k; joy.dy = dy / n * k; stick.firstChild.style.transform = `translate(${joy.dx * 34}px,${joy.dy * 34}px)`; };
+  const up = e => { if (!joy || e.pointerId !== joy.id) return; if (S.part === 'shaft' && !joy.swiped && e.type === 'pointerup') { const r = root.getBoundingClientRect(); const at = seen({ x: S.x, z: .3 }, S.y)[0]; hop(e.clientX - r.left < at ? -1 : 1); } joy = null; stick.hidden = true; };
   const press = () => { if (S.mode === 'tie') return tie(); if (S.mode !== 'fight') return; if (S.part === 'latkes') return grab(); if (S.part !== 'dreidels') return; if (aim) return shoot(); const o = kickable() && downs().sort((a, b) => Math.hypot(a.x - S.x, a.z - S.z) - Math.hypot(b.x - S.x, b.z - S.z))[0]; if (o) aim = { o, id: 'key', a: 0, p: .7 }; }; // keys: space picks the nearest one, the arrows aim, space again kicks
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   act.addEventListener('pointerdown', e => { e.preventDefault(); press(); }); act.addEventListener('contextmenu', e => e.preventDefault());
-  const onKey = e => { const on = e.type === 'keydown', k = e.key.toLowerCase(); if (on && !e.repeat && !goal.hidden && (k === ' ' || k === 'enter') && e.target !== skip) { e.preventDefault(); return hurry(); } const dir = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }[k]; if (dir) { if (on && !e.repeat && S.part === 'shaft') hop(dir === 'l' ? -1 : dir === 'r' ? 1 : S.lane); keys[dir] = on; e.preventDefault(); } if ((k === ' ' || k === 'enter') && !(e.target.closest && e.target.closest('button') && e.target !== act)) { if (S.mode === 'fight' || S.mode === 'tie') e.preventDefault(); if (on && !e.repeat) press(); } };
+  const onKey = e => { const on = e.type === 'keydown', k = e.key.toLowerCase(); if (on && !e.repeat && !goal.hidden && (k === ' ' || k === 'enter') && e.target !== skip) { e.preventDefault(); return hurry(); } const dir = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }[k]; if (dir) { if (on && !e.repeat && S.part === 'shaft') hop(dir === 'l' ? -1 : dir === 'r' ? 1 : 0); keys[dir] = on; e.preventDefault(); } if ((k === ' ' || k === 'enter') && !(e.target.closest && e.target.closest('button') && e.target !== act)) { if (S.mode === 'fight' || S.mode === 'tie') e.preventDefault(); if (on && !e.repeat) press(); } };
   const blur = () => { for (const k in keys) keys[k] = false; joy = aim = null; stick.hidden = true; };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', blur);
 
@@ -264,7 +295,7 @@ function open(host, done, from = 'dreidels') {
   const frameCam = (d, now) => {
     const wide = cam.aspect, k = now ? 1 : Math.min(1, d * 4), half = 2 * Math.atan(.27 / wide) * 180 / PI; let e, l;
     if (S.at === stage) { if (S.part === 'dreidels' && S.mode === 'scene' && S.hits === 0) { cam.fov = 50; e = eye; l = look; } else { const kicks = S.part === 'dreidels', f = kicks ? .15 : .55; /* wider and steadier here, so every fallen dreidel stays on screen */ cam.fov = kicks ? clamp(half * 1.17, 40, 70) : clamp(half, 38, 62); e = V(S.x * f, 5.4, 9.8 + (Math.max(S.z, 2) - 3) * .5); l = V(S.x * f * .73, .1, -1.1); if (S.part === 'escape') { e.set(0, 3.6, 5.5); l.set(0, 1.9, -5); } } }
-    else if (S.at === shaft) { cam.fov = clamp(2 * Math.atan(.335 / wide) * 180 / PI, 46, 66); e = V(S.x * .15, S.y + .7, 7.4); l = V(S.x * .1, S.y + 2.75, 0); }
+    else if (S.at === shaft) { cam.fov = clamp(2 * Math.atan(.355 / wide) * 180 / PI, 46, 76); e = V(S.x * .15, S.y + .7, 7.4); l = V(S.x * .1, S.y + 2.75, 0); }
     else { S.wide = now ? 0 : lerp(S.wide || 0, S.tied === 6 ? 1 : 0, Math.min(1, d * 3)); /* room for the two who fetch him */ const x = .15 * (1 - S.wide), z = 7.6 + (wide < 1 ? 1.3 * S.wide : 0); cam.fov = clamp(2 * Math.atan(.38 / wide) * 180 / PI, 36, 62); e = V(x, 2.5, z); l = V(x, 1.05, 0); if (panel.hidden === false) l.y = wide > 1.2 ? -.15 : .45; }
     if (e !== eye) { eye.lerp(e, k); look.lerp(l, k); if (S.at === shaft && !now) { eye.y = lerp(eye.y, e.y, Math.min(1, d * 6)); } } cam.position.copy(eye); if (S.shake > 0) cam.position.add(V(R(.2, -.2) * S.shake, R(.2, -.2) * S.shake, 0)); cam.lookAt(look); cam.updateProjectionMatrix();
   };
@@ -291,7 +322,7 @@ function open(host, done, from = 'dreidels') {
   const leave = won => { if (shut) return; shut = true; cancelAnimationFrame(raf); timers.length = 0; removeEventListener('resize', size); removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('blur', blur); for (const r of [stage, shaft, roof]) r.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) m.dispose(); }); renderer.dispose(); renderer.forceContextLoss(); root.remove(); if (was) song(was); done(won); };
   addEventListener('resize', size); for (const e of [stick, bubble, panel, hint, ring, arrow]) e.visible !== undefined ? e.visible = false : e.hidden = true; bars(); size(); go(from); size();
   const step = (s = 1 / 60) => { for (let t = s; t > 1e-6 && !shut; t -= 1 / 60) live(Math.min(t, 1 / 60)); }; if (!self.HOLD) raf = requestAnimationFrame(loop);
-  return { step, draw: () => shut || draw(), state: S, toys, go, incoming, hop, press, seen, ripe, get aim() { return aim; }, get job() { return job; }, get over() { return shut; } };
+  return { step, draw: () => shut || draw(), state: S, toys, nooks: shaft.set.nooks, go, incoming, hop, press, seen, ripe, get aim() { return aim; }, get job() { return job; }, get over() { return shut; } };
 }
 window.BOSS = { open };
 })();
