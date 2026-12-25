@@ -116,6 +116,9 @@ window.WORDS = {
   // When her design is done: the one with the magnifying glass, then (only if she has not been to the travel shop yet) on the way out
   jewelryGasp: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
   jewelryNext: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
+  // The travel shop, after he has thrown the bell out the window: whatever she does, then if she picks "shoot him"
+  travelHelp: ['for help, ring the bell'],
+  travelSarajevo: ["Sarajevo is the first city I died in and the only woman I've ever loved.", 'I used to think that we are here as beautiful mistakes of an abandoned god.', 'Then I met Sarajevo.'],
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
