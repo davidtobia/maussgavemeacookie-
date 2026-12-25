@@ -152,6 +152,7 @@ const SOUND = window.SOUND = {
     if (kind === 'pray') [60, 67, 72, 76, 79].forEach((n, i) => { const f = 440 * 2 ** ((n - 69) / 12); tone('sine', f, f, 4.4 - i * .4, .09, i * .45); tone('sine', f * 2.003, f * 2.003, 3 - i * .3, .03, i * .45); }); if (kind === 'buzz') for (const w of [0, .2]) { tone('square', 92, 88, .13, .1, w); tone('sine', 184, 178, .13, .16, w); }
     if (kind.startsWith('talk')) { const f = +kind.slice(4) * (.9 + Math.random() * .25); tone('triangle', f, f * .88, .11, .1); tone('sawtooth', f * 2, f * 1.7, .08, .025); }
     if (kind === 'gulp') { tone('sine', 420, 190, .1, .3); tone('sine', 240, 520, .08, .18, .11); } if (kind === 'launch') { air(.9, 700, 3800, 1.1); air(.5, 220, 90, 1.2); tone('sawtooth', 160, 60, .4, .2); } if (kind === 'boom') { tone('sine', 92, 30, 1.5, .7); tone('triangle', 60, 34, 1.9, .3); air(1.6, 420, 90, 1.5); air(.25, 2600, 600, .8); }
+    if (kind === 'growl') { for (let i = 0; i < 9; i++) tone('sawtooth', 96 - i * 2 + (i % 2) * 14, 74, .07, .16, i * .062); air(.55, 260, 170, .4); } if (kind === 'woof') { tone('sawtooth', 270, 105, .2, .26); tone('triangle', 180, 80, .22, .25); air(.14, 700, 300, .5); }
     if (kind === 'secret') [60, 64, 67, 72, 76, 79, 84, 88, 91, 96].forEach((n, i) => voice(ac, room, t + i * .07, n, 'bell', 1));
     if (kind === 'jingle') [76, 79, 83, 88, 91].forEach((n, i) => voice(ac, room, t + i * .06, n, 'bell', .8));
   },

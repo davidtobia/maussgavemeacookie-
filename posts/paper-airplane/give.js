@@ -30,6 +30,8 @@ const CAM = Math.atan2(.55, 1.1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a
 const arc = (o, a, b, u, high) => { o.position.lerpVectors(a, b, u); o.position.y += high * arch(u); }, tall = () => innerWidth < innerHeight, OUT = () => ({ eye: [1.35, 1.75, -2.9], view: [.32, .5, 1], wide: tall() ? 3.9 : 4.6 });
 
 // ---- The window
+// The people down on the street, all at once. Their words come up through the window
+function shout(text) { if (!text) return; const v = HOLE.clone().setY(HOLE.y - .1).project(GAME.cam), x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight, wideness = Math.min(innerWidth * .2, 130); $('shouts').replaceChildren(...[[-1, -.1, -7], [.95, -.62, 6], [-.1, -1.25, -2]].map(([a, b, turn], i) => { const o = document.createElement('b'); o.textContent = text; o.style.cssText = `left:${clamp(x + a * wideness, 84, innerWidth - 84).toFixed(0)}px;top:${clamp(y + b * 62, 110, innerHeight - 60).toFixed(0)}px;--turn:${turn}deg;animation-delay:${i * .16}s`; if (i) o.ariaHidden = 'true'; o.onanimationend = () => o.remove(); return o; })); }
 function toss(k) {
   let o; S.shot = OUT(); const back = k === 'gun', trade = k === 'chicken' && S.wanted && !S.traded; SOUND.fx('creak'); wide = true;
   const throwIt = [[.5, (u, d) => { face(hero, HOLE, d); }], [.28, u => { arms.lift = -1.15 + 1.5 * ease(u); held[k].position.z = -.12 * ease(u); }],
@@ -37,7 +39,7 @@ function toss(k) {
     [.75, (u, d) => { arc(o, HOLE, BELOW, u, 1.1); o.rotation.x -= d * 9; o.rotation.z += d * 5; }]];
   if (!back) S.eaten.push(k);
   if (k === 'carrots') return play(throwIt, () => { drop(o); thanks(); });
-  if (!back && !trade) return play([...throwIt, [.6, (u, d, first) => { if (first) { drop(o); SOUND.fx('thud'); wide = false; } }]], () => finish('window'));
+  if (!back && !trade) return play([...throwIt, [.5, (u, d, first) => { if (first) drop(o); }], [2.3, (u, d, first) => { if (first) { shout(WORDS.streetThanks); film.n = 0; S.wag = 1.5; } if (film.t < .95 && film.t > film.n * .055) { film.n++; SOUND.fx('talk' + (170 + Math.random() * 330 | 0)); } if (u > .85) wide = false; }]], () => finish('window'));
   const sent = back ? 'gun' : 'bazooka', heavy = !back;
   play([...throwIt, [heavy ? 1.3 : .9, (u, d, first) => { if (first) drop(o); if (u > .4 && !o.userData.heard) { o.userData.heard = true; SOUND.fx(heavy ? 'munch' : 'thud'); } }],
     [heavy ? .85 : .7, (u, d, first) => { // somebody throws it back up
@@ -77,7 +79,18 @@ function feed(k) {
   }
   let was = 1; S.eaten.push(k); S.fed = true;
   play([steps, passes, [2.3, (u, d, first) => { if (first) { was = o.scale.x; film.n = 0; S.wag = 3; } const n = Math.floor(u * 4.6); pose.dip = ease(u, 0, .08) * (1 - ease(u, .92, 1)); pose.nod = .5 * pose.dip + .16 * Math.sin(u * 46) * pose.dip; if (film.n <= n && n < 4) { film.n = n + 1; SOUND.fx(k === 'milk' ? 'swipe' : 'munch'); spray(mouth().setY(.25), 7, CRUMBS[k], { up: 1.2, speed: .7, size: .4 }); o.scale.setScalar(Math.max(.001, was * (1 - (n + 1) / 4))); } }],
-    [.7, (u, d, first) => { if (first) { drop(o); SOUND.fx('bark'); } dog.position.y = pose.home.y + .14 * arch(u); }], ...k === 'chinese' ? bows(look) : k === 'eggs' || k === 'cheese' ? hugs(look) : []], over);
+    [.15, (u, d, first) => { if (first) drop(o); }], verdict(k), ...k === 'chinese' ? bows(look) : k === 'eggs' || k === 'cheese' ? hugs(look) : []], over);
+}
+// His verdict, out of five candy canes. Mostly down to the food, and a little down to his mood
+const TASTE = { cheese: 5, eggs: 4, chinese: 4, chicken: 4, milk: 2, carrots: 0 }, CANE = '<svg viewBox="0 0 24 40"><path d="M17.500 36V12.500a6 6 0 0 0-12 0V15"/><path d="M17.500 36V12.500a6 6 0 0 0-12 0V15"/><path d="M17.500 36V12.500a6 6 0 0 0-12 0V15"/></svg>';
+const score = k => k in TASTE ? clamp(TASTE[k] + Math.floor(Math.random() * 3) - 1, k === 'carrots' ? 0 : 1, 5) : 1 + Math.floor(Math.random() * 5);
+function verdict(k) { // the canes come one at a time, and then he barks what he thinks
+  let n, yes, end; return [3, (u, d, first) => {
+    if (first) { n = score(k); yes = n > 2; end = .35 + n * .2; film.n = 0; film.said = 0; if (tall() && innerHeight < 640) S.shot = { ...S.shot, eye: [S.shot.eye[0], S.shot.eye[1] + .42, S.shot.eye[2]] }; /* room for the canes */ think('...', 'dog'); const o = $('idea'); o.className += ' canes'; o.innerHTML = CANE.repeat(5); o.ariaLabel = `${n} of 5 candy canes`; S.think = 3; }
+    const t = film.t; if (film.n < n && t > .3 + film.n * .2) { $('idea').children[film.n++].classList.add('on'); SOUND.fx('pop'); SOUND.fx('clink'); } const q = t - end; if (q < 0) { pose.nod = -.08; return; }
+    if (yes) { if (film.said < 2 && q > .1 + film.said * .32) { if (!film.said++) { S.wag = 3; spray(dog.position.clone().setY(1.3), n * 6, PARTY, { up: 2, speed: 1.1, life: 1.1 }); if (n === 5) SOUND.fx('jingle'); } SOUND.fx('bark'); } pose.nod = -.25 * Math.abs(Math.sin(q * 10)) * (q < .9 ? 1 : 0); dog.position.y = pose.home.y + .2 * Math.abs(Math.sin(q * 7)) * Math.max(0, 1 - q); D.mouth.scale.y = q < .75 ? 1 + 1.6 * Math.abs(Math.sin(q * 10)) : 1; }
+    else { if (!film.said && q > .1) { film.said = 1; S.wag = 0; SOUND.fx('growl'); } if (film.said === 1 && q > .75) { film.said = 2; SOUND.fx('woof'); } S.wag = 0; pose.nod = .16; dog.rotation.y = pose.yaw + .3 * Math.sin(q * 15) * (q > .1 && q < 1.1 ? 1 : 0); D.mouth.scale.y = q > .75 && q < 1 ? 2.2 : 1; }
+    if (q > 1.45) { pose.nod = 0; D.mouth.scale.y = 1; dog.position.y = pose.home.y; dog.rotation.y = pose.yaw; S.think = 0; $('idea').hidden = true; $('idea').ariaLabel = null; return true; } }];
 }
 // Points around him: x to his side, y up, z in front. paws() puts his front paws at two of them
 const local = (x, y, z) => V(x, y, z).applyAxisAngle(UP, pose.yaw).add(pose.home), paws = (l, r) => { dog.updateMatrixWorld(); pose.paws = [dog.worldToLocal(l.clone()), dog.worldToLocal(r.clone())]; };
@@ -138,10 +151,10 @@ function lightUp(pipe, warm, mine, clean) {
 }
 // Carrots: up on his hind legs, and out of the window they go
 function reindeerFood(get, passes, look, over) {
-  let from; S.eaten.push('carrots');
+  let from; S.eaten.push('carrots'); const upright = ([len, run], keep) => [len, (u, d, first) => { const over = run(u, d, first); keep(); return over; }];
   const hold = c => paws(c.clone().add(V(-.13, -.02, 0).applyAxisAngle(UP, pose.yaw)), c.clone().add(V(.13, -.02, 0).applyAxisAngle(UP, pose.yaw)));
   const spot = V(0, 0, 0); play([...passes, [.75, (u, d, first) => { if (first) SOUND.fx('sniff'); pose.dog = ease(u); spot.copy(local(0, .5 + .42 * ease(u), .72 - .1 * u)); get().position.copy(spot); get().rotation.z = .15 * Math.sin(u * 20); hold(spot); }],
-    [.55, () => { spot.copy(local(0, .92, .62)); get().position.copy(spot); hold(spot); pose.nod = .22; }],
+    [.55, () => { spot.copy(local(0, .92, .62)); get().position.copy(spot); hold(spot); pose.nod = .22; }], upright(verdict('carrots'), () => { spot.copy(local(0, .92, .62)); get().position.copy(spot); hold(spot); }),
     [.5, (u, d, first) => { if (first) { wide = true; SOUND.fx('creak'); S.shot = { eye: [.72, 1.25, -1.35], view: [.5, .5, 1], wide: tall() ? 4.9 : 6 }; } pose.yaw = ease2(pose.yaw, Math.atan2(HOLE.x - pose.home.x, HOLE.z - pose.home.z), d); pose.nod = 0; spot.copy(local(0, .92 + .22 * ease(u, .4, 1), .62 - .34 * ease(u, .4, 1))); get().position.copy(spot); hold(spot); }],
     [.7, (u, d, first) => { if (first) { from = get().position.clone(); SOUND.fx('whoosh'); } arc(get(), from, HOLE, u, 1.1); get().rotation.x -= d * 13; get().rotation.z += d * 6; const k = 1 - ease(u, .3, .9); hold(local(0, .95 + .3 * k, .55 + .25 * k)); }],
     [.55, (u, d) => { arc(get(), HOLE, BELOW, u, 1); get().rotation.x -= d * 13; pose.paws = null; }],

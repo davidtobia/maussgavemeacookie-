@@ -79,6 +79,8 @@ window.WORDS = {
   amen: ['done praying, I hope He listens'],
   // The note tied to the gun when it comes back through the window
   returned: 'we already have this, throw us some chicken',
+  // What the people below yell when any other food lands on them
+  streetThanks: 'thank you!',
   // The note that comes back for the carrots
   healed: 'thank you for that miracle drug. I was blind and now I see. I used to need to smoke crack to see but now I am healed. Take my pipe as a token of my gratitude',
   // The dog, whenever she talks to him. It depends on the station that is on. With the ballet, which is on from the start, it also depends on whether he has had anything to eat

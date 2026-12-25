@@ -77,6 +77,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #letter{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:20px;background:#2b1b5266;outline:0}#scrap{max-width:350px;margin:0;padding:58px 34px;font:700 34px/1.15 Caveat,'Segoe Print','Bradley Hand',cursive;text-align:center;color:#2b2333;background:linear-gradient(115deg,#0000 47%,#d9cdb666 48%,#0000 53%),linear-gradient(28deg,#0000 61%,#cfc1a666 62%,#0000 66%),linear-gradient(78deg,#0000 27%,#d9cdb655 28%,#0000 33%),#f7efdc;transform:rotate(3deg);filter:drop-shadow(0 14px 24px #1a0d3599);clip-path:polygon(2% 5%,14% 1%,31% 4%,48% 0,66% 3%,83% 1%,98% 6%,96% 24%,100% 43%,97% 62%,100% 81%,96% 97%,79% 95%,61% 100%,44% 96%,27% 99%,11% 95%,1% 98%,4% 79%,0 60%,3% 41%,0 22%);animation:page .45s cubic-bezier(.2,1.3,.5,1)}
 #thought{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 40px);padding:12px 20px;border-radius:22px;background:#fff3f3;text-align:center;white-space:pre-line;pointer-events:none}
 #thought.says{font-weight:600}#thought.says::before{content:'';position:absolute;left:50%;top:-9px;width:22px;height:22px;margin-left:-11px;border-radius:3px;background:#fff3f3;transform:rotate(45deg)}
+#idea.canes{display:flex;gap:5px;padding:12px 16px}#idea.canes svg{width:26px;height:43px;transform-origin:50% 90%}.canes path{fill:none;stroke:#f1cfda;stroke-width:7;stroke-linecap:round}.canes .on{animation:cane .3s cubic-bezier(.2,1.8,.5,1)}.canes .on path{stroke:#b3123a;stroke-width:8.500}.canes .on path+path{stroke:#fff;stroke-width:6}.canes .on path+path+path{stroke:#e0244c;stroke-width:6;stroke-linecap:butt;stroke-dasharray:4.500 4.500}@media(max-width:360px){#idea.canes{gap:4px;padding:9px 12px}#idea.canes svg{width:22px;height:36px}}@keyframes cane{from{transform:scale(.2) rotate(-40deg)}}
+#shouts b{position:fixed;z-index:2;padding:9px 16px;border-radius:22px;background:#fff3f3;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 8px 24px #1a0d3577;animation:shout 2s both}#shouts b::after{content:'';position:absolute;left:50%;bottom:-7px;width:18px;height:18px;margin-left:-9px;border-radius:3px;background:#fff3f3;transform:rotate(45deg)}@keyframes shout{0%{transform:translate(-50%,60px) scale(.2);opacity:0}14%{transform:translate(-50%,-50%) rotate(var(--turn)) scale(1.12);opacity:1}22%,80%{transform:translate(-50%,-50%) rotate(var(--turn));opacity:1}to{transform:translate(-50%,-90%) rotate(var(--turn));opacity:0}}
 #rant{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}#rant b{position:absolute;margin:-.6em;font:900 40px/1.2 Fredoka,sans-serif;-webkit-text-stroke:.16em #2b1430;paint-order:stroke fill;animation:rant .95s cubic-bezier(.1,.75,.4,1) backwards}@keyframes rant{0%{transform:scale(.1);opacity:0}12%{opacity:1}70%{opacity:1}to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1.25);opacity:0}}
 #rant.lines::before{content:'';position:absolute;inset:-20%;background:repeating-conic-gradient(#fff 0 1.1deg,#fff0 1.5deg 4deg,#fff 4.4deg 4.9deg,#fff0 5.3deg 9deg);-webkit-mask:radial-gradient(#0000 34%,#000 62%);mask:radial-gradient(#0000 34%,#000 62%);animation:lines .16s steps(2) infinite}#rant.soft::before{animation:lines .16s steps(2) 6,fadeout .3s .8s forwards}@keyframes lines{50%{transform:rotate(4deg) scale(1.06)}}@keyframes fadeout{to{opacity:0}}
 #bear{position:fixed;z-index:1;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));width:220px;margin-left:-110px;min-height:54px;text-align:center;background:#d62f72;color:#fff}
@@ -126,7 +128,7 @@ button:focus-visible{outline:3px solid #d62f72}
 </style></head><body>
 <canvas id="c" aria-label="A pink apartment on a snowy Christmas Eve in New York"></canvas>
 <div id="marks" hidden></div>
-<div id="rant" aria-hidden="true" hidden></div>
+<div id="rant" aria-hidden="true" hidden></div><div id="shouts" role="status"></div>
 <button id="bear" hidden>Put the bear down</button>
 <div id="err" hidden>This browser could not start 3D graphics.</div>
 <div id="tap" hidden></div>
@@ -147,28 +149,28 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
 <section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
-<script src="three.min.js?v=29"></script>
-<script src="words.js?v=29"></script>
-<script src="models.js?v=29"></script>
-<script src="music.js?v=29"></script>
-<script src="arms.js?v=29"></script>
-<script src="dance.js?v=29"></script>
-<script src="land.js?v=29"></script>
-<script src="cast.js?v=29"></script>
-<script src="places.js?v=29"></script>
-<script src="sleigh.js?v=29"></script>
-<script src="ride.js?v=29"></script>
-<script src="rides.js?v=29"></script>
-<script src="fire.js?v=29"></script><script src="sober.js?v=29"></script><script src="crash.js?v=29"></script>
-<script src="catch.js?v=29"></script><script src="fall.js?v=29"></script>
-<script src="opening.js?v=29"></script>
-<script src="give.js?v=29"></script>
-<script src="candle.js?v=29"></script><script src="fridge.js?v=29"></script>
-<script src="nut.js?v=29"></script><script src="escape.js?v=29"></script>
-<script src="snack.js?v=29"></script>
-<script src="fun.js?v=29"></script>
-<script src="reels.js?v=29"></script><script src="team.js?v=29"></script>
-<script src="phone.js?v=29"></script>
-<script src="skip.js?v=29"></script>
-<script src="game.js?v=29"></script>
+<script src="three.min.js?v=30"></script>
+<script src="words.js?v=30"></script>
+<script src="models.js?v=30"></script>
+<script src="music.js?v=30"></script>
+<script src="arms.js?v=30"></script>
+<script src="dance.js?v=30"></script>
+<script src="land.js?v=30"></script>
+<script src="cast.js?v=30"></script>
+<script src="places.js?v=30"></script>
+<script src="sleigh.js?v=30"></script>
+<script src="ride.js?v=30"></script>
+<script src="rides.js?v=30"></script>
+<script src="fire.js?v=30"></script><script src="sober.js?v=30"></script><script src="crash.js?v=30"></script>
+<script src="catch.js?v=30"></script><script src="fall.js?v=30"></script>
+<script src="opening.js?v=30"></script>
+<script src="give.js?v=30"></script>
+<script src="candle.js?v=30"></script><script src="fridge.js?v=30"></script>
+<script src="nut.js?v=30"></script><script src="escape.js?v=30"></script>
+<script src="snack.js?v=30"></script>
+<script src="fun.js?v=30"></script>
+<script src="reels.js?v=30"></script><script src="team.js?v=30"></script>
+<script src="phone.js?v=30"></script>
+<script src="skip.js?v=30"></script>
+<script src="game.js?v=30"></script>
 </body></html>
