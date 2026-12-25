@@ -107,8 +107,8 @@ window.WORDS = {
   // The dog, up on his hind legs, once the carrots are out the window
   carrots: 'give me real food not reindeer shit',
 
-  // Santa turns around with his bourbon, once her presents are dealt with. He yells the last one as they take off for the North Pole
-  thatGirl: ["oh! you're THAT girl!", 'I actually have a few people you need to meet and few things I need your help with.', 'Yeeahooooo here we gooooo!'],
+  // Santa turns around with his bourbon, once her presents are dealt with. His eyes glow red on the line with "evil" in it, and after the last one they zoom off to the North Pole
+  thatGirl: ['ohhhhh.... you found some presents', "that means.... you're THAT girl!", 'I was on my way to find you when we got ourselves into a little trouble....', 'but you found my note! I am very good at paper airplanes I entrusted my best friend to get that to you', "thank you for saving christmas for me, but we're not quite done yet", "there's still evil.....", "let's first get you the gifts you deserve before our final stand!"],
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],

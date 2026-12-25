@@ -54,7 +54,7 @@ function clouds(p) {
 }
 
 window.OPENING = {
-  active: false, wreath,
+  active: false, wreath, kit: { paperPlane, mouse },
   begin(scene, cam, canvas, onDone) {
     const O = this, sky = M.group(scene), P = { phase: 'hold', t: 0, clock: 0, z: START, off: V(0, 0, 0), vel: V(0, 0, 0), want: new T.Vector2(), stand: new T.Vector2(), boost: 0, wobble: 0, safe: 0, cheer: 9, spin: 1, yell: 0, wreaths: 0, bumps: 0, f: 0, moved: false }; O.P = P; O.active = true;
     city(sky); clouds(sky); const moon = new T.Mesh(new T.CircleGeometry(13, 48), new T.MeshBasicMaterial({ color: '#ffe9c4', fog: false, toneMapped: false })); moon.position.set(34, 96, 60); moon.rotation.y = Math.PI; sky.add(moon); glowSprite(sky, '#ffd9b0', 70, .5).position.set(34.5, 97, 63);
