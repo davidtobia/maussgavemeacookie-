@@ -114,8 +114,8 @@ window.WORDS = {
   // Mrs. Claus, as she comes into the jewelry workshop
   jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he let's me make any jewlery i want! There are no nos in this shop"],
   // When her design is done: the one with the magnifying glass, then (only if she has not been to the travel shop yet) on the way out
-  jewelryBeautiful: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
-  jewelryNextDoor: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
+  jewelryGasp: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
+  jewelryNext: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
