@@ -164,12 +164,12 @@ function eat(k) { // four bites, or three gulps
 const lip = M.group(H.head, 0, -.115, .315); for (const s of [-1, 1]) { const o = M.ball(lip, .035, '#ffffff', s * .03, 0, 0); o.scale.set(1.3, .6, .5); } const green = M.put(H.head, new T.SphereGeometry(.336, 28, 20), new T.MeshStandardMaterial({ color: '#7fc25a', transparent: true, opacity: 0, roughness: .6, depthWrite: false }), 0, 0, .004); green.scale.y = .92; green.castShadow = false; lip.visible = green.visible = false;
 
 return {
-  kit: { play, finish, arc, face, pose, arms, tall, ease2, spray, puff, hands, PARTY, CAM, settle() { settle = !S.follow; }, get film() { return film; } },
+  kit: { play, finish, arc, face, pose, arms, tall, ease2, spray, puff, hands, PARTY, CAM, settle() { settle = !S.follow; }, open(yes) { wide = yes; }, get film() { return film; } },
   get busy() { return !!film; }, hand, thanks,
   // At the window or beside the dog. Each returns true when it has something to do there, and otherwise the usual thing happens
-  window(plain) { const p = S.plan, k = p || S.carrying; S.plan = null; if (p === 'bazooka') return launch(), true; if (k && (held[k] && k !== 'glass' && k !== 'ball' && k !== 'phone')) return toss(k), true; if (!S.kept.gun && !S.kept.bazooka) return false;
+  window(plain) { const p = S.plan, k = p || S.carrying; S.plan = null; if (p === 'bazooka') return launch(), true; if (k && (held[k] && k !== 'glass' && k !== 'ball' && k !== 'phone' && k !== 'teddy')) return toss(k), true; if (!S.kept.gun && !S.kept.bazooka) return false;
     S.focus = 'window'; choose('', '', [...S.kept.bazooka ? [['Shoot the bazooka out the window', launch]] : [], ...S.kept.gun ? [['Throw the gun out the window', () => { S.kept.gun = false; carry('gun'); toss('gun'); }]] : [], ['Look outside', plain]]); return true; },
-  dog(plain) { const p = S.plan, k = p || S.carrying; S.plan = null; if (k && k !== 'cookies' && k !== 'glass' && k !== 'ball') return feed(k), true; const { kept, dogHas } = S, list = WEAPON.flatMap(w => kept[w] ? [[`Give the dog the ${w}`, () => hand(w)]] : dogHas[w] ? [[`Take the ${w} back`, () => { dogHas[w] = false; kept[w] = true; ARMS.dress(dog)[w === 'gun' ? 'belt' : 'strap'].visible = false; SOUND.fx('swipe'); did('dog'); S.focus = null; }]] : []);
+  dog(plain) { const p = S.plan, k = p || S.carrying; S.plan = null; if (k && k !== 'cookies' && k !== 'glass' && k !== 'ball' && k !== 'teddy') return feed(k), true; const { kept, dogHas } = S, list = WEAPON.flatMap(w => kept[w] ? [[`Give the dog the ${w}`, () => hand(w)]] : dogHas[w] ? [[`Take the ${w} back`, () => { dogHas[w] = false; kept[w] = true; ARMS.dress(dog)[w === 'gun' ? 'belt' : 'strap'].visible = false; SOUND.fx('swipe'); did('dog'); S.focus = null; }]] : []);
     if (!list.length) return false; S.focus = 'dog'; choose('', '', [...list, ['Pet the dog', plain]]); return true; },
   eat, keep(k) { S.kept[k] = true; carry(null); SOUND.fx('click'); }, toss, feed, launch, letter,
   tap() { if (!film || $('idea').hidden || S.voice !== 'dog' || film.t < .8) return !!film; S.think = 0; $('idea').hidden = true; return true; },

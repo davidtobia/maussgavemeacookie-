@@ -9,14 +9,14 @@
 //
 // Before an action: water, takeCookies, putCookies, takeCarrots, putCarrots,
 //                   lamp, window, dog, clock, calendar, radio and stockings (thought only)
-//                   takeBall (the ball on the shelf), throwBall (at the dog), nutcracker (as the close-up opens, thought only)
+//                   takeBall (the ball on the shelf), throwBall (at the dog)
 // In her hand, at the fridge: takeCarrots, takeMilk, takeGun, takeChinese, takeChicken, takeEggs, takeCheese (thought only)
 // On the radio's display:     stationBallet, stationTrap, stationDubstep, stationOrchestra, stationCountry (thought only)
 // Little things she can tap:   tree, teddy, pic, pack, boots, rad, mug, sock, hero (thought only)
 // Thoughts that come by themselves: optional, below
 // On their own:     start (her thoughts right after the poem, one after the other), tv0 to tv3 (one channel each, instead of tv), tv4 (the Christmas movie), dogCaught, pray (on her knees),
 //                   nutCracked, nutShattered, midnightSnack (after the last bite), midnight (getting into bed), phone (picking up her phone in bed),
-//                   cantSleep (once the battery dies), crash (her, seeing him on the floor), santa (him), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
+//                   cantSleep (once the battery dies), crash (her, seeing him on the floor), santa (him, once he has come round), takeOff (before the sleigh), herPresents, notAll, welcomeNorth,
 //                   morning (she wakes up on Christmas day), prize (Santa), lastWords (the very end)
 // Messages on her phone:     contacts, below. textHo2 is still to be written, one piece of text for each message: textHo2: ['...', '...']
 // Optional:         elfAsk, elfWork, elfJoy (the elf she meets when she skips a scene). Nothing shows until they are written
@@ -58,6 +58,23 @@ window.WORDS = {
   hands: ['i should put this down'],
   // Trying to go to bed before her list is done
   tooEarly: ['it\'s still too early! I have more to do!'],
+  // The nutcracker. nutHello: as the game with the nuts opens. nutThanks: once she has put him back together, with a big smile after the first line. nutChoice: what she can say to that
+  nutHello: ['I exist to destroy!'],
+  nutThanks: ['thank you! I don\'t actually like crushing these nuts. My love is in the theater', 'I just want to dance :('],
+  nutChoice: ['keep crushing nuts', 'set him free'],
+  // If he keeps crushing: after three in a row without breaking, and then on his way out of the window
+  nutPurpose: ['thank you for challenging me. I was being soft because I was raised by eight mothers in a polycule in Boise. Thank you Santa Clause for the gift of purpose.'],
+  nutAway: ['Curtis I\'m coming! We will keep this city safe!'],
+  // Once the fire is out: the reindeer, the dog, and what she can do about it. The three answers are snacks, milk and yelling, in that order
+  deerSays: ['Santa\'s not himself!'],
+  dogOnSanta: ['yeah, he\'s wasted lol'],
+  santaChoice: ['get santa snacks', 'throw milk on santa', 'yell at him'],
+  // Then Santa says this whatever she did. The three replies are the lyric, waiting and telling him off. The lyric gets santaPain and then santaWheel. The other two both get santaSpin
+  santaEver: ['do you ever feel....'],
+  feelReplies: ['I hurt myself today to see if I still feel', 'wait for him to finish', 'shut the fuck up santa'],
+  santaPain: ['You focused on the pain..... the only things that\'s real'],
+  santaWheel: ['but really no I\'m just drunk behind the wheel of possibility, wherever it may roam. Do you want to give it a spin? See how it can somehow factor in?'],
+  santaSpin: ['drunk behind the wheel of possibility? wherever it may roam? Do you want to give it a spin? See how it can somehow factor in?'],
   // What she taps to get up from praying
   amen: ['done praying, I hope He listens'],
   // The note tied to the gun when it comes back through the window

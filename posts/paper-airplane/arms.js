@@ -1,6 +1,7 @@
 // The gun, the bazooka, and how the dog wears them.
 //   ARMS.pistol(parent)   a black handgun standing on its grip, about .9 tall, barrel along +x
 //   ARMS.bazooka(parent)  its tube runs along x through the middle, muzzle at +x
+//   ARMS.rifle(parent)    an AK-47 for the nutcracker, about 1.5 long, barrel along +x
 //   ARMS.dress(dog)       gives a dog a holster and a strap, hidden until dog.userData.kit says otherwise
 (() => {
 const T = THREE, M = MODELS, PI = Math.PI, V = (x, y, z) => new T.Vector3(x, y, z);
@@ -31,6 +32,13 @@ function bazooka(p) {
   M.box(g, .03, .13, .03, DEEP, .2, .15, 0, .006); M.put(g, new T.TorusGeometry(.055, .011, 8, 22), GAP, .2, .245, 0).rotation.y = PI / 2; M.box(g, .02, .09, .02, GAP, .64, .165, 0, .004);
   const rocket = M.group(g, .76); along(rocket, .078, .096, .1, DEEP, .03); along(rocket, .03, .078, .13, '#8a2f22', .14); M.ball(rocket, .03, '#e5b92f', .205, 0, 0); Object.assign(g.userData, { rocket, tip: V(.95, 0, 0) }); return g;
 }
+function rifle(p) {
+  const g = M.group(p), STEEL = M.mat('#33363e', .35), DARK = M.mat('#1a1b20', .6), WOOD = M.mat('#a8572a', .55);
+  M.box(g, .46, .15, .1, STEEL, 0, 0, 0, .02); along(g, .052, .052, .4, STEEL, .01, .075); M.box(g, .12, .022, .012, '#0a0a0c', .05, .045, .052, .003); along(g, .012, .012, .05, DARK, .08, .05, .07).rotation.set(PI / 2, 0, 0);
+  M.box(g, .3, .105, .105, WOOD, .36, -.005, 0, .03); along(g, .036, .036, .28, WOOD, .36, .08); along(g, .021, .021, .5, DARK, .66, .01); along(g, .032, .026, .08, DARK, .91, .01); M.box(g, .03, .13, .02, DARK, .8, .08, 0, .006); M.box(g, .05, .05, .04, DARK, .2, .13, 0, .008);
+  side(g, [[-.22, .05], [-.7, -.02], [-.72, -.2], [-.64, -.21], [-.22, -.075]], .08, WOOD); const grip = M.box(g, .075, .2, .07, WOOD, -.17, -.16, 0, .025); grip.rotation.z = -.35; M.put(g, new T.TorusGeometry(.05, .009, 6, 18), DARK, -.05, -.1, 0);
+  for (let i = 0; i < 5; i++) { const m = M.box(g, .105, .085, .062, DARK, .09 + i * i * .009, -.1 - i * .068, 0, .012); m.rotation.z = i * .11; } return g; // the curved magazine
+}
 // A gun hanging from its grip or its slide: barrel is where it points, up is where its top faces
 const aimed = (p, build, size, at, barrel, up, mid) => { const o = M.group(p, ...at), inner = M.group(o); build(inner); inner.position.set(-mid[0], -mid[1], 0); o.scale.setScalar(size); const x = V(...barrel).normalize(), z = x.clone().cross(V(...up)).normalize(), y = z.clone().cross(x); o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z)); return o; };
 const GRIP = [-.4, .3], SLIDE = [0, .75], LEATHER = '#7c4a29', STITCH = '#c98f55';
@@ -44,5 +52,5 @@ function dress(dog) {
 }
 // Puts on whatever he has been given: has = { gun, bazooka }
 function wear(dog, has) { if (!has || !(has.gun || has.bazooka)) return; const k = dress(dog); k.belt.visible = !!has.gun; k.strap.visible = !!has.bazooka; }
-window.ARMS = { pistol, bazooka, aimed, dress, wear, GRIP, SLIDE };
+window.ARMS = { pistol, bazooka, rifle, aimed, dress, wear, GRIP, SLIDE };
 })();

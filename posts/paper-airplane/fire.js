@@ -13,8 +13,8 @@ window.FLAME = (() => {
 
 // Santa's landing set fire to the apartment. She points, and the reindeer at the window blows snow on the flames.
 // Then the presents he dropped go back on the sleigh: she tosses each one to the window and the reindeer heads it up.
-//   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, done })   light(k) starts flame k, begin() hands her the snow
-window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, done }) => {
+//   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done })   meet(resume) comes between the two.   light(k) starts flame k, begin() hands her the snow
+window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = (a, b) => a + Math.random() * (b - a), how = $('how'), canvas = $('c');
 const ROOM = { eye: [.35, .75, -.1], view: [.42, .62, 1.2], wide: 7.6 }; // the window and everything that burns, all in one picture
 const NOSE = V(1.35, 2.13, -3.05), F = { on: false, phase: 'burn', t: 0, clock: 0, idle: 0, aim: null, loaded: 0 }; let calls = 0;
@@ -77,6 +77,7 @@ return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.w
     if (F.phase === 'snow' && burnt()) next('sigh'); // all out. Except for one
     else if (F.phase === 'sigh') { if (F.t > .7 && !hat.want) { hat.want = 1; SOUND.fx('launch'); look({ eye: [.95, 1.25, 1.6], view: [.45, .4, 1.25], wide: 4.4 }); } if (F.t > 1.3) next('hat'); }
     else if (F.phase === 'hat' && !hat.want) { next('cold'); F.aim = null; SOUND.fx('bark'); S.wag = 3; }
+    else if (F.phase === 'cold' && F.t > 1.1 && meet && !F.met) { F.met = true; F.on = false; tell(''); next('meet'); meet(() => { F.on = true; next('cold'); F.t = 1.4; }); }
     else if (F.phase === 'cold' && F.t > 1.5) { next('gifts'); F.used = false; look(ROOM); sleigh.visible = true; SOUND.fx('jingle'); SOUND.fx('whoosh'); gifts.forEach((g, i) => { g.t = -i * .05; g.from.copy(g.o.position); g.state = 'hop'; g.o.userData.v = null; }); }
     if (sleigh.visible) { const k = F.phase === 'gifts' ? ease(F.t, 0, 1.3) : 1, off = F.phase === 'off' ? ease(F.t, .9, 2.2) : 0; F.dip = Math.max(0, (F.dip || 0) - d * 3); sleigh.position.set(DOCK.x + (1 - k) * 9, DOCK.y + (1 - k) * 1.5 + .07 * Math.sin(C * 1.7) - .14 * Math.sin(F.dip * PI) + off * .6, DOCK.z); sleigh.rotation.z = .04 * Math.sin(C * 1.3); }
     if (F.phase === 'gifts') {

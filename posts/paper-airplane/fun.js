@@ -17,7 +17,7 @@ return {
   step(d, still) {
     t += d; for (const key in w) w[key] *= Math.exp(-d * 2.6); const q = still ? 0 : 1;
     tree.rotation.z = q * .06 * k('tree') * Math.sin(t * 21); tree.rotation.x = q * .03 * k('tree') * Math.sin(t * 17); S.twinkle = Math.max(0, (S.twinkle || 0) - d * .6);
-    teddy.scale.set(size * (1 + .22 * k('teddy') * Math.cos(t * 19)), size * (1 - .3 * k('teddy') * Math.cos(t * 19)), size * (1 + .22 * k('teddy') * Math.cos(t * 19)));
+    const z = teddy.userData.size || size; teddy.scale.set(z * (1 + .22 * k('teddy') * Math.cos(t * 19)), z * (1 - .3 * k('teddy') * Math.cos(t * 19)), z * (1 + .22 * k('teddy') * Math.cos(t * 19)));
     pic.rotation.z += (flat + crooked + q * .16 * k('pic') * Math.sin(t * 11) - pic.rotation.z) * Math.min(1, d * 14); pack.position.y = .3 * k('pack') * Math.abs(Math.sin(t * 12)); pack.rotation.z = q * .25 * k('pack') * Math.sin(t * 15);
     boots.forEach((b, i) => b.position.y = k('boots') > .06 ? .2 * Math.max(0, Math.sin(t * 13 + i * PI)) : 0); rad.position.x = 1.35 + q * .03 * k('rad') * Math.sin(t * 44); mugs.forEach((m, i) => m.rotation.z = .5 * k('mug' + i) * Math.sin(t * 18));
     hero.userData.body.rotation.y = k('hero') > .02 && !S.asleep ? (1 - Math.min(1, k('hero') * 1.02)) ** .5 * PI * 2 : 0; if (k('hero') > .2 && !S.asleep) hero.userData.body.position.y += .34 * Math.sin((1 - k('hero')) / .8 * PI);

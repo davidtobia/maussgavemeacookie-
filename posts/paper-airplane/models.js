@@ -124,9 +124,9 @@ M.nutcracker = p => {
   for (const s of [-1, 1]) { cyl(g, .065, .07, .34, '#ffffff', s * .085, .26, 0); box(g, .13, .1, .2, '#2b2333', s * .085, .13, .03, .04); const a = group(g, s * .22, .79, 0); arms.push(a); cyl(a, .05, .05, .34, R, 0, -.17, 0); ball(a, .07, GOLD, -s * .01, 0, 0); ball(a, .05, '#ffd2ae', 0, -.36, 0); }
   cyl(g, .16, .18, .38, R, 0, .62, 0); cyl(g, .185, .185, .06, '#2b2333', 0, .47, 0); for (const y of [.58, .67, .76]) for (const s of [-.06, .06]) ball(g, .02, GOLD, s, y, .165);
   const h = group(g, 0, .92, 0); cyl(h, .125, .125, .22, '#ffd2ae', 0, 0, 0); const jaw = box(h, .15, .1, .08, '#ffffff', 0, -.07, .1, .03);
-  for (const s of [-1, 1]) { ball(h, .02, '#2b2333', s * .05, .05, .12); const k = ball(h, .03, '#ff9db4', s * .085, 0, .1); k.scale.z = .5; } ball(h, .025, '#f2b48c', 0, .02, .135);
+  const eyes = []; for (const s of [-1, 1]) { eyes.push(ball(h, .02, '#2b2333', s * .05, .05, .12)); const k = ball(h, .03, '#ff9db4', s * .085, 0, .1); k.scale.z = .5; } ball(h, .025, '#f2b48c', 0, .02, .135);
   cyl(h, .15, .135, .3, '#2b2333', 0, .25, 0); cyl(h, .155, .155, .04, GOLD, 0, .13, 0); ball(h, .045, GOLD, 0, .25, .14); const sling = group(h, 0, 0, 0), CLOTH = mat('#ffffff', .9); sling.visible = false; for (const s of [-1, 1]) { const b = box(sling, .035, .3, .13, CLOTH, s * .137, .03, .02, .015); b.rotation.z = s * .06; } box(sling, .25, .035, .13, CLOTH, 0, -.125, .02, .015); ball(sling, .035, '#ff8fbd', 0, -.14, .1); for (const s of [-1, 1]) { const b = ball(sling, .045, '#ff8fbd', s * .06, -.14, .1); b.scale.set(1.2, .8, .5); }
-  Object.assign(g.userData, { jaw, arms, head: h, sling }); return g;
+  Object.assign(g.userData, { jaw, arms, head: h, eyes, sling }); return g;
 };
 M.tv = p => {
   const g = group(p, -3.25, 0, 1.55, Math.PI / 2); box(g, 1.75, .5, .7, WOOD, 0, .32, 0, .06); for (const x of [-.42, .42]) { box(g, .74, .3, .04, DARK, x, .33, .35, .02); cyl(g, .035, .035, .05, GOLD, x, .33, .39).rotation.x = Math.PI / 2; }
