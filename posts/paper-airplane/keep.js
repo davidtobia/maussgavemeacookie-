@@ -1,0 +1,11 @@
+// Only in the finished gift: remembers which part she reached on this phone, and offers it if the page closes or reloads
+(() => {
+const KEY = 'place', read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }, write = v => { try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch { if (v && v.story.JEWELRY && v.story.JEWELRY.picture) write({ ...v, story: { ...v.story, JEWELRY: { ...v.story.JEWELRY, picture: '' } } }); } }; // no room for the picture: keep the rest
+const where = () => { const s = GAME.stage; if (OPENING.active) return ''; if (window.PEEK && PEEK.at) return 'peek-' + PEEK.at; if (!s) return GAME.finale ? 'crash' : 'apartment'; return s.pins ? 'sleigh' : s.total !== undefined ? 'score' : s.bag ? 'presents' : s.list ? s.turned ? 'santa' : s.picks ? 'pick' : 'hers' : s.pole ? 'northpole' : s.home ? 'morning' : ''; }; // a ride counts once it is finished
+let waiting = false, last = ''; const save = () => { const at = waiting || self.OVER ? '' : where(), S = SLEIGH.STORY; if (!at) return; const now = [at, ...Object.keys(S), ...Object.values(S.done || {}), ...Object.keys(S.opened || {}), ...Object.keys(S.won || {}), ...S.route || [], ...Object.values(S.plan || {}), S.JEWELRY && S.JEWELRY.title, S.TRAVEL && S.TRAVEL.city].join(); if (now === last) return; last = now; write({ at, story: S }); };
+setInterval(save, 1500); addEventListener('pagehide', save);
+const old = read(); if (!old || !old.at || new URLSearchParams(location.search).has('go')) return;
+waiting = true; const menu = document.createElement('div'); menu.id = 'again'; menu.style.cssText = 'position:fixed;inset:0;z-index:9;display:grid;grid-template-columns:min(300px,80vw);place-content:center;gap:12px;background:#2b1b52';
+const add = (label, run, main) => { const b = document.createElement('button'); b.textContent = label; b.style.cssText = 'text-align:center;min-height:58px' + (main ? ';background:#d62f72;color:#fff' : ''); b.onclick = () => { menu.remove(); waiting = false; run(); }; menu.append(b); };
+add('Keep going', () => { Object.assign(SLEIGH.STORY, old.story); GAME.jump(old.at); }, true); add('Start over', () => write(null)); document.body.append(menu);
+})();
