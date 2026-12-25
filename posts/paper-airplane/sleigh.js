@@ -75,7 +75,7 @@ function globe() {
       const up = V(0, Math.sin(TILT), Math.cos(TILT)), north = V(0, Math.cos(TILT), -Math.sin(TILT)), dir = V(Math.cos(heading), 0, 0).addScaledVector(north, Math.sin(heading)); c.g.position.copy(up).multiplyScalar(R + .62 + .05 * Math.sin(t * 2.4)); c.g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(dir), up, dir)); c.step(d);
       const tall = innerHeight / innerWidth, dist = 8.5 + (tall > 1 ? 4.4 * Math.min(1.8, tall) : 2.6); cam.position.set(0, 2.6, dist); cam.lookAt(0, .5, 0);
       for (const q of pins) q.label.material.opacity = apart(at, q.p) < 5 ? 0 : clamp((q.g.getWorldPosition(V(0, 0, 0)).z - .6) / 1.2, 0, 1);
-      if (!asked && t > .8) { asked = true; plan(chart, key => key ? stage.fly(key) : fade(hers)); }
+      if (!asked && t > .8) { asked = true; const list = () => plan(chart, key => key ? stage.fly(key) : fade(hers)); if (STORY.told) list(); else { STORY.told = true; explain(list); } }
     } };
   chart(STORY.route.filter(k => !STORY.done[k] && STORY.plan[k])); show(stage); return stage;
 }
@@ -87,6 +87,11 @@ const GIFT = '<svg viewBox="0 0 26 26"><path d="M4 12v10h18V12M3 8h20v4H3zM13 8v
 const tap = (b, run) => { // lifting the finger counts, because a phone can swallow the first click after a drag
   b.onpointerup = e => { const r = b.getBoundingClientRect(); if (!e.button && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) run(); }; b.onclick = e => { if (!e.detail) run(); };
 };
+// The first time, a card that says how it works: the job, then what the two icons do, then how to drag
+function explain(then) {
+  const [job, icons, order] = (window.WORDS || {}).howTo || []; if (!job) return then(); const go = document.createElement('button'), row = (cls, text, art) => { const p = document.createElement('p'); p.className = cls; p.innerHTML = art; p.append(Object.assign(document.createElement('span'), { textContent: text })); return p; };
+  go.className = 'go'; go.textContent = 'Choose the cities'; tap(go, () => { if ($('box').hidden) return; SOUND.fx('click'); GAME.shut(); then(); }); GAME.choose('', '', [], 'howto'); $('picks').replaceChildren(row('job', job, ''), row('', icons, `<em><i class="gifts">${GIFT}</i><i class="coal">${COAL}</i></em>`), row('', order, `<em><i class="grip">${GRIP}</i></em>`), go); $('picks').hidden = false;
+}
 function plan(onChange, go) {
   const list = document.createElement('ol'), fly = document.createElement('button'), rows = {}, first = () => order.find(k => STORY.plan[k]); let order = STORY.route.filter(k => !STORY.done[k]);
   const draw = () => {

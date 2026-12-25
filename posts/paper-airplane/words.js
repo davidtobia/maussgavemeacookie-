@@ -75,6 +75,8 @@ window.WORDS = {
   santaPain: ['You focused on the pain.....', 'the only things that\'s real'],
   santaWheel: ['but really no', 'I\'m just drunk behind the wheel of possibility,', 'wherever it may roam.', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
   santaSpin: ['drunk behind the wheel of possibility?', 'wherever it may roam?', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
+  // The card before she picks the cities: the job, the two icons, and the dragging
+  howTo: ['To save Christmas, help Santa deliver gifts across the world.', 'For each city, choose if they deserve presents or coal (coal is shorter, but does not save Christmas)', 'Choose the city order by dragging.'],
   // The reindeer, once the dog has thrown him every present
   deerCalls: ['get in guys! we need to save christmas!'],
   // What she taps to get up from praying
