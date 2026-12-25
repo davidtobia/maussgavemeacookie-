@@ -35,7 +35,8 @@ function hands(canvas, onTap, onDrag) {
 }
 const fade = next => { $('fade').className = 'on'; setTimeout(() => { next(); setTimeout(() => $('fade').className = '', 60); }, self.HOLD ? 0 : 450); };
 const show = stage => { if (GAME.stage && GAME.stage.end) GAME.stage.end(); $('hud').hidden = $('pad').hidden = true; GAME.stage = stage; GAME.lift = 0; };
-const free = scene => scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+// Gives back everything a scene was holding. A picture that is still used elsewhere is simply sent to the graphics card again
+const free = scene => { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh || o.isLight) o.dispose(); for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) m[k].dispose(); }); if (scene.background && scene.background.isTexture) scene.background.dispose(); };
 
 // ---------- The globe ----------
 let earth; const paintEarth = () => earth ||= M.tex(2048, 1024, (g, w, h) => {
