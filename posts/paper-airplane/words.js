@@ -125,7 +125,8 @@ window.WORDS = {
     ask: 'I have some bad news and some bad news which do you want first',
     picks: ['bad news', 'bad news'],
     tracked: ["Ok so we were tracked. Santa IS drunk but he's always drunk.", 'The problem is we were sabotaged!'],
-    nut: ['Yes I love the arts, but I was born for war.', 'And we are at war'],
+    nut: ['Yes I love the arts, but I was born for war.', 'And we are at war', 'just earlier tonight....'],
+    hours: '6 hours earlier...', // on black, as the bar appears
     // After the flashback: the nutcracker, the penguin, and the Rabbi once he has crashed into the snow
     armed: ["The Renegade Rabbi tried to destroy Christmas, but we won't let him!"],
     warned: ['He put a tracker on the sleigh. So now our worst nightmare is here!'],
