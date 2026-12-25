@@ -3,7 +3,7 @@
 (() => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, pick = a => a[Math.random() * a.length | 0];
 // The route: the order of the cities, and what each one gets ('gifts', 'coal', or '' to skip it)
-const CITIES = ['tokyo', 'cairo', 'rio', 'honolulu'], STORY = { points: 0, done: {}, delivered: 0, wanted: 0, route: [...CITIES], plan: Object.fromEntries(CITIES.map(k => [k, 'gifts'])) };
+const CITIES = ['tokyo', 'cairo', 'rio', 'honolulu'], STORY = { score: {} /* the best run in each city */, get points() { return Object.values(this.score).reduce((a, b) => a + b, 0); }, done: {}, delivered: 0, wanted: 0, route: [...CITIES], plan: Object.fromEntries(CITIES.map(k => [k, 'gifts'])) };
 const sky = colors => M.tex(8, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, colors[0]); k.addColorStop(.62, colors[1]); k.addColorStop(1, colors[1]); g.fillStyle = k; g.fillRect(0, 0, w, h); });
 const lights = (scene, k = 1) => { const a = new T.HemisphereLight('#ffe6f0', '#8a6ab0', 1.7 * k), b = new T.DirectionalLight('#ffe3c8', 1.9 * k); b.position.set(-6, 12, 9); scene.add(a, b); };
 
@@ -14,7 +14,7 @@ function crew(scene) {
   for (let i = 0; i < 4; i++) { const r = M.reindeer(g, i === 3); r.position.set(i % 2 ? -.5 : .5, 0, i < 2 ? 2.7 : 4.3); team.push(r); } M.halo(team[3], '#ff5c5c', 1.3, .7).position.set(0, 1.38, .95);
   for (const x of [-.5, .5]) { const c = M.cyl(g, .018, .018, 3.5, '#7a4629', x, .9, 2.6); c.rotation.x = PI / 2; }
   ARMS.wear(dog, GAME.S.dogHas); const dance = DANCE(scene, dog, { userData: { arms: [] } }), mount = M.group(g, -.86, 1.12, .55), gun = M.slingshot(mount); let kick = 0, t = 0;
-  return { g, her, dog, fire() { kick = 1; },
+  return { g, her, dog, santa, team, sleigh: s, gun: mount, fire() { kick = 1; },
     step(d, still) {
       t += d; kick = Math.max(0, kick - d * 4); gun.position.z = -.35 * kick; team.forEach((r, i) => { const k = still ? 0 : Math.sin(t * 9 + i * 1.7); r.position.y = .1 * k; r.userData.legs[0].rotation.x = .65 * k; r.userData.legs[1].rotation.x = -.65 * k; });
       U.body.rotation.z = -.16 + .1 * Math.sin(t * 1.3); U.head.rotation.set(.1 + .12 * Math.sin(t * .9), .25 * Math.sin(t * .6), .28 * Math.sin(t * 1.1)); U.flop.rotation.z = -1 + .3 * Math.sin(t * 2.1); U.eyes.forEach((e, i) => e.scale.y = i ? .45 : .8); U.arms[1].rotation.z = .9 + .3 * Math.sin(t * 1.7);
@@ -67,7 +67,7 @@ function globe() {
     trail = M.put(ball, new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 2, .03, 6), M.glow('#ff8fc0', .6)); trail.castShadow = false;
   };
   const arrive = key => fade(() => STORY.plan[key] === 'coal' ? coalRun(key) : RIDE.dive(key));
-  const stage = { scene, cam, pins, at, chart, end() { free(scene); }, skip() { if (gone) return; gone = true; trip = null; asked = true; GAME.shut(); for (const k of CITIES) STORY.done[k] ||= 'skip'; fade(hers); },
+  const stage = { scene, cam, pins, at, chart, end() { free(scene); }, skip() { if (gone) return; gone = true; trip = null; asked = true; GAME.shut(); for (const k of CITIES) STORY.done[k] ||= 'skip'; fade(ending); },
     fly(key) { const from = { ...at }, to = PLACES[key], x = turn(from.lon, to.lon) * Math.cos((from.lat + to.lat) * PI / 360), y = to.lat - from.lat; trip = { key, from, to, t: 0, T: clamp(Math.hypot(x, y) / 45, 1.3, 3.2), heading: Math.atan2(y, x) }; },
     step(d) {
       t += d; stars(d * .12);
@@ -76,12 +76,14 @@ function globe() {
       const up = V(0, Math.sin(TILT), Math.cos(TILT)), north = V(0, Math.cos(TILT), -Math.sin(TILT)), dir = V(Math.cos(heading), 0, 0).addScaledVector(north, Math.sin(heading)); c.g.position.copy(up).multiplyScalar(R + .62 + .05 * Math.sin(t * 2.4)); c.g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(dir), up, dir)); c.step(d);
       const tall = innerHeight / innerWidth, dist = 8.5 + (tall > 1 ? 4.4 * Math.min(1.8, tall) : 2.6); cam.position.set(0, 2.6, dist); cam.lookAt(0, .5, 0);
       for (const q of pins) q.label.material.opacity = apart(at, q.p) < 5 ? 0 : clamp((q.g.getWorldPosition(V(0, 0, 0)).z - .6) / 1.2, 0, 1);
-      if (!asked && t > .8) { asked = true; const list = () => plan(chart, key => key ? stage.fly(key) : fade(hers)); if (STORY.told) list(); else { STORY.told = true; explain(list); } }
+      if (!asked && t > .8) { asked = true; const list = () => plan(chart, key => key ? stage.fly(key) : fade(ending)); if (STORY.told) list(); else { STORY.told = true; explain(list); } }
     } };
   chart(STORY.route.filter(k => !STORY.done[k] && STORY.plan[k])); show(stage); return stage;
 }
 // A place is finished with once she has flown over it. When nothing on the route is left, her own presents turn up
-function decide(key, what) { STORY.done[key] = what; SOUND.play('ballet'); fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : hers); }
+function decide(key, what) { STORY.done[key] = what; SOUND.play('ballet'); fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : ending); }
+// The score, the flight home with the bag, and then what was in it
+const ending = () => TALLY.start(() => fade(homeward), () => { STORY.done = {}; fade(globe); }), homeward = from => BAG.start(want => { STORY.peeked = false; if (want && window.PEEK) fade(() => inside('PEEK', r => { STORY.peeked = !!(r && r.peeked); hers(); }, 'play')); else fade(hers); }, from);
 
 // What's up next: drag the cities into order, and pick presents or coal for each. Tapping the lit icon again skips the city
 const GIFT = '<svg viewBox="0 0 26 26"><path d="M4 12v10h18V12M3 8h20v4H3zM13 8v14M13 8C5 8 7 1 10 3q2 1 3 5c1-4 1-4 3-5 3-2 5 5-3 5"/></svg>', COAL = '<svg viewBox="0 0 26 26"><path d="M3 17l3-9 8-5 7 5 2 9-6 6H8zM6 8l8 3 7-3M14 11l-3 12"/></svg>', GRIP = '<svg viewBox="0 0 26 26"><path d="M6 9h14M6 17h14"/></svg>';
@@ -146,25 +148,25 @@ function inside(name, done, ...from) {
   const W = window[name], host = $('mini'), own = name === 'BOSS' || name === 'PEEK'; let over = false; GAME.paused = true; host.hidden = false; $('sound').style.zIndex = own ? 1 : ''; // these two have an arrow of their own
   const back = made => { if (over) return; over = true; SKIP.inside(null); host.replaceChildren(); host.hidden = true; $('sound').style.zIndex = ''; GAME.paused = false; done(made); }; W.open(host, back, ...from); SKIP.inside(own ? null : () => W.skip(() => back({ skipped: true })));
 }
+// They stay wrapped, whatever she picked on the warning sign and however well she played
 function hers() {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, .1, 300); scene.background = sky(['#1a1244', '#a4508f']); lights(scene, 1.05); const c = crew(scene); c.g.rotation.y = PI; const puffs = [];
   const cloud = M.group(scene); for (let i = 0; i < 5; i++) M.ball(cloud, 1 + (i % 3) * .5, M.mat('#eadcff', 1), i * 1.3 - 2.6, (i % 2) * .5, 0); for (let i = 0; i < 26; i++) { const o = i ? cloud.clone() : cloud; o.position.set((i % 2 ? 1 : -1) * (5 + i * 37 % 30), -6 - i * 13 % 9, 14 - i * 6); o.scale.setScalar(.8 + (i % 4) * .4); if (i) scene.add(o); puffs.push(o); }
   const city = M.group(scene, 9, -16, -78), K = PLACES.kit; for (let i = 0; i < 18; i++) { const h = 14 + i * 17 % 21, b = new T.Group(); K.bx(b, 3.4, h, 3.4, i % 2 ? '#5b3a86' : '#6d4796'); K.windows(b, 3.4, h, 3.4, h / 2.4 | 0, 3, 1.5); M.scatter(city, b, [[i * 3.9 - 34, 0, i % 3 * 3]]); } // New York on the horizon
   for (const [w, h, y] of [[6, 26, 0], [4.4, 9, 26], [2.6, 5, 35]]) { const b = new T.Group(); K.bx(b, w, h, w, '#7a4fa6'); K.windows(b, w, h, w, h / 2.4 | 0, 3, .8); M.scatter(city, b, [[0, y, 7]]); } M.put(city, new T.ConeGeometry(.9, 11, 8), M.glow('#ff8fbd', 1), 0, 45, 7); M.halo(city, '#ff9c6a', 70, .4).position.set(0, 10, -6);
   const list = (window.GIFTS && GIFTS.length ? GIFTS : [{}, {}, {}]).map((gift, i, all) => { const g = M.group(scene), size = .62, col = ['#ff5c9a', '#ffd34d', '#b18cff', '#7fe0ff'][i % 4]; const body = M.box(g, size, size * .8, size, col, 0, 0, 0, .06), lid = M.group(g, 0, size * .42, 0); M.box(lid, size * 1.1, size * .2, size * 1.1, col, 0, 0, 0, .05); M.box(lid, size * .2, size * .22, size * 1.12, '#fff3f3', 0, 0, 0, .02); M.box(g, size * .2, size * .82, size * 1.02, '#fff3f3', 0, 0, 0, .02); for (const s of [-1, 1]) { const b = M.ball(lid, .1, '#fff3f3', s * .1, .12, 0); b.scale.y = .6; } const glow = M.halo(g, '#ffe2a8', 1.7, .5); glow.position.z = -.3; return { gift, g, lid, glow, x: (i - (all.length - 1) / 2) * .98, open: 0, state: 'here', t: 0 }; });
-  let t = 0, phase = 'rise', ready = false, chosen = false, asking = null; const h = hands($('c'), (x, y) => { if (!ready || x === null || !$('box').hidden) return; let best = null, near = 70; for (const q of list) if (q.state === 'here' || q.state === 'open') { const s = q.g.position.clone().project(cam), r = Math.hypot((s.x + 1) / 2 * innerWidth - x, (1 - s.y) / 2 * innerHeight - y); if (r < near) { near = r; best = q; } } if (best) offer(best); });
+  let t = 0, phase = 'rise', ready = false, asking = null; const h = hands($('c'), (x, y) => { if (!ready || x === null || !$('box').hidden) return; let best = null, near = 70; for (const q of list) if (q.state === 'here') { const s = q.g.position.clone().project(cam), r = Math.hypot((s.x + 1) / 2 * innerWidth - x, (1 - s.y) / 2 * innerHeight - y); if (r < near) { near = r; best = q; } } if (best) offer(best); });
   const send = q => { q.state = 'sent'; q.t = 0; q.from = q.g.position.clone(); SOUND.fx('shoot'); SOUND.fx('jingle'); c.fire(); check(); }, keep = q => { q.state = 'kept'; check(); };
-  const offer = q => { ready = false; asking = q; const then = f => () => { asking = null; ready = true; f(q); if (window.PEEK) next(); }; if (q.state === 'open' || window.PEEK) return GAME.choose('herPresent', '', [['Shoot it to New York', then(send)], ['Leave it in the sleigh', then(keep)]]); GAME.choose('herPresent', '', [['Shoot it to New York', () => { ready = true; send(q); }], ['Peek inside', () => { q.state = 'open'; q.t = 0; SOUND.fx('jingle'); setTimeout(() => GAME.reveal(q.gift, () => offer(q)), self.HOLD ? 0 : 900); }]]); };
-  const check = () => { if (!list.some(q => q.state === 'here' || q.state === 'open')) { ready = false; setTimeout(() => GAME.choose('notAll', '', [['Fly to the North Pole', () => fade(pole)]]), self.HOLD ? 0 : 1900); } };
-  // Open them now, or wait: once she has chosen, they go to New York or stay in the sleigh
-  const next = () => { const q = list.find(q => q.state === 'here' || q.state === 'open'); if (q) setTimeout(() => { if (ready) offer(q); }, self.HOLD ? 0 : 900); };
-  const peek = () => { const W = window.WORDS || {}; W.peekChoice ||= W.herPresents; fade(() => inside('PEEK', r => { chosen = ready = true; STORY.peeked = !!(r && r.peeked); if (STORY.peeked) for (const q of list) { q.state = 'open'; q.t = 0; } next(); })); };
-  const stage = { scene, cam, list, offer, get ready() { return ready; }, end() { h.end(); free(scene); }, get skip() { return (!window.PEEK || chosen) && list.some(q => q.state === 'here' || q.state === 'open') ? () => { GAME.shut(); phase = 'pick'; for (const q of list) if (q.state !== 'sent') q.state = 'kept'; check(); } : null; }, step(d) {
+  const offer = q => { ready = false; asking = q; const then = f => () => { asking = null; ready = true; f(q); next(); }; GAME.choose('herPresent', '', [['Shoot it to New York', then(send)], ['Leave it in the sleigh', then(keep)]]); };
+  const check = () => { if (!list.some(q => q.state === 'here')) { ready = false; setTimeout(() => GAME.choose('notAll', '', [['Fly to the North Pole', () => fade(pole)]]), self.HOLD ? 0 : 1900); } };
+  // One after the other, they go to New York or stay in the sleigh
+  const next = () => { const q = list.find(q => q.state === 'here'); if (q) setTimeout(() => { if (ready) offer(q); }, self.HOLD ? 0 : 900); };
+  const stage = { scene, cam, list, offer, get ready() { return ready; }, end() { h.end(); free(scene); }, get skip() { return list.some(q => q.state === 'here') ? () => { GAME.shut(); phase = 'pick'; for (const q of list) if (q.state !== 'sent') q.state = 'kept'; check(); } : null; }, step(d) {
     t += d; c.g.position.set(0, .15 * Math.sin(t * 1.6), 0); c.g.rotation.z = .04 * Math.sin(t); c.step(d); for (const o of puffs) { o.position.z += d * 9; if (o.position.z > 18) o.position.z -= 156; }
     const tall = innerHeight / innerWidth, k = ease(t, .4, 2.4); cam.position.set(1.8 - 1.2 * k, 3.6, tall > 1 ? 4.4 + tall * 1.5 : 5.8); cam.lookAt(.05, 2, -1.2);
     list.forEach((q, i) => { q.t += d; const u = ease(t, 1 + i * .35, 2.3 + i * .35), seat = V(q.x * (tall > 1 ? .84 : 1.35) + (tall > 1 ? .16 : 0), 3.1 + .08 * Math.sin(t * 2 + i), .9); if (q.state === 'sent') { const v = clamp(q.t / 1.7, 0, 1); q.g.position.lerpVectors(q.from, city.position.clone().add(V(0, 26, 6)), v * v); q.g.position.y += Math.sin(v * PI) * 9; q.g.rotation.x += d * 8; q.g.visible = v < 1; } else if (q.state === 'kept') { q.g.position.lerp(V(q.x * .3, 1.5, .7), Math.min(1, d * 3)); q.g.scale.setScalar(Math.max(.5, q.g.scale.x - d)); } else { q.g.position.lerpVectors(V(0, 1.6, .7), seat, u); q.up = (q.up || 0) + ((q === asking ? 1 : 0) - (q.up || 0)) * Math.min(1, d * 6); q.g.position.y += q.up * .22; q.g.scale.setScalar((.2 + .8 * u) * (1 + .18 * q.up)); q.g.rotation.y = Math.sin(t * .8 + i) * .4; }
-      q.open += ((q.state === 'open' ? 1 : 0) - q.open) * Math.min(1, d * 4); q.lid.position.y = .26 + q.open * .5; q.lid.rotation.z = q.open * .5; q.glow.material.opacity = .35 + .1 * q.open; q.glow.scale.setScalar(1.6 + q.open * .5); });
-    if (phase === 'rise' && t > 3.2) { phase = 'pick'; if (window.PEEK) peek(); else GAME.talk('herPresents', () => ready = true); }
+      });
+    if (phase === 'rise' && t > 3.2) { phase = 'pick'; GAME.talk('herPresents', () => { ready = true; next(); }); }
   } };
   show(stage); return stage;
 }
@@ -185,5 +187,5 @@ function pole(toBoss) {
   const mini = (name, ...from) => inside(name, made => { if (made) STORY[name] = made; else if (name === 'BOSS') STORY.BOSS = {}; hub(); }, ...from);
   show({ scene, cam, pole: true, end() { free(scene); }, get skip() { return window.WORKSHOPS && !arrived ? () => { t = Math.max(t, 1.3); GAME.shut(); hub(); } : null; }, step(d) { t += d; flakes(d); c.step(d, true); elves.forEach((e, i) => { e.position.y = Math.abs(Math.sin(t * 4 + i)) * .16; e.rotation.z = .08 * Math.sin(t * 4 + i); }); const tall = innerHeight / innerWidth; cam.position.set(0, tall > 1 ? 8 : 5, tall > 1 ? 10 + 8.2 * tall : 13); cam.lookAt(0, 3, 0); if (t - d < 1.2 && t >= 1.2) toBoss ? mini('BOSS') : GAME.talk('welcomeNorth', hub); } });
 }
-window.SLEIGH = { STORY, globe: () => fade(globe), decide, start(where) { const f = { sleigh: globe, presents: hers, northpole: pole, boss: () => { for (const [, name] of window.WORKSHOPS || []) STORY[name] ||= {}; pole(!!window.BOSS); }, ending: () => ENDING.start(), morning: () => ENDING.home() }[where]; f ? f() : where.startsWith('ride-') ? RIDE.run(where.slice(5)) : RIDE.dive(where); }, now: { globe, coalRun, hers, pole }, kit: { sky, lights, crew, snowfall, hands, fade, show, free, inside } };
+window.SLEIGH = { STORY, globe: () => fade(globe), decide, start(where) { const f = { sleigh: globe, presents: () => homeward('deer'), bag: homeward, sign: () => homeward('sign'), tally: () => { const q = +new URLSearchParams(location.search).get('points') || 0; CITIES.forEach((k, i) => { STORY.done[k] = q ? 'gifts' : 'coal'; if (q) STORY.score[k] = Math.round(q * [.27, .2, .24, .29][i]); }); ending(); }, northpole: pole, boss: () => { for (const [, name] of window.WORKSHOPS || []) STORY[name] ||= {}; pole(!!window.BOSS); }, ending: () => ENDING.start(), morning: () => ENDING.home() }[where]; f ? f() : where.startsWith('ride-') ? RIDE.run(where.slice(5)) : RIDE.dive(where); }, now: { globe, coalRun, hers, pole }, kit: { GIFT, COAL, earth: paintEarth, onGlobe, sky, lights, crew, snowfall, hands, fade, show, free, inside } };
 })();

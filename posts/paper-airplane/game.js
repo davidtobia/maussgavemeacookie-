@@ -332,7 +332,7 @@ function snap(set, eye, w, h) { renderer.setPixelRatio(1); renderer.setSize(w, h
 window.GAME = { S, ACT, hero, cam, dog, line, ask, carry, table, say, talk, choose, four, give, note, reveal, panel, shut, bedtime, snap, clockText, STEPS, HOOKS, pins, fun, under, go, skipTo, tumble, stage: null, screen: null, lift: 0, slide: 0, paused: false, get finale() { return finale; }, idle: () => !goal, step, draw, get info() { return renderer.info; }, frame(n) { for (let i = 0; i < n; i++) step(.04); draw(); } };
 tune(-1); clock3d.userData.hour.rotation.z = -S.shown / 720 * Math.PI * 2;
 OPENING.begin(scene, cam, $('c'), () => { wide = 5; look.set(-.8, .7, 2); aim(0); musing('start'); }); size();
-// For testing: ?apartment=1 skips the opening, ?go=bed, crash, sleigh, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive
+// For testing: ?apartment=1 skips the opening, ?go=bed, crash, sleigh, tally (with &points=12000), bag, presents, northpole or a city (tokyo, cairo, rio, honolulu) skips further, and ride-tokyo skips the dive
 GAME.jump = to => { OPENING.skip(); $('poem').click(); if (to === 'crash') bedtime(true); else if (to === 'bed') bedtime(); else if (to !== 'apartment') SLEIGH.start(to); };
 const query = new URLSearchParams(location.search), jump = query.get('go') || (query.has('apartment') ? 'apartment' : ''); if (jump) GAME.jump(jump);
 let last = 0; const loop = ms => { slow += ((ms - last > 30 ? 1 : 0) - slow) * .02; if (slow > .65 && sharp > 1) { sharp = sharp > 1.5 ? 1.5 : 1; slow = 0; size(); } step(Math.min(.05, (ms - last) / 1000)); last = ms; draw(); requestAnimationFrame(loop); };

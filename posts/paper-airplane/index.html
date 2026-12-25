@@ -92,6 +92,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(max-width:360px){#picks.set{padding:10px}.face{grid-template-columns:70px 1fr 70px;gap:8px}.knob{width:70px}.knob i{width:64px;height:64px}.readout{padding:6px}.readout b{font-size:25px}.readout span{font-size:15px}}
 @media(max-height:620px){.window{height:50px}.readout{min-height:76px}#picks.set{padding:10px}}
 #mini{position:fixed;inset:0;overflow:auto}
+#white{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}#white.go{animation:white .7s}@keyframes white{0%{opacity:0}12%{opacity:1}}
+#tally{position:fixed;inset:0;pointer-events:none}#tally h2{position:absolute;left:14px;right:14px;top:calc(70px + env(safe-area-inset-top));margin:0;text-align:center;text-wrap:balance;font:600 min(8vw,40px)/1.05 Fredoka,system-ui,sans-serif;color:#fff;-webkit-text-stroke:8px #3a2468;paint-order:stroke fill}
+#tally .pop{animation:muse .35s cubic-bezier(.2,1.8,.5,1)}#tally .final{font-size:min(11.4vw,60px);color:#ffce4d;-webkit-text-stroke:10px #59203f;animation:slam .5s cubic-bezier(.3,1.6,.6,1)}@keyframes slam{from{opacity:0;transform:scale(3) rotate(-8deg)}}
+#tally.e0 .final{color:#c9d3ee;-webkit-text-stroke-color:#232a45}#tally.e1 .final{color:#a8f07a;-webkit-text-stroke-color:#0c3320}#tally.e2 .final{color:#fff;-webkit-text-stroke-color:#b3123a;font-size:min(9.4vw,48px)}#tally.e5 .final{color:#fff;-webkit-text-stroke-color:#d18a12;font-size:min(9.8vw,52px)}
+#tally section{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:auto;padding:14px 18px;border-radius:24px;background:#fff3f3;box-shadow:0 10px 30px #1a0d3588}
+#tally ul{list-style:none;margin:0;padding:0;display:grid;gap:2px 18px}#tally li{display:flex;align-items:center;gap:10px;height:32px;opacity:.35;transition:opacity .2s}#tally li.on{opacity:1}#tally li svg{flex:none;width:24px;height:24px;fill:none;stroke:#d62f72;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#tally li.none svg{stroke:#8f6b7d}#tally li span,#tally p span{flex:1}#tally li i{font-style:normal}#tally li b,#tally output{font-weight:600;font-variant-numeric:tabular-nums}
+#tally p{display:flex;align-items:baseline;margin:6px 0 0;padding-top:6px;border-top:3px dotted #ffc2d0;font-weight:600;font-size:22px}#tally output{font-size:32px;line-height:1.1;color:#d62f72}#tally .bar{position:relative;height:16px;margin-top:8px;border-radius:8px;background:#ffd9e2;overflow:hidden}#tally .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8fbd,#d62f72 60%,#ffb52e)}#tally .bar s{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff3f3}
+#tally .more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#tally .more button{text-align:center}#tally .more .go,#warn .go{background:#d62f72;color:#fff}
+@media(max-height:640px){#tally ul{grid-template-columns:1fr 1fr}#tally li i{display:none}#tally li{gap:6px;height:28px;font-size:16px}#tally li svg{width:20px;height:20px}#tally output{font-size:26px}#tally p{font-size:18px;margin-top:4px;padding-top:4px}#tally section{padding:12px 14px}}@media(max-width:360px){#tally .more button{padding-left:8px;padding-right:8px}}
+@media(orientation:landscape){#tally{left:auto;right:calc(16px + env(safe-area-inset-right));width:min(360px,42vw);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:62px 0 12px}#tally[hidden]{display:none}#tally h2,#tally section{position:static;margin:0;width:100%}#tally h2,#tally .final,#tally.e2 .final,#tally.e5 .final{font-size:min(3.9vw,44px)}}
+#warn{position:fixed;inset:0;display:grid;place-items:center;padding:64px 18px 18px;overflow:auto}#warn::before{content:'';position:fixed;inset:0;background:radial-gradient(#ff2a2a00 30%,#ff2a2a88);animation:alarm 1s infinite alternate}@keyframes alarm{from{opacity:.1}}
+#warn>div{position:relative;width:min(470px,100%);padding:30px 22px 34px;border:8px solid #17121c;border-radius:26px;background:#ffd21f;color:#17121c;text-align:center;box-shadow:0 0 0 6px #ffd21f,0 16px 40px #0009;transform-origin:50% -300px;animation:hang 1.3s cubic-bezier(.3,1.3,.5,1)}@keyframes hang{0%{transform:translateY(-120vh) rotate(7deg)}45%{transform:rotate(-5deg)}70%{transform:rotate(3deg)}88%{transform:rotate(-1deg)}}
+#warn>div::before,#warn>div::after{content:'';position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(-45deg,#17121c 0 14px,#ffd21f 14px 28px)}#warn>div::before{top:0;border-radius:16px 16px 0 0}#warn>div::after{bottom:0;border-radius:0 0 16px 16px}
+#warn>div>i{position:absolute;bottom:100%;width:8px;height:100vh;margin-bottom:12px;background:repeating-linear-gradient(#c9ccd6 0 9px,#7d8296 9px 14px)}#warn svg{display:block;width:92px;height:82px;margin:4px auto 6px;animation:alarm .5s infinite alternate;animation-name:beat}@keyframes beat{to{transform:scale(1.1)}}#warn h2{margin:0;font:600 min(11vw,52px)/1 Fredoka,system-ui,sans-serif;text-wrap:balance}#warn p{margin:10px 0 16px;font-weight:600;font-size:min(5.2vw,22px);line-height:1.2;text-wrap:balance}
+#warn button{display:block;width:100%;min-height:58px;margin-top:10px;text-align:center;font-size:22px;background:#17121c;color:#ffd21f}#warn .go{color:#fff}@media(max-height:500px){#warn{padding:10px 76px}#warn>div{width:min(620px,100%);padding:20px 22px 24px}#warn svg{width:54px;height:46px;margin:0 auto}#warn h2{font-size:32px}#warn p{margin:4px 0 6px;font-size:17px}#warn>div>nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}#warn button{min-height:52px;margin-top:4px;font-size:19px}}
 #fade{position:fixed;inset:0;background:#2b1b52;opacity:0;pointer-events:none;transition:opacity .4s}#fade.on{opacity:1}
 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
 #sound{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;width:48px;height:48px;padding:11px;border-radius:50%;background:#fff3f3}
@@ -141,7 +156,8 @@ button:focus-visible{outline:3px solid #d62f72}
 <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 26 26"><path d="M3 10v6h4l6 5V5L7 10z"/><path class="on" d="M17 9q3 4 0 8M20.5 6q5 7 0 14"/><path class="off" d="M18 10l6 6M24 10l-6 6"/></svg></button>
 <div id="time" hidden></div>
 <section id="hud" hidden><div id="score"></div><div id="points" aria-live="off"></div><div id="power" role="progressbar" aria-label="Special move" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="banner"></div><button id="special" hidden><svg viewBox="0 0 26 26"><path d="M13 2l3.3 7.2 7.7.9-5.7 5.3 1.5 7.7L13 19.2l-6.8 3.9 1.5-7.7L2 10.1l7.7-.9z" fill="currentColor"/></svg><span></span></button></section>
-<div id="fade"></div>
+<section id="tally" hidden></section><section id="warn" hidden></section>
+<div id="white"></div><div id="fade"></div>
 <section id="box" aria-live="polite" hidden><h2 id="title" hidden></h2><p id="line"></p><div id="picks"></div></section>
 <section id="reach" hidden><button id="shut" class="round" aria-label="Close the fridge"><svg viewBox="0 0 26 26"><path d="M7 7l12 12M19 7L7 19"/></svg></button><div id="tag" hidden></div><div id="thought" aria-live="polite" hidden></div><button id="keep" hidden>Done</button><div id="four" hidden></div></section>
 <section id="letter" tabindex="-1" role="dialog" hidden><p id="scrap"></p></section>
@@ -150,28 +166,29 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
 <section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
-<script src="three.min.js?v=33"></script>
-<script src="words.js?v=33"></script>
-<script src="models.js?v=33"></script>
-<script src="music.js?v=33"></script>
-<script src="arms.js?v=33"></script>
-<script src="dance.js?v=33"></script>
-<script src="land.js?v=33"></script>
-<script src="cast.js?v=33"></script>
-<script src="places.js?v=33"></script>
-<script src="sleigh.js?v=33"></script>
-<script src="ride.js?v=33"></script>
-<script src="rides.js?v=33"></script>
-<script src="fire.js?v=33"></script><script src="sober.js?v=33"></script><script src="crash.js?v=33"></script>
-<script src="catch.js?v=33"></script><script src="fall.js?v=33"></script>
-<script src="opening.js?v=33"></script>
-<script src="give.js?v=33"></script>
-<script src="candle.js?v=33"></script><script src="fridge.js?v=33"></script>
-<script src="nut.js?v=33"></script><script src="escape.js?v=33"></script>
-<script src="snack.js?v=33"></script>
-<script src="fun.js?v=33"></script>
-<script src="reels.js?v=33"></script><script src="team.js?v=33"></script>
-<script src="phone.js?v=33"></script>
-<script src="skip.js?v=33"></script>
-<script src="game.js?v=33"></script>
+<script src="three.min.js?v=34"></script>
+<script src="words.js?v=34"></script>
+<script src="models.js?v=34"></script>
+<script src="music.js?v=34"></script>
+<script src="arms.js?v=34"></script>
+<script src="dance.js?v=34"></script>
+<script src="land.js?v=34"></script>
+<script src="cast.js?v=34"></script>
+<script src="places.js?v=34"></script>
+<script src="sleigh.js?v=34"></script>
+<script src="tally.js?v=34"></script><script src="bag.js?v=34"></script>
+<script src="ride.js?v=34"></script>
+<script src="rides.js?v=34"></script>
+<script src="fire.js?v=34"></script><script src="sober.js?v=34"></script><script src="crash.js?v=34"></script>
+<script src="catch.js?v=34"></script><script src="fall.js?v=34"></script>
+<script src="opening.js?v=34"></script>
+<script src="give.js?v=34"></script>
+<script src="candle.js?v=34"></script><script src="fridge.js?v=34"></script>
+<script src="nut.js?v=34"></script><script src="escape.js?v=34"></script>
+<script src="snack.js?v=34"></script>
+<script src="fun.js?v=34"></script>
+<script src="reels.js?v=34"></script><script src="team.js?v=34"></script>
+<script src="phone.js?v=34"></script>
+<script src="skip.js?v=34"></script>
+<script src="game.js?v=34"></script>
 </body></html>

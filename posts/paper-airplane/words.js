@@ -77,6 +77,15 @@ window.WORDS = {
   santaSpin: ['drunk behind the wheel of possibility?', 'wherever it may roam?', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
   // The card before she picks the cities: the job, the two icons, and the dragging
   howTo: ['To save Christmas, help Santa deliver gifts across the world.', 'For each city, choose if they deserve presents or coal (coal is shorter, but does not save Christmas)', 'Choose the city order by dragging.'],
+  // The final score, from the fewest points to the most. tally.js says how many points each one takes
+  endings: ['Christmas not quite saved', 'The Grinch wins', 'Christmas Saved, but There\'s a Big Naughty List', 'Christmas Saved!', 'Best Christmas Ever', 'He is Risen, all your dreams have come true'],
+  // The tags on the presents the dog finds in the bag
+  bagTag: ['New York', 'For: You'],
+  // Then the reindeer looks back at her
+  peakDeer: ["it's only Christmas Eve, but if you want to take a peak I won't tell anyone"],
+  // The warning sign, and the two buttons on it. The first one waits
+  warning: 'SPOILERS AHEAD - PLAY FOR THE CHANCE TO REVEAL YOUR PRESENTS, OR CHOOSE PATIENCE',
+  warningPicks: ['PATIENCE', 'I WANT TO KNOW'],
   // The reindeer, once the dog has thrown him every present
   deerCalls: ['get in guys! we need to save christmas!'],
   // What she taps to get up from praying
