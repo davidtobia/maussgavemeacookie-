@@ -1,7 +1,7 @@
 // The three videos on her phone, played live as little toy scenes. Their words are WORDS.videos, in words.js.
 //   REELS.build(n)   returns { scene, cam, step(seconds, now) }   now = { t, piece, talk, over }
 //   t: seconds into the video, piece: which piece of the line is on, talk: how wide the mouth is (0 to 1), over: seconds since the line ended
-//   REELS.who[n][piece] says who is talking, A or B, and REELS.voice how each of them sounds
+//   REELS.voice[n] is the recording that goes with it
 window.REELS = (() => {
 const T = THREE, M = MODELS, { group, put, box, cyl, ball, glow, tex } = M, PI = Math.PI, TAU = PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b);
 const cone = (g, r, h, m, x, y, z, n = 20) => put(g, new T.ConeGeometry(r, h, n), m, x, y, z), flat = (p, w, h, m, x, y, z) => { const o = put(p, new T.PlaneGeometry(w, h), m, x, y, z); o.castShadow = false; return o; };
@@ -112,7 +112,10 @@ function lake() {
     birds.forEach((g, i) => { const u = (t * .06 + i * .09) % 1; g.position.set(-5 + u * 10, 3.3 + i * .28 + .2 * Math.sin(t + i), -9 + i); g.children.forEach(w => w.rotation.z = w.userData.s * .6 * Math.sin(t * 9 + i)); }); shine.forEach((o, i) => o.material.opacity = .25 + .3 * Math.sin(t * 1.6 + i * 2)); const near = Math.min(1, t / 11); cam.position.set(.12 * Math.sin(t * .2), 1.12, lerp(3.7, 2.8, near) - (is(13) || pray ? .3 * (is(13) ? u : 1) : 0) + (is(7, 8, 9, 10, 11, 12) ? .55 : 0)); cam.lookAt(0, lerp(1.1, 1.12, near) + (is(7, 8, 9, 10, 11, 12) ? .06 : 0), 0);
   } };
 }
-// Where a voice stops for breath: these pieces start a new sentence
-const breath = [[], [2, 4], [4, 5, 6, 8, 11, 12, 13, 14]];
-return { build: n => [shop, podcast, lake][n](), breath, who: ['AAA', 'BBBBB', 'A'.repeat(15)], voice: [{ A: { pitch: 1.15, rate: .92, like: /samantha|zira|aria|jenny|google us|karen|female/i } }, { B: { pitch: .55, rate: .94, like: /aaron|alex|guy|evan|nathan|rocko|reed|daniel|arthur|google uk english male|\bmale/i } }, { A: { pitch: .85, rate: .9, lang: 'en-IN', like: /rishi|prabhat|ravi|\bmale/i } }], person, saltine };
+// The recordings. marks: the second each word begins, end: the second the last one is over. If the words in words.js change, the recordings have to be made again
+const voice = [
+  { file: 'reel1.mp3', end: 2.6, marks: [0, 0.28, 0.57, 0.75, 0.93, 1.16, 1.55, 1.88, 2.31] },
+  { file: 'reel2.mp3', end: 9.87, marks: [0, 0.34, 0.58, 0.72, 1.11, 1.25, 1.54, 1.73, 2.23, 2.52, 2.81, 3.26, 3.44, 3.58, 4.15, 4.36, 4.57, 4.77, 5.16, 5.42, 5.63, 5.92, 6.09, 6.39, 6.55, 6.76, 7.34, 7.63, 8, 8.56, 9.38] },
+  { file: 'reel3.mp3', end: 32.36, marks: [0, 0.22, 0.51, 0.85, 1.26, 1.61, 1.95, 2.18, 2.52, 2.68, 3.4, 3.93, 4.15, 4.56, 5.46, 5.93, 6.16, 6.32, 7.45, 7.95, 8.3, 8.8, 9.65, 10.23, 10.63, 11.63, 11.91, 12.13, 12.59, 12.93, 13.39, 13.73, 14.01, 14.66, 14.88, 15.1, 16.04, 16.35, 16.73, 16.97, 17.28, 17.52, 18.11, 18.35, 18.93, 19.31, 19.69, 20, 20.38, 20.75, 21.07, 21.8, 22.04, 22.28, 22.58, 22.96, 23.4, 23.71, 24.08, 24.46, 25.32, 25.5, 25.76, 26.1, 26.72, 26.98, 27.87, 28.21, 28.77, 29.17, 29.44, 30.34, 30.89, 31.27, 31.65] }];
+return { build: n => [shop, podcast, lake][n](), voice, person, saltine };
 })();

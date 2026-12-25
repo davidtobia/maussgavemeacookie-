@@ -109,12 +109,19 @@ async function change(name) { // the old song keeps playing until the new one is
   try { const record = SONGS[name].record ? await fetchRecord(name) : null; if (want === name && deck.name !== name) load(name, record); }
   catch { if (want === name) want = deck.name; }
 }
-let fuzz = null, wind = null, quiet = false;
+const recordings = {}, recording = file => recordings[file] ||= fetch((window.FILES || {})[file] || file).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(e => { delete recordings[file]; throw e; });
+let duck = null, fuzz = null, wind = null, quiet = false;
 const SOUND = window.SOUND = {
   SONGS, BUS, voice,
   start() { // browsers only allow sound after a tap
-    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; music.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); if (SONGS[want].record) { load('ballet'); change(want); } else load(want); setInterval(SOUND.fill, 100); }
+    if (!on) return; if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { navigator.audioSession.type = 'playback'; } catch {} /* an iPhone on silent still plays it */ ac = new AC(); const squash = ac.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 5; squash.connect(ac.destination); master = ac.createGain(); master.connect(squash); music = ac.createGain(); music.gain.value = .5; ticks = ac.createGain(); ticks.gain.value = outside ? 0 : .25; duck = ac.createGain(); music.connect(duck); duck.connect(master); ticks.connect(master); room = { in: hall(ac, music) }; tick = Math.ceil(ac.currentTime + .2); if (SONGS[want].record) { load('ballet'); change(want); } else load(want); setInterval(SOUND.fill, 100); }
     if (ac.state !== 'running') ac.resume();
+  },
+  // A recorded voice, with the music turned down under it. began: it is loaded and on its way, time: how many seconds of it have been heard
+  ready(file) { if (ac) recording(file).catch(() => {}); },
+  speak(file) {
+    if (!on || !ac) return null; const me = { began: false, failed: false, at: 0, node: null, off: false, get time() { return ac.currentTime - me.at; }, stop() { if (me.off) return; me.off = true; duck.gain.setTargetAtTime(1, ac.currentTime, .15); if (me.node) me.node.stop(); } };
+    recording(file).then(buffer => { if (me.off) return; const s = me.node = ac.createBufferSource(); s.buffer = buffer; s.connect(master); me.at = ac.currentTime + .3; s.start(me.at); s.onended = () => { if (!me.off) duck.gain.setTargetAtTime(1, ac.currentTime, .3); }; me.began = true; duck.gain.setTargetAtTime(.35, ac.currentTime, .1); }).catch(() => { me.failed = true; }); return me;
   },
   play(name) { if (!SONGS[name] || name === want) return Promise.resolve(); want = name; if (!ac) return Promise.resolve(); SOUND.fx('dial'); return change(name); },
   get playing() { return want; },

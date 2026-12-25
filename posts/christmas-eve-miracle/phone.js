@@ -23,34 +23,22 @@ const feed = el('div', 'feed', ...clips.map(c => c.card)); feed.tabIndex = 0; fe
 const LAST = clips.length - 1, GLIDE = 13; let pos = 0, goal = 0, pull = null, wheeled = -1e3;
 const place = () => clips.forEach(c => { const y = c.n - pos; c.card.style.transform = `translateY(${y * 100}%)`; c.card.style.visibility = Math.abs(y) < 1 ? '' : 'hidden'; });
 const burst = card => { const h = svg(HEART); h.className = 'love'; card.append(h); setTimeout(() => h.remove(), 900); };
-// Her phone reads the lines out loud where the browser can. Without a voice the words still come at the same pace
-const synth = window.speechSynthesis; let speaking = null;
-const hush = () => { speaking = null; if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cut = performance.now(); } }; let cut = -1e3; // Safari drops a line that starts right after one was cut off
-function speak(c) {
-  hush(); if (!synth || !SOUND.on) return; const who = REELS.who[c.n], me = speaking = { began: false, ended: false, quiet: 0, left: 0, lost: 0, run: null, word: 0, runs: [] }, all = synth.getVoices(), runs = me.runs; let from = 0;
-  c.pieces.forEach((text, i) => { const w = who[i], last = runs[runs.length - 1], n = c.spans[i].length; if (last && last.w === w && !REELS.breath[c.n].includes(i)) { last.text += ' ' + text; last.to += n; } else runs.push({ w, text, from, to: from + n }); from += n; }); me.left = runs.length;
-  for (const r of runs) { // me.runs also keeps hold of every utterance: a browser forgets to say it has finished one that nothing else remembers
-    const u = r.said = new SpeechSynthesisUtterance(r.text), v = REELS.voice[c.n][r.w], fit = all.filter(q => q.lang.replace('_', '-').startsWith(v.lang || 'en-US')), pool = fit.length ? fit : all.filter(q => q.lang.startsWith('en')); u.voice = pool.find(q => v.like.test(q.name)) || pool[r.w === 'B' ? pool.length - 1 : 0] || null; u.lang = u.voice ? u.voice.lang : 'en-US'; u.pitch = v.pitch; u.rate = v.rate; u.volume = .95; const mine = f => e => { if (speaking === me) { me.quiet = 0; f(e); } };
-    u.onstart = mine(() => { me.began = true; me.run = r; me.word = r.from; }); u.onboundary = mine(e => { if (e.name === 'sentence') return; me.run = r; r.marks = true; me.word = r.from + r.text.slice(0, e.charIndex).split(' ').length - 1; });
-    u.onend = mine(() => { me.word = Math.max(me.word, r.to - 1); if (!--me.left) { me.ended = true; if (me.lost) speaking = null; } }); u.onerror = mine(() => { me.lost++; if (!--me.left) speaking = null; }); }
-  const begin = () => { if (speaking !== me) return; if (synth.paused) synth.resume(); for (const r of runs) synth.speak(r.said); }, wait = cut + 130 - performance.now(); wait > 0 ? setTimeout(begin, wait) : begin();
-}
+// Everybody in the videos has a recording, played the same way as the music. Without it the words still come at the same pace
+let speaking = null; const hush = () => { if (speaking) speaking.stop(); speaking = null; }, speak = c => { hush(); speaking = SOUND.speak(REELS.voice[c.n].file); }; REELS.voice.forEach(v => SOUND.ready(v.file));
 const PACE = [2.5, 2.4, 2.3], REST = [2, 2, 3], page = () => goal;
 function turn(n) { if (n > LAST) seenAll(); n = Math.min(LAST, Math.max(0, n)); if (n !== goal) { goal = n; SOUND.fx('swipe'); start(clips[n]); } } // past the last one there is only the message
 const seenAll = () => { if (!S.watched) { S.watched = true; nudge(); } };
-let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1, w: 0, held: 0 }); c.say.replaceChildren(); c.track.style.width = 0; speak(c); };
+let on = null; const start = c => { on = c; Object.assign(c, { t: 0, over: 0, at: -1, piece: -1, w: 0, held: 0, heard: -1, still: 0 }); c.say.replaceChildren(); c.track.style.width = 0; speak(c); };
 function watch() { S.app = 'insta'; show(); pos = goal = 0; pull = null; place(); start(clips[0]); }
 for (const c of clips) c.reel = REELS.build(c.n); // ready before it opens
-// How far the captions have got. They follow the voice, but they are the ones in charge: no voice, or one that stops, gets cut off or never says it has finished,
-// can make them skip a piece. They carry on by themselves, every piece gets its time, and the video waits for the last one to be read
+// How far the captions have got. They follow the recording. If there is none, or it stops halfway, they carry on by themselves and every piece gets its time
 function follow(c, d) {
-  const v = speaking, pace = PACE[c.n], own = c.w + pace * d, end = c.count; if (c.t < .45 || v && !v.began && c.t < 1.6) return; let aim = own;
-  if (v && v.began) { v.quiet += d; const r = v.run, stuck = v.quiet > (r.marks ? 1.6 : (r.to - r.from) / pace * 1.6 + 1.5); if (v.ended) aim = end; else if (!stuck) aim = r.marks ? v.word + .99 : Math.min(own, r.to - .01); if (!v.ended && v.quiet < 3.5) aim = Math.min(aim, end - .01); }
-  c.w = Math.max(c.w, Math.min(aim, c.w + pace * 2.2 * d)); let edge = 0; for (let i = 0; i <= Math.max(0, c.piece); i++) edge += c.spans[i].length; if (c.held < .7) c.w = Math.min(c.w, edge - .01);
+  const v = speaking; if (v && !v.failed && (v.began || c.t < 2)) { const s = v.time, { marks, end } = REELS.voice[c.n]; if (!v.began || s < 0) return; c.still = s === c.heard ? c.still + d : 0; c.heard = s; if (c.still < 1.5) { const next = marks.findIndex(m => m > s); c.w = Math.max(c.w, s > end + .2 ? c.count : (next < 0 ? marks.length : next) - .5); return; } }
+  if (v) hush(); if (c.t < .45) return; c.w += PACE[c.n] * d; let edge = 0; for (let i = 0; i <= Math.max(0, c.piece); i++) edge += c.spans[i].length; if (c.held < .7) c.w = Math.min(c.w, edge - .01);
 }
 function play(c, d) { // one frame of the video that is on
   c.t += d; c.held += d; follow(c, d); const v = speaking, w = c.t < .45 ? -1 : Math.floor(c.w), ended = w >= c.count; if (ended) c.over += d; let i = 0, left = Math.min(Math.max(w, 0), c.count - 1); while (left >= c.spans[i].length) left -= c.spans[i++].length;
-  if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.held = 0; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !(v && v.began)) SOUND.fx('talk' + [330, 105, 130][c.n]); }
+  if (w !== c.at) { if (i !== c.piece) { c.piece = i; c.held = 0; c.say.replaceChildren(...c.spans[i].flatMap((s, k) => k ? [' ', s] : [s])); } c.spans[i].forEach((s, k) => s.className = w >= 0 && k <= left ? 'on' : ''); c.at = w; if (w >= 0 && !ended && !v) SOUND.fx('talk' + [330, 105, 130][c.n]); }
   c.track.style.width = Math.min(1, ended ? 1 : Math.max(0, (w + .5) / c.count)) * 100 + '%'; c.reel.step(d, { t: c.t, piece: c.piece, over: c.over, talk: ended || w < 0 ? 0 : .3 + .7 * Math.abs(Math.sin(c.t * 10.5 + Math.sin(c.t * 4))) });
   if (c.over > REST[c.n] && c.held > 1.4 + .35 * c.spans[i].length && page() === c.n) { c.shown = true; S.seen = Math.max(S.seen, c.n + 1); if (pull) return; if (c.n < LAST) turn(c.n + 1); else { seenAll(); start(c); } }
 }
@@ -99,7 +87,7 @@ const pill = btn('pill', 'Home screen', () => { SOUND.fx('swipe'); S.app = 'home
 const TINT = { home: '#ffc2d6', insta: '#ffe0c8', inbox: '#e6ecff', chat: '#e6ecff' };
 function free() { home.classList.remove('locked'); back.style.visibility = ''; if (S.app !== 'home') pill.hidden = false; }
 function show() { S.idle = 0; home.hidden = S.app !== 'home'; feed.hidden = S.app !== 'insta'; list.hidden = S.app !== 'inbox'; chat.hidden = S.app !== 'chat'; pill.hidden = S.app === 'home' || !S.answered; glass.className = 'glass ' + S.app; if (S.app !== 'insta') { on = null; hush(); } const n = people.filter(p => p.fresh).length; badge.textContent = n; badge.hidden = !n; tint(TINT[S.app]); }
-home.classList.add('locked'); back.style.visibility = 'hidden'; show(); if (synth) synth.getVoices(); // iPhones only load the list once asked
+home.classList.add('locked'); back.style.visibility = 'hidden'; show();
 let warm = 0; // each video is drawn once, a single dot, while the phone comes up. Then none of them has to be made ready in the middle of a swipe
 GAME.screen = (renderer, vw, vh) => { // the videos, drawn into the gap. Two of them while she is between two
   if (warm < clips.length) { const { reel } = clips[warm++]; reel.step(0, { t: 0, piece: 0, over: 0, talk: 0 }); renderer.setScissorTest(true); renderer.setViewport(0, 0, 1, 1); renderer.setScissor(0, 0, 1, 1); renderer.render(reel.scene, reel.cam); renderer.setScissorTest(false); renderer.setViewport(0, 0, vw, vh); }
@@ -120,5 +108,3 @@ return { S, apps, clips, people, turn, watch, inbox, read, page, get on() { retu
   }
 };
 };
-// An iPhone only lets a page talk by itself after it has once talked at a tap, and a drag does not count as one. So every tap says nothing, out loud, until one of them has been heard
-{ const s = window.speechSynthesis, KINDS = ['click', 'touchend', 'keydown'], stop = () => KINDS.forEach(k => removeEventListener(k, say, true)), say = () => { if (s.speaking || s.pending) return; const u = say.u = new SpeechSynthesisUtterance('a'); u.volume = 0; u.rate = 2; u.onstart = u.onend = stop; s.speak(u); }; if (s) KINDS.forEach(k => addEventListener(k, say, true)); }
