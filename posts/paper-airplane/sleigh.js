@@ -3,7 +3,7 @@
 (() => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, pick = a => a[Math.random() * a.length | 0];
 // The route: the order of the cities, and what each one gets ('gifts', 'coal', or '' to skip it)
-const CITIES = ['tokyo', 'cairo', 'rio', 'honolulu'], STORY = { score: {} /* the best run in each city */, get points() { return Object.values(this.score).reduce((a, b) => a + b, 0); }, done: {}, delivered: 0, wanted: 0, route: [...CITIES], plan: Object.fromEntries(CITIES.map(k => [k, 'gifts'])) };
+const CITIES = ['tokyo', 'cairo', 'rio', 'honolulu'], STORY = { score: {} /* the best run in each city */, get points() { return Object.values(this.score).reduce((a, b) => a + b, 0); }, set points(n) { /* always the sum, also when a saved story is put back */ }, done: {}, delivered: 0, wanted: 0, route: [...CITIES], plan: Object.fromEntries(CITIES.map(k => [k, 'gifts'])) };
 const sky = colors => M.tex(8, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, colors[0]); k.addColorStop(.62, colors[1]); k.addColorStop(1, colors[1]); g.fillStyle = k; g.fillRect(0, 0, w, h); });
 const lights = (scene, k = 1) => { const a = new T.HemisphereLight('#ffe6f0', '#8a6ab0', 1.7 * k), b = new T.DirectionalLight('#ffe3c8', 1.9 * k); b.position.set(-6, 12, 9); scene.add(a, b); };
 
@@ -83,7 +83,7 @@ function globe() {
 // A place is finished with once she has flown over it. When nothing on the route is left, her own presents turn up
 function decide(key, what) { STORY.done[key] = what; SOUND.play('ballet'); fade(STORY.route.some(k => !STORY.done[k] && STORY.plan[k]) ? globe : ending); }
 // The score, the flight home with the bag, and then what was in it
-const ending = () => TALLY.start(() => fade(homeward), () => { STORY.done = {}; fade(globe); }), homeward = from => BAG.start(want => { STORY.peeked = false; if (want && window.PEEK) fade(() => inside('PEEK', r => { STORY.peeked = !!(r && r.peeked); hers(); }, 'play')); else fade(hers); }, from);
+const ending = () => TALLY.start(() => fade(homeward), () => { STORY.done = {}; fade(globe); }), homeward = from => BAG.start(want => { STORY.peeked = false; fade(want && window.PEEK ? () => peek('play') : hers); }, from), peek = from => { PEEK.opened = STORY.opened ||= {}; inside('PEEK', r => { STORY.peeked = !!(r && r.peeked); hers(); }, from); };
 
 // What's up next: drag the cities into order, and pick presents or coal for each. Tapping the lit icon again skips the city
 const GIFT = '<svg viewBox="0 0 26 26"><path d="M4 12v10h18V12M3 8h20v4H3zM13 8v14M13 8C5 8 7 1 10 3q2 1 3 5c1-4 1-4 3-5 3-2 5 5-3 5"/></svg>', COAL = '<svg viewBox="0 0 26 26"><path d="M3 17l3-9 8-5 7 5 2 9-6 6H8zM6 8l8 3 7-3M14 11l-3 12"/></svg>', GRIP = '<svg viewBox="0 0 26 26"><path d="M6 9h14M6 17h14"/></svg>';
@@ -145,10 +145,10 @@ function coalRun(key) {
 // ---------- Her own presents ----------
 // Opens a game of its own over this one, and comes back here when it is done
 function inside(name, done, ...from) {
-  const W = window[name], host = $('mini'), own = name === 'BOSS' || name === 'PEEK'; let over = false; GAME.paused = true; host.hidden = false; $('sound').style.zIndex = own ? 1 : ''; // these two have an arrow of their own
+  const W = window[name], host = $('mini'), own = name === 'BOSS' || name === 'PEEK'; let over = false; GAME.paused = true; if (GAME.S.musing) { GAME.S.musing = null; GAME.S.busy = false; } $('idea').hidden = true; host.hidden = false; $('sound').style.zIndex = own ? 1 : ''; // these two have an arrow of their own
   const back = made => { if (over) return; over = true; SKIP.inside(null); host.replaceChildren(); host.hidden = true; $('sound').style.zIndex = ''; GAME.paused = false; done(made); }; W.open(host, back, ...from); SKIP.inside(own ? null : () => W.skip(() => back({ skipped: true })));
 }
-// They stay wrapped, whatever she picked on the warning sign and however well she played
+// They look wrapped here, also when she has opened them
 function hers() {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(46, 1, .1, 300); scene.background = sky(['#1a1244', '#a4508f']); lights(scene, 1.05); const c = crew(scene); c.g.rotation.y = PI; const puffs = [];
   const cloud = M.group(scene); for (let i = 0; i < 5; i++) M.ball(cloud, 1 + (i % 3) * .5, M.mat('#eadcff', 1), i * 1.3 - 2.6, (i % 2) * .5, 0); for (let i = 0; i < 26; i++) { const o = i ? cloud.clone() : cloud; o.position.set((i % 2 ? 1 : -1) * (5 + i * 37 % 30), -6 - i * 13 % 9, 14 - i * 6); o.scale.setScalar(.8 + (i % 4) * .4); if (i) scene.add(o); puffs.push(o); }
@@ -187,5 +187,5 @@ function pole(toBoss) {
   const mini = (name, ...from) => inside(name, made => { if (made) STORY[name] = made; else if (name === 'BOSS') STORY.BOSS = {}; hub(); }, ...from);
   show({ scene, cam, pole: true, end() { free(scene); }, get skip() { return window.WORKSHOPS && !arrived ? () => { t = Math.max(t, 1.3); GAME.shut(); hub(); } : null; }, step(d) { t += d; flakes(d); c.step(d, true); elves.forEach((e, i) => { e.position.y = Math.abs(Math.sin(t * 4 + i)) * .16; e.rotation.z = .08 * Math.sin(t * 4 + i); }); const tall = innerHeight / innerWidth; cam.position.set(0, tall > 1 ? 8 : 5, tall > 1 ? 10 + 8.2 * tall : 13); cam.lookAt(0, 3, 0); if (t - d < 1.2 && t >= 1.2) toBoss ? mini('BOSS') : GAME.talk('welcomeNorth', hub); } });
 }
-window.SLEIGH = { STORY, globe: () => fade(globe), decide, start(where) { const f = { sleigh: globe, presents: () => homeward('deer'), bag: homeward, sign: () => homeward('sign'), tally: () => { const q = +new URLSearchParams(location.search).get('points') || 0; CITIES.forEach((k, i) => { STORY.done[k] = q ? 'gifts' : 'coal'; if (q) STORY.score[k] = Math.round(q * [.27, .2, .24, .29][i]); }); ending(); }, northpole: pole, boss: () => { for (const [, name] of window.WORKSHOPS || []) STORY[name] ||= {}; pole(!!window.BOSS); }, ending: () => ENDING.start(), morning: () => ENDING.home() }[where]; f ? f() : where.startsWith('ride-') ? RIDE.run(where.slice(5)) : RIDE.dive(where); }, now: { globe, coalRun, hers, pole }, kit: { GIFT, COAL, earth: paintEarth, onGlobe, sky, lights, crew, snowfall, hands, fade, show, free, inside } };
+window.SLEIGH = { STORY, globe: () => fade(globe), decide, start(where) { const f = { score: ending, hers, sleigh: globe, presents: () => homeward('deer'), bag: homeward, sign: () => homeward('sign'), tally: () => { const q = +new URLSearchParams(location.search).get('points') || 0; CITIES.forEach((k, i) => { STORY.done[k] = q ? 'gifts' : 'coal'; if (q) STORY.score[k] = Math.round(q * [.27, .2, .24, .29][i]); }); ending(); }, northpole: pole, boss: () => { for (const [, name] of window.WORKSHOPS || []) STORY[name] ||= {}; pole(!!window.BOSS); }, ending: () => ENDING.start(), morning: () => ENDING.home() }[where]; f ? f() : where.startsWith('peek-') ? peek(where.slice(5)) : where.startsWith('ride-') ? RIDE.run(where.slice(5)) : RIDE.dive(where); }, now: { globe, coalRun, hers, pole }, kit: { GIFT, COAL, earth: paintEarth, onGlobe, sky, lights, crew, snowfall, hands, fade, show, free, inside } };
 })();
