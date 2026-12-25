@@ -41,13 +41,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 @media(max-height:480px){#page{font-size:23px;line-height:29px;padding:16px 22px 14px 58px;background:linear-gradient(90deg,#0000 42px,#f29bb5 42px 44px,#0000 44px),repeating-linear-gradient(#0000 0 28px,#c9d3ee 28px 29px) 0 14px,#fffaf0}#page h2{margin-bottom:0}}
 #idea{position:fixed;z-index:2;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 40px));padding:14px 22px;border-radius:24px;background:#fff3f3;text-align:center;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px #1a0d3577;animation:idea .3s}#idea.high{bottom:auto;top:calc(72px + env(safe-area-inset-top))}@keyframes idea{from{opacity:0;transform:translate(-50%,14px)}}
 #idea.by{bottom:auto;transform:none;max-width:min(330px,calc(100vw - 40px));animation:muse .35s cubic-bezier(.2,1.5,.5,1)}@media(max-width:360px){#idea.by{font-size:16px;padding:10px 14px;max-width:calc(100vw - 24px)}}@keyframes muse{from{opacity:0;transform:scale(.6)}}#idea.by::before,#idea.by::after{content:'';position:absolute;left:var(--ax);top:var(--ay);width:16px;height:16px;margin:-8px;border-radius:50%;background:#fff3f3}#idea.says.by::before{border-radius:3px;width:22px;height:22px;margin:-17px -11px;transform:rotate(45deg)}#idea.says.by::after{display:none}#idea.says{font-weight:600}#idea.by::after{left:var(--bx);top:var(--by);width:9px;height:9px;margin:-4.5px}
-#phone{position:fixed;left:50%;bottom:-24px;width:min(80vw,350px,calc(72vh*.54));height:min(72vh,650px);transform:translateX(-50%);animation:lift .5s;transition:transform .7s cubic-bezier(.5,0,.9,.6);filter:drop-shadow(0 0 50px #9fc0ff55)}@keyframes lift{from{transform:translate(-50%,100%)}}
+#phone{position:fixed;left:50%;--h:70vh;bottom:calc(20px + env(safe-area-inset-bottom));width:min(78vw,350px,calc(var(--h)*.56));height:min(var(--h),640px);transform:translateX(-50%);animation:lift .5s;transition:transform .7s cubic-bezier(.5,0,.9,.6);filter:drop-shadow(0 0 50px #9fc0ff55)}@keyframes lift{from{transform:translate(-50%,100%)}}
 #phone .glass{position:absolute;inset:0;border-radius:38px;overflow:hidden;box-shadow:0 0 0 10px #241a33,0 0 0 13px #57456f}#phone.dead .glass::after{content:'';position:absolute;inset:0;z-index:9;background:#000}#phone.drop{transform:translate(-50%,115%) rotate(16deg)}#phone.buzz{animation:buzz .55s}@keyframes buzz{10%,30%,50%,70%,90%{transform:translate(calc(-50% - 4px))}20%,40%,60%,80%{transform:translate(calc(-50% + 4px))}}
 #phone button{min-height:0}#phone .art{display:block}#phone .bar{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 24px 18px;color:#fff;font-size:15px;pointer-events:none;text-shadow:0 1px 4px #0008}.cell{width:28px;height:14px;padding:2px;border:2px solid;border-radius:5px}.cell i{display:block;height:100%;border-radius:1px;background:currentColor}.cell i.low{background:#ff4a4a}#phone .glass.inbox .bar,#phone .glass.chat .bar{color:#3b2340;text-shadow:none}
 #phone .home{position:absolute;inset:0}#phone .home canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}#phone .top{position:relative;padding-top:52px;text-align:center;color:#fff;text-shadow:0 2px 12px #3a1d5299}.big{font-size:60px;line-height:1;font-weight:600}.day{font-weight:600;font-size:16px}
 #phone .apps{position:absolute;left:0;right:0;bottom:calc(52px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:34px}#phone .app{padding:0;background:none;color:#fff;font-size:15px;text-align:center;text-shadow:0 1px 5px #3a1d52;border-radius:20px}.app .art{position:relative;width:70px;height:70px;margin:0 auto 6px;padding:13px;border-radius:19px;box-shadow:0 5px 14px #3a1d5266;text-shadow:none}.app .art svg{width:44px;height:44px;stroke-width:2.2}.app .lens{background:linear-gradient(45deg,#ffb13d,#f0386b 50%,#8b3fd0)}.app .bubble{background:linear-gradient(#6fe08a,#25b957)}.app em{position:absolute;right:-7px;top:-7px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#e8273f;font:600 16px/26px Fredoka,sans-serif}.app.look .art{animation:wag .8s infinite}@keyframes wag{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
 #phone .pill{position:absolute;z-index:4;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));width:150px;height:44px;margin-left:-75px;padding:0;background:none;display:grid;place-items:end center}#phone .pill i{width:112px;height:6px;margin-bottom:9px;border-radius:3px;background:#fff;box-shadow:0 0 6px #0006}#phone .glass.inbox .pill i,#phone .glass.chat .pill i{background:#3b2340;box-shadow:none}
-#phone .feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;outline:0;touch-action:pan-y}#phone .feed::-webkit-scrollbar{display:none}#phone article{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:linear-gradient(#0004,#0000 18%,#0000 68%,#0006)}
+#phone .feed{position:absolute;inset:0;overflow:hidden;outline:0;touch-action:none;user-select:none;-webkit-user-select:none}#phone article{position:absolute;inset:0;overflow:hidden;will-change:transform;background:linear-gradient(#0004,#0000 18%,#0000 68%,#0006)}
 #phone .say{position:absolute;left:16px;right:16px;bottom:max(26%,142px);margin:0;text-align:center;font-weight:600;font-size:clamp(20px,6.4vw,27px);line-height:1.16;color:#fff;-webkit-text-stroke:5px #1d1026;paint-order:stroke fill;pointer-events:none}#phone .say .on{color:#ffe14d}@media(min-aspect-ratio:1/1){#phone .say{font-size:clamp(15px,4.4vh,27px)}}
 #phone .like{position:absolute;right:10px;bottom:84px;width:50px;height:50px;padding:11px;border-radius:50%;background:#0005;color:#fff}#phone .like svg{width:28px;height:28px}#phone .like[aria-pressed=true]{color:#ff4f7d}#phone .like[aria-pressed=true] svg{fill:currentColor}.love{position:absolute;left:50%;top:42%;margin:-55px;width:110px;color:#ff4f7d;animation:love .9s forwards;pointer-events:none}.love svg{width:110px;height:110px;fill:currentColor}@keyframes love{0%{transform:scale(0) rotate(-20deg)}30%{transform:scale(1.15) rotate(-8deg)}70%{transform:scale(1) rotate(-8deg);opacity:1}to{transform:translateY(-60px) scale(1.1);opacity:0}}
 #phone .track{position:absolute;left:0;right:0;bottom:22px;height:3px;background:#fff5}#phone .track i{display:block;height:100%;width:0;background:#fff}
@@ -58,7 +58,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 .dots{display:flex;gap:5px;padding:14px}.dots i{width:9px;height:9px;border-radius:50%;background:#a597ad;animation:dots 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dots{30%{transform:translateY(-5px)}}
 #phone .answers{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 12px calc(38px + env(safe-area-inset-bottom));border-top:1px solid #eadfeb;animation:land .3s}#phone .answers button{min-height:44px;padding:9px 16px;border:2px solid #2f8cff;border-radius:22px;background:#fff;color:#1c6fd6;font:600 16px/1.2 Fredoka,sans-serif;text-align:left}#phone .answers .silent{border-color:#cdbfd4;color:#7f6a86}#phone .chat.waiting .thread{padding-bottom:16px}#phone .home.locked .apps{pointer-events:none}#phone .home.locked .lens{animation:press .5s .75s}@keyframes press{45%{transform:scale(.82)}}#phone .note{position:absolute;z-index:5;left:10px;right:10px;top:40px;display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:9px 12px;border-radius:20px;background:#fffd;color:#3b2340;font-weight:400;box-shadow:0 8px 24px #0005;animation:fall .5s cubic-bezier(.2,1.4,.5,1)}.note b{display:block;font-weight:600}@keyframes fall{from{transform:translateY(-130px)}}
 .slip{position:absolute;z-index:6;left:50%;top:44px;padding:10px 24px;font:700 27px/1.2 Caveat,'Segoe Print',cursive;color:#4a3b7c;background:#fffaf0;border-left:5px solid #f29bb5;box-shadow:0 8px 24px #0004;white-space:nowrap;transform:translateX(-50%) rotate(-2deg);animation:slip 3.4s forwards;pointer-events:none}.slip span{background:linear-gradient(#d62f72,#d62f72) 0 58%/100% 3px no-repeat;animation:strike .5s .9s backwards}@keyframes slip{0%{transform:translate(-50%,-140px) rotate(6deg)}12%,85%{transform:translateX(-50%) rotate(-2deg)}to{transform:translate(-50%,-140px) rotate(6deg)}}
-@media(min-aspect-ratio:1/1){#phone{left:72%;height:min(92vh,660px);width:min(calc(92vh*.54),356px)}}@media(max-height:620px){.theirs,.mine{padding:7px 12px;font-size:15px}.thread{gap:6px;padding-top:12px}.theirs.can{margin-top:12px}#phone .row{min-height:54px}#phone .answers{gap:6px;padding:7px 8px calc(33px + env(safe-area-inset-bottom))}#phone .answers button{min-height:40px;padding:6px 12px;font-size:15px}#phone h3{margin:0 18px 2px;font-size:22px}}
+@media(min-aspect-ratio:1/1){#phone{--h:88vh;left:72%;bottom:max(4vh,18px);height:min(var(--h),660px);width:min(calc(var(--h)*.54),356px)}}@supports(height:1dvh){#phone{--h:70dvh}@media(min-aspect-ratio:1/1){#phone{--h:88dvh}}}@media(max-height:620px){.theirs,.mine{padding:7px 12px;font-size:15px}.thread{gap:6px;padding-top:12px}.theirs.can{margin-top:12px}#phone .row{min-height:54px}#phone .answers{gap:6px;padding:7px 8px calc(33px + env(safe-area-inset-bottom))}#phone .answers button{min-height:40px;padding:6px 12px;font-size:15px}#phone h3{margin:0 18px 2px;font-size:22px}}
 @media(max-height:480px){.big{font-size:40px}#phone .top{padding-top:38px}#phone .apps{bottom:46px}#phone .answers button{padding:4px 10px;font-size:14px}#phone .chat.waiting header{padding:0 0 4px;grid-template-columns:4px 1fr 4px}}
 #hud{position:fixed;inset:0;pointer-events:none}#hud>*{pointer-events:auto}
 #score{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;height:48px;padding:0 18px;border-radius:24px;background:#fff3f3;font-weight:600;font-size:20px;line-height:48px}
@@ -174,42 +174,42 @@ button:focus-visible{outline:3px solid #d62f72}
 <div id="idea" aria-live="polite" hidden></div>
 <section id="mini" hidden></section>
 <section id="elf" hidden><div id="elfBox"><p id="elfLine" hidden></p><div class="ask"><h2>are you sure you want to skip?</h2><div class="pick"><button id="elfYes">Yes</button><button id="elfNo">No</button></div></div><div class="work"><h2>Tap to hammer</h2><div id="elfBar" role="progressbar" aria-label="Toys" aria-valuemin="0" aria-valuemax="12"><i></i></div><button id="elfStay">Stay here</button></div></div></section>
-<script src="three.min.js?v=60"></script>
-<script src="words.js?v=60"></script>
-<script src="models.js?v=60"></script>
-<script src="music.js?v=60"></script>
-<script src="arms.js?v=60"></script>
-<script src="dance.js?v=60"></script>
-<script src="land.js?v=60"></script>
-<script src="cast.js?v=60"></script>
-<script src="places.js?v=60"></script>
-<script src="sleigh.js?v=60"></script>
-<script src="tally.js?v=60"></script><script src="bag.js?v=60"></script><script src="turn.js?v=60"></script><script src="folk.js?v=60"></script><script src="arrive.js?v=60"></script><script src="shrug.js?v=60"></script><script src="war.js?v=60"></script><script src="village.js?v=60"></script><script src="locals.js?v=60"></script><script src="town.js?v=60"></script>
-<script src="ride.js?v=60"></script>
-<script src="rides.js?v=60"></script>
-<script src="fire.js?v=60"></script><script src="sober.js?v=60"></script><script src="crash.js?v=60"></script>
-<script src="catch.js?v=60"></script><script src="fall.js?v=60"></script>
-<script src="opening.js?v=60"></script>
-<script src="give.js?v=60"></script>
-<script src="candle.js?v=60"></script><script src="fridge.js?v=60"></script>
-<script src="nut.js?v=60"></script><script src="escape.js?v=60"></script>
-<script src="snack.js?v=60"></script>
-<script src="fun.js?v=60"></script>
-<script src="reels.js?v=60"></script><script src="team.js?v=60"></script>
-<script src="phone.js?v=60"></script>
-<script src="skip.js?v=60"></script>
-<script src="travel/places.js?v=60"></script>
-<script src="travel/map.js?v=60"></script>
-<script src="travel/props.js?v=60"></script>
-<script src="travel/travel.js?v=60"></script>
-<script src="jewelry/jewelry.js?v=60"></script>
-<script src="boss/boss-cast.js?v=60"></script>
-<script src="boss/boss.js?v=60"></script>
-<script src="bar/bar.js?v=60"></script>
-<script src="peek/gifts.js?v=60"></script>
-<script src="peek/peek.js?v=60"></script>
+<script src="three.min.js?v=61"></script>
+<script src="words.js?v=61"></script>
+<script src="models.js?v=61"></script>
+<script src="music.js?v=61"></script>
+<script src="arms.js?v=61"></script>
+<script src="dance.js?v=61"></script>
+<script src="land.js?v=61"></script>
+<script src="cast.js?v=61"></script>
+<script src="places.js?v=61"></script>
+<script src="sleigh.js?v=61"></script>
+<script src="tally.js?v=61"></script><script src="bag.js?v=61"></script><script src="turn.js?v=61"></script><script src="folk.js?v=61"></script><script src="arrive.js?v=61"></script><script src="shrug.js?v=61"></script><script src="war.js?v=61"></script><script src="village.js?v=61"></script><script src="locals.js?v=61"></script><script src="town.js?v=61"></script>
+<script src="ride.js?v=61"></script>
+<script src="rides.js?v=61"></script>
+<script src="fire.js?v=61"></script><script src="sober.js?v=61"></script><script src="crash.js?v=61"></script>
+<script src="catch.js?v=61"></script><script src="fall.js?v=61"></script>
+<script src="opening.js?v=61"></script>
+<script src="give.js?v=61"></script>
+<script src="candle.js?v=61"></script><script src="fridge.js?v=61"></script>
+<script src="nut.js?v=61"></script><script src="escape.js?v=61"></script>
+<script src="snack.js?v=61"></script>
+<script src="fun.js?v=61"></script>
+<script src="reels.js?v=61"></script><script src="team.js?v=61"></script>
+<script src="phone.js?v=61"></script>
+<script src="skip.js?v=61"></script>
+<script src="travel/places.js?v=61"></script>
+<script src="travel/map.js?v=61"></script>
+<script src="travel/props.js?v=61"></script>
+<script src="travel/travel.js?v=61"></script>
+<script src="jewelry/jewelry.js?v=61"></script>
+<script src="boss/boss-cast.js?v=61"></script>
+<script src="boss/boss.js?v=61"></script>
+<script src="bar/bar.js?v=61"></script>
+<script src="peek/gifts.js?v=61"></script>
+<script src="peek/peek.js?v=61"></script>
 <script>window.WORKSHOPS = [["Jewelry workshop", "JEWELRY", "M7 4h10l5 6-10 11L2 10zM2 10h20M8 10l4 11M16 10l-4 11M7 4l1 6M17 4l-1 6"], ["Travel agency", "TRAVEL", "M2 13l8-1 4-9h2l-1 9h5l2-3h1l-1 5-22 1zM10 14l-2 6h2l5-6"]];</script>
-<script src="ending.js?v=60"></script>
-<script src="game.js?v=60"></script>
-<script src="keep.js?v=60"></script>
+<script src="ending.js?v=61"></script>
+<script src="game.js?v=61"></script>
+<script src="keep.js?v=61"></script>
 </body></html>

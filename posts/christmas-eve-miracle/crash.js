@@ -25,6 +25,7 @@ function pickUp() {
   phone = PHONE({ time(k) { S.minutes = 23 * 60 + 45 + 15 * k; }, tint(c) { shine.color.set(c); }, trouble() { S.done.trouble = true; }, done() { putDown(); think('cantSleep'); look({ eye: [-1.7, 1.0, -2.0], view: [.62, .55, 1.2], wide: 4 }); next('restless'); } });
 }
 S.over = true; walkTo(-.85, -.3); if (straight) SOUND.fx('dong');
+const DOZE = 2.2; // how long she gets to sleep
 // Skipping: from bed to midnight, and from the crash to the sleigh
 const skip = () => {
   GAME.shut(); $('idea').hidden = true; if (F.phase === 'gone') return; const late = glow || F.phase === 'asleep' && F.t > .1; if (late) return leave();
@@ -34,13 +35,13 @@ return { F, get skip() { return F.phase === 'gone' ? null : skip; }, step(d, sti
   F.t += d; F.clock += d; const t = F.t, C = F.clock;
   if (F.phase === 'walk') { if (walkTo.done() || t > 6) { next('tuck'); const inBed = () => { lie(); dark(true); look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next(straight ? 'asleep' : 'lying'); }; if (straight || !wrote('midnight')) { think('midnight'); inBed(); } else GAME.talk('midnight', inBed); } }
   else if (F.phase === 'lying') { if (t > 1.7) { next('phone'); pickUp(); } }
-  else if (F.phase === 'phone') { shine.intensity += (2.6 + .25 * Math.sin(C * 9) - shine.intensity) * Math.min(1, d * 5); phone.step(d, GAME.clockText(S.minutes)); }
-  else if (F.phase === 'restless') { hero.rotation.y = still ? 0 : .5 * Math.sin(t * 2.6) * ease(t, 0, .4) * (1 - ease(t, 2.2, 2.8)); if (t > 2.9) { hero.rotation.y = 0; look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep'); } }
+  else if (F.phase === 'phone') { shine.intensity += (2.6 + .25 * Math.sin(C * 9) - shine.intensity) * Math.min(1, d * 5); $('idea').hidden = true; phone.step(d, GAME.clockText(Math.round(S.minutes))); }
+  else if (F.phase === 'restless') { hero.rotation.y = still ? 0 : .5 * Math.sin(t * 2.6) * ease(t, 0, .4) * (1 - ease(t, 1.3, 1.8)); if (t > 1.9) { hero.rotation.y = 0; look({ eye: [-.55, 1.35, -2.3], view: [.62, .42, 1.2], wide: 5.6 }); next('asleep'); } }
   else if (F.phase === 'tuck') { /* waiting for her thought */ }
   else if (F.phase === 'asleep') {
     if (!F.bong) F.bong = 0; if (F.bong < 5 && t > .7 + F.bong * .85) { F.bong++; SOUND.fx('dong'); }
-    if (t > 4.2 && !glow) { glow = M.halo(scene, '#ff7a5c', 1, 0); glow.position.set(2.6, 6, -34); SOUND.fx('rumble'); SOUND.fx('jingle'); santa = M.santa(scene); santa.scale.setScalar(1.05); santa.visible = false; F.santa = santa; }
-    if (glow) { const k = clamp((t - 4.2) / 2.2, 0, 1); glow.position.lerpVectors(V(2.6, 6, -34), HOLE.clone().add(V(0, .1, -1)), k * k); glow.material.opacity = Math.min(1, k * 2); glow.scale.setScalar(3 + 5 * k * k + Math.sin(C * 30) * .3); S.shake = .22 * k * k; if (k > .75 && !F.jump) { F.jump = true; SOUND.fx('gust'); look({ eye: [.8, 1.15, -.6], view: [.62, .5, 1.2], wide: 5.4 }); } if (k >= 1) { smash(); fire = FIRE({ scene, cam: GAME.cam, S, hero, dog, santa, deer: () => deer, bits, look, say, meet(resume) { sober = F.sober = SOBER({ scene, S, hero, dog, santa, deer, kit, carry, look, say, done: () => GAME.talk('santa', resume) }); }, done: () => GAME.talk('takeOff', leave) }); F.fire = fire; next('tumble'); santa.visible = true; dark(false); } }
+    if (t > DOZE && !glow) { glow = M.halo(scene, '#ff7a5c', 1, 0); glow.position.set(2.6, 6, -34); SOUND.fx('rumble'); SOUND.fx('jingle'); santa = M.santa(scene); santa.scale.setScalar(1.05); santa.visible = false; F.santa = santa; }
+    if (glow) { const k = clamp((t - DOZE) / 2.2, 0, 1); glow.position.lerpVectors(V(2.6, 6, -34), HOLE.clone().add(V(0, .1, -1)), k * k); glow.material.opacity = Math.min(1, k * 2); glow.scale.setScalar(3 + 5 * k * k + Math.sin(C * 30) * .3); S.shake = .22 * k * k; if (k > .75 && !F.jump) { F.jump = true; SOUND.fx('gust'); look({ eye: [.8, 1.15, -.6], view: [.62, .5, 1.2], wide: 5.4 }); } if (k >= 1) { smash(); fire = FIRE({ scene, cam: GAME.cam, S, hero, dog, santa, deer: () => deer, bits, look, say, meet(resume) { sober = F.sober = SOBER({ scene, S, hero, dog, santa, deer, kit, carry, look, say, done: () => GAME.talk('santa', resume) }); }, done: () => GAME.talk('takeOff', leave) }); F.fire = fire; next('tumble'); santa.visible = true; dark(false); } }
   } else if (F.phase === 'tumble') {
     const k = clamp(t / 1.75, 0, 1), U = santa.userData; santa.position.copy(spot(k)); U.body.position.y = 0; santa.rotation.set(PI / 2 + k * PI * 4 * (1 - k * .5), .3 * Math.sin(k * 9), .5 * Math.sin(k * 6)); U.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * (1.6 + Math.sin(t * 26 + i) * .7)); U.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 24 + i * 2) * .8); glow.material.opacity = Math.max(0, 1 - t * 3); if (t > .73 && !F.a) { F.a = 1; SOUND.fx('thud'); S.shake = .7; } if (t > 1.19 && !F.b) { F.b = 1; SOUND.fx('thud'); S.shake = .4; S.wag = 3; SOUND.fx('bark'); }
     if (t > 1.1) look({ eye: [.5, .75, 1.7], view: [.4, .45, 1.25], wide: 3.7 }); if (k >= 1) { F.from = santa.quaternion.clone(); next('flat'); wake(-.35, 2.35, Math.atan2(1.35, -.35)); }
