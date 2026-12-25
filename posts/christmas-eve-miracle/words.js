@@ -40,7 +40,7 @@ window.WORDS = {
   // The three videos on her phone, in the pieces they appear in. Joined together, each one is the whole line
   videos: [['come with me to', 'the cutest viral', 'saltine shop'],
     ['every day I create a year', 'by treating each five seconds as a day.', 'You can get through time and space', 'by being in the cloud', 'and then maxxing microdosing macros'],
-    ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a biproduct?',
+    ['Do you guys think', 'that life is just a mechanical process', 'in which consciousness arises', 'as a byproduct?',
       'maybe you think this', 'maybe you don’t', 'but no matter what', 'please like and subscribe to my channel', 'and sign up for my service', 'to cleanse your sins', 'for just $100 per day',
       'it is the best money you will ever spend', 'I do not believe in money', 'but please give me yours', 'thank you and namaste']],
   // Her messages. The first one comes in once she has watched all three videos. haha: the ones she can laugh at, counted from 0. reply: what she answered, and after which one. Otherwise she never replies
@@ -63,7 +63,7 @@ window.WORDS = {
   nutThanks: ['thank you! I don\'t actually like crushing these nuts. My love is in the theater', 'I just want to dance :('],
   nutChoice: ['keep crushing nuts', 'set him free'],
   // If he keeps crushing: after three in a row without breaking, and then on his way out of the window
-  nutPurpose: ['thank you for challenging me. I was being soft because I was raised by eight mothers in a polycule in Boise. Thank you Santa Clause for the gift of purpose.'],
+  nutPurpose: ['thank you for challenging me. I was being soft because I was raised by eight mothers in a polycule in Boise. Thank you Santa Claus for the gift of purpose.'],
   nutAway: ['Curtis I\'m coming! We will keep this city safe!'],
   // Once the fire is out: the reindeer, the dog, and what she can do about it. The three answers are snacks, milk and yelling, in that order
   deerSays: ['Santa\'s not himself!'],
@@ -72,7 +72,7 @@ window.WORDS = {
   // Then Santa says this whatever she did. The three replies are the lyric, waiting and telling him off. The lyric gets santaPain and then santaWheel. The other two both get santaSpin
   santaEver: ['do you ever feel....'],
   feelReplies: ['I hurt myself today to see if I still feel', 'wait for him to finish', 'shut the fuck up santa'],
-  santaPain: ['You focused on the pain.....', 'the only things that\'s real'],
+  santaPain: ['You focused on the pain.....', 'the only thing that\'s real'],
   santaWheel: ['but really no', 'I\'m just drunk behind the wheel of possibility,', 'wherever it may roam.', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
   santaSpin: ['drunk behind the wheel of possibility?', 'wherever it may roam?', 'Do you want to give it a spin?', 'See how it can somehow factor in?'],
   // The card before she picks the cities: the job, the two icons, and the dragging
@@ -112,7 +112,7 @@ window.WORDS = {
   // The wooden penguin at the North Pole. The last one is shown above the two shops
   welcomeNorth: ['our savior! come come! We have great shops for you!', "Do you want to start with something shiny or something adventurous??? You can't go wrong you can't!"],
   // Mrs. Claus, as she comes into the jewelry workshop
-  jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he lets me make any jewlery i want! There are no nos in this shop"],
+  jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he lets me make any jewelry i want! There are no nos in this shop"],
   // When her design is done: the one with the magnifying glass, then (only if she has not been to the travel shop yet) on the way out
   jewelryGasp: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
   jewelryNext: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
@@ -147,6 +147,6 @@ window.WORDS = {
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
-  mouse: 'sayanara, kawabunga, and to all a good night!',
+  mouse: 'sayonara, cowabunga, and to all a good night!',
   poem: ['Twas the night before christmas when all through New York', 'not a creature was stirring, not even a transplant']
 };
