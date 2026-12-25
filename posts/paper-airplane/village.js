@@ -78,8 +78,8 @@ W.pup = p => { // white with black spots, in a bobble hat and ski goggles
   for (const s of [-1, 1]) { const l = cyl(h, .06, .06, .05, '#ff8a3d', s * .066, .05, .145); l.rotation.x = PI / 2; const q = cyl(h, .046, .046, .056, mat('#7fe0ff', .1), s * .066, .05, .147); q.rotation.x = PI / 2; } ring(h, .178, .017, '#4a3f6b', 0, .05, 0); put(h, new T.SphereGeometry(.15, 20, 10, 0, TAU, 0, PI / 2), '#ec4c86', 0, .1, -.02); ring(h, .145, .03, '#fff0dc', 0, .11, -.02); ball(h, .05, '#fff0dc', 0, .27, -.02);
   g.userData = { kind: 'pup', seed: 3.1, body: b, head: h, arms: legs, legs: [], eyes, ears, tail }; return done(g);
 };
-W.elf = p => { // the travel agent, dressed again
-  const g = group(p), e = TRAVEL.elf(g), P = e.parts; e.scale.setScalar(.8); e.position.y = -.12; for (const s of [-1, 1]) { cyl(P.b, .055, .06, .3, '#2fa6a0', s * .09, .34, 0); const f = ball(P.b, .1, PINK, s * .1, .19, .06); f.scale.set(.85, .6, 1.6); cone(P.b, .04, .1, PINK, s * .1, .22, .24).rotation.x = .9; }
+W.elf = p => { // the travel agent in his torn shirt, compass still lit
+  const g = group(p), e = TRAVEL.elf(g), P = e.parts; P.strip(); e.scale.setScalar(.8); e.position.y = -.12; for (const s of [-1, 1]) { cyl(P.b, .055, .06, .3, '#2fa6a0', s * .09, .34, 0); const f = ball(P.b, .1, PINK, s * .1, .19, .06); f.scale.set(.85, .6, 1.6); cone(P.b, .04, .1, PINK, s * .1, .22, .24).rotation.x = .9; }
   P.needle.rotation.z = -2.62; g.userData = { kind: 'elf', seed: 5, body: P.b, head: P.h, arms: P.arms, legs: [], parts: P }; return done(g);
 };
 

@@ -112,7 +112,7 @@ window.WORDS = {
   // The wooden penguin at the North Pole. The last one is shown above the two shops
   welcomeNorth: ['our savior! come come! We have great shops for you!', "Do you want to start with something shiny or something adventurous??? You can't go wrong you can't!"],
   // Mrs. Claus, as she comes into the jewelry workshop
-  jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he let's me make any jewlery i want! There are no nos in this shop"],
+  jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he lets me make any jewlery i want! There are no nos in this shop"],
   // When her design is done: the one with the magnifying glass, then (only if she has not been to the travel shop yet) on the way out
   jewelryGasp: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
   jewelryNext: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
