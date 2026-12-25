@@ -8,6 +8,9 @@ const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Mat
 // The one line that is written. WORDS.bossElevator replaces it if it is ever set
 const YELL = 'what technology is this! It is Shabbat!';
 
+// What the card says as the battle starts. WORDS.bossGoal, a plain string or a list, replaces it if it is there
+const GOAL = 'Defeat the Renegade Rabbi to Save Christmas, Get Your Presents, and Restore the Christmas Spirit!';
+
 const CSS = `
 .bt{position:absolute;inset:0;overflow:hidden;background:#2b1b52;font:18px/1.4 Fredoka,system-ui,sans-serif;color:#59203f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .bt *{box-sizing:border-box}.bt [hidden]{display:none!important}
@@ -30,6 +33,8 @@ const CSS = `
 .bt .fade{position:absolute;inset:0;background:#2b1b52;opacity:0;pointer-events:none;transition:opacity .35s}.bt .fade.on{opacity:1}
 .bt .box{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:600px;margin:auto;padding:18px;background:#fff3f3;border-radius:24px;box-shadow:0 10px 30px #1a0d3588}
 .bt .box p{margin:0;white-space:pre-line}
+.bt .goal{position:absolute;left:20px;right:20px;bottom:calc(9% + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:22px 24px;text-align:center;font-weight:600;font-size:clamp(20px,6vw,27px);line-height:1.25;color:#fff;background:#d62f72;border:5px solid #fff3f3;border-radius:26px;box-shadow:0 10px 30px #1a0d3588;cursor:pointer;animation:btyell .45s cubic-bezier(.2,1.8,.5,1)}
+@media(max-height:480px){.bt .goal{bottom:12px;padding:12px 18px;font-size:20px}}
 .bt .picks{display:grid;gap:8px;margin-top:14px}.bt .picks .go{background:#d62f72;color:#fff;text-align:center}
 .bt .bubble{position:absolute;left:0;top:0;width:max-content;max-width:min(320px,calc(100% - 32px));padding:14px 18px;text-align:center;white-space:pre-line;font-weight:600;font-size:20px;line-height:1.2;color:#fff;background:#d62f72;border-radius:22px;box-shadow:0 6px 24px #1a0d3588;pointer-events:none}
 .bt .bubble.yell{font-size:27px;line-height:1.15;animation:btyell .45s cubic-bezier(.2,2.2,.5,1)}.bt .bubble::before{content:'';position:absolute;left:var(--x,50%);bottom:-9px;width:20px;height:20px;margin-left:-10px;background:#d62f72;transform:rotate(45deg)}
@@ -39,8 +44,8 @@ const HEART = '<svg viewBox="0 0 26 26"><path d="M13 22C4 15 3 11 3 8.500a5 5 0 
 function open(host, done, from = 'dreidels') {
   const el = (tag, cls, html = '', parent = root) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; if (parent) parent.append(e); return e; };
   const root = el('div', 'bt', '', null); host.append(root); el('style').textContent = CSS;
-  const canvas = el('canvas'), ouch = el('div', 'ouch'), climb = el('div', 'climb', '<b></b><i></i>'), foe = el('div', 'foe'), hearts = el('div', 'hearts'), stick = el('div', 'stick', '<i></i>'), hint = el('div', 'hint'), act = el('button', 'act'), bubble = el('div', 'bubble'), fade = el('div', 'fade'), panel = el('section', 'box'), skip = el('button', 'skip', '<svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg>');
-  skip.setAttribute('aria-label', 'Skip this part'); panel.setAttribute('aria-live', 'polite'); hearts.setAttribute('role', 'img');
+  const canvas = el('canvas'), ouch = el('div', 'ouch'), climb = el('div', 'climb', '<b></b><i></i>'), foe = el('div', 'foe'), hearts = el('div', 'hearts'), stick = el('div', 'stick', '<i></i>'), hint = el('div', 'hint'), act = el('button', 'act'), bubble = el('div', 'bubble'), fade = el('div', 'fade'), panel = el('section', 'box'), goal = el('div', 'goal'), skip = el('button', 'skip', '<svg viewBox="0 0 26 26"><path d="M6 6l9 7-9 7zM20 6v14"/></svg>');
+  skip.setAttribute('aria-label', 'Skip this part'); panel.setAttribute('aria-live', 'polite'); goal.setAttribute('role', 'status'); goal.hidden = true; hearts.setAttribute('role', 'img');
   let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { root.remove(); done(false); return; }
   Object.assign(renderer, { toneMapping: T.ACESFilmicToneMapping, toneMappingExposure: 1.18 }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
   const fx = k => window.SOUND && SOUND.fx(k), song = k => window.SOUND && SOUND.play(k), was = window.SOUND && SOUND.playing;
@@ -68,6 +73,9 @@ function open(host, done, from = 'dreidels') {
   // A scene is a list of [seconds, frame(k, dt), start()] played in order
   const play = (list, then) => { S.mode = 'scene'; scenes = { list, i: -1, t: 0, d: 0, then }; };
   const wipe = f => { fade.classList.add('on'); S.mode = 'wait'; after(.42, () => { f(); fade.classList.remove('on'); }); };
+
+  // A tap puts the opening card away early, but not a tap left over from the scene before
+  let begin = null; const hurry = () => { if (goal.hidden || !begin || S.clock - S.shown < .6) return; scenes = null; begin(); }; root.addEventListener('pointerdown', e => { if (!e.target.closest('.skip')) hurry(); });
 
   // ---- Words
   const visits = {}, node = k => { const l = (window.WORDS || {})[k]; if (!l || !l.length) return null; const i = Math.min(visits[k] || 0, l.length - 1); visits[k] = (visits[k] || 0) + 1; return typeof l[i] === 'string' ? { thought: l[i] } : l[i]; };
@@ -170,14 +178,14 @@ function open(host, done, from = 'dreidels') {
   const go = (part, again) => {
     const from = again ? Math.max(0, S.y - 3) : 0; fresh(part, again); panel.hidden = true; rabbi.visible = true; volley = 0; S.taught = false;
     if (part === 'dreidels' || part === 'latkes' || part === 'escape') { enter(stage); S.x = 0; S.z = 3.6; S.bx = 0; rabbi.position.set(0, 0, BZ); hero.position.set(0, 0, S.z); pet([-1.1, .06, 4.3]); dog.scale.setScalar(.85); loops.children.forEach(o => o.visible = false); B.pan.visible = part === 'latkes'; if (part === 'dreidels' && !again) { B.hat.rotation.z = B.shades.rotation.z = 0; } }
-    if (part === 'dreidels') { const start = () => { S.mode = 'fight'; S.safe = 1; song('trap'); show('foe'); say('Drag to move and dodge'); after(.6, dreidels); }; show(); if (again) start(); else play([[2.2, k => { eye.set(lerp(1.6, 0, ease(k)), lerp(1.7, 3, ease(k)), lerp(-.6, 3, ease(k))); look.set(0, 1.5, BZ); B.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * lerp(.5, 1.9, Math.sin(k * PI))); }, () => { snap(); fx('rumble'); }]], () => { talk('bossStart', start); }); }
+    if (part === 'dreidels') { const start = () => { goal.hidden = true; S.mode = 'fight'; S.safe = 1; song('trap'); show('foe'); say('Drag to move and dodge'); after(.6, dreidels); }; show(); if (again) start(); else { const w = typeof (window.WORDS || {}).bossGoal === 'string' ? { thought: WORDS.bossGoal } : node('bossGoal'); goal.textContent = w && w.thought || GOAL; goal.hidden = false; begin = start; S.shown = S.clock; play([[4.2, q => { const k = Math.min(1, q * 1.9); eye.set(lerp(1.6, 0, ease(k)), lerp(1.7, 3, ease(k)), lerp(-.6, 3, ease(k))); look.set(0, 1.5, BZ); B.arms.forEach((a, i) => a.rotation.z = (i ? 1 : -1) * lerp(.5, 1.9, Math.sin(k * PI))); }, () => { snap(); fx('rumble'); }]], start); } }
     if (part === 'latkes') { S.mode = 'fight'; song('dubstep'); show('foe', 'Grab'); say('Dodge, or tap Grab when the ring turns gold'); after(1, latkes); }
     if (part === 'escape') escape();
     if (part === 'shaft') { enter(shaft); pet('back'); song('orchestra'); Object.assign(S, { mode: 'fight', y: from, x: -.8, lane: -1, car: Math.max(2, Math.ceil((from + 4.7) / F)) * F, due: 0, next: S.clock + 1.2, slip: 0, same: 0, last: 0 }); B.cape.visible = false; B.pan.visible = false; rabbi.scale.setScalar(1.1); show('climb'); say('Swipe to switch ropes'); stepShaft(0); }
     if (part === 'roof') { enter(roof); pet([-2.3, .06, -.1]); song('ballet'); show(); rabbi.position.set(0, 0, 0); hero.position.set(-1.35, 0, .35); hero.rotation.y = PI / 2; H.head.rotation.x = 0; roof.set.sled.position.x = 9; B.hat.rotation.z = -.42; B.pan.visible = false; loops.children.forEach(o => o.visible = false); S.tied = S.lap = 0; S.dizzy = 1.6; play([[1.6, () => {}, () => { fx('thud'); fx('bark'); burst(V(0, 1, .4), 20); }]], () => talk('bossCaught', () => { S.mode = 'tie'; show('', 'Tie'); act.classList.add('near'); say('Tap to wrap the rope'); })); }
     if (S.mode !== 'scene') snap();
   };
-  const NEXT = { dreidels: 'latkes', latkes: 'escape', escape: 'shaft', shaft: 'roof' }; const pass = () => { timers.length = 0; scenes = null; panel.hidden = true; bubbleOn = null; bubble.hidden = true; const { doors, arrow: n } = stage.set; doors.forEach((o, i) => o.position.x = (i ? 1 : -1) * .485); n.rotation.z = PI / 2 - .1; NEXT[S.part] ? wipe(() => go(NEXT[S.part])) : leave(true); }; skip.onclick = () => { if (!fade.classList.contains('on')) window.SKIP ? SKIP.ask(pass) : pass(); }; // the sad elf asks first, when he is there
+  const NEXT = { dreidels: 'latkes', latkes: 'escape', escape: 'shaft', shaft: 'roof' }; const pass = () => { goal.hidden = true; timers.length = 0; scenes = null; panel.hidden = true; bubbleOn = null; bubble.hidden = true; const { doors, arrow: n } = stage.set; doors.forEach((o, i) => o.position.x = (i ? 1 : -1) * .485); n.rotation.z = PI / 2 - .1; NEXT[S.part] ? wipe(() => go(NEXT[S.part])) : leave(true); }; skip.onclick = () => { if (!fade.classList.contains('on')) window.SKIP ? SKIP.ask(pass) : pass(); }; // the sad elf asks first, when he is there
 
   // ---- Touch, mouse and keys
   // Two quick taps anywhere kick, with the moving thumb or the other one. A drag never counts as a tap
@@ -191,7 +199,7 @@ function open(host, done, from = 'dreidels') {
   const press = () => { if (S.mode === 'tie') return tie(); if (S.mode !== 'fight') return; if (S.part === 'latkes') return grab(); kick(); };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   act.addEventListener('pointerdown', e => { e.preventDefault(); press(); }); act.addEventListener('contextmenu', e => e.preventDefault());
-  const onKey = e => { const on = e.type === 'keydown', k = e.key.toLowerCase(); const dir = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }[k]; if (dir) { if (on && !e.repeat && S.part === 'shaft') hop(dir === 'l' ? -1 : dir === 'r' ? 1 : S.lane); keys[dir] = on; e.preventDefault(); } if ((k === ' ' || k === 'enter') && !(e.target.closest && e.target.closest('button') && e.target !== act)) { if (S.mode === 'fight' || S.mode === 'tie') e.preventDefault(); if (on && !e.repeat) press(); } };
+  const onKey = e => { const on = e.type === 'keydown', k = e.key.toLowerCase(); if (on && !e.repeat && !goal.hidden && (k === ' ' || k === 'enter') && e.target !== skip) { e.preventDefault(); return hurry(); } const dir = { arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r', arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd' }[k]; if (dir) { if (on && !e.repeat && S.part === 'shaft') hop(dir === 'l' ? -1 : dir === 'r' ? 1 : S.lane); keys[dir] = on; e.preventDefault(); } if ((k === ' ' || k === 'enter') && !(e.target.closest && e.target.closest('button') && e.target !== act)) { if (S.mode === 'fight' || S.mode === 'tie') e.preventDefault(); if (on && !e.repeat) press(); } };
   const blur = () => { for (const k in keys) keys[k] = false; joy = null; stick.hidden = true; };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', blur);
 
