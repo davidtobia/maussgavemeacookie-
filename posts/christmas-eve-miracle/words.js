@@ -147,6 +147,6 @@ window.WORDS = {
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
-  mouse: 'sayonara, cowabunga, and to all a good night!',
+  mouse: 'sayanara, kawabunga, and to all a good night!',
   poem: ['Twas the night before christmas when all through New York', 'not a creature was stirring, not even a transplant']
 };
