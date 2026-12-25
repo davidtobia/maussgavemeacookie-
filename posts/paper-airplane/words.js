@@ -109,6 +109,13 @@ window.WORDS = {
 
   // Santa turns around with his bourbon, once her presents are dealt with. His eyes glow red on the line with "evil" in it, and after the last one they zoom off to the North Pole
   thatGirl: ['ohhhhh.... you found some presents', "that means.... you're THAT girl!", 'I was on my way to find you when we got ourselves into a little trouble....', 'but you found my note! I am very good at paper airplanes I entrusted my best friend to get that to you', "thank you for saving christmas for me, but we're not quite done yet", "there's still evil.....", "let's first get you the gifts you deserve before our final stand!"],
+  // The wooden penguin at the North Pole. The last one is shown above the two shops
+  welcomeNorth: ['our savior! come come! We have great shops for you!', "Do you want to start with something shiny or something adventurous??? You can't go wrong you can't!"],
+  // Mrs. Claus, as she comes into the jewelry workshop
+  jewelryWelcome: ["hello beautiful! welcome to the north pole. My husband is a stupid miserable drunk but what is great is then out of guilt he let's me make any jewlery i want! There are no nos in this shop"],
+  // When her design is done: the one with the magnifying glass, then (only if she has not been to the travel shop yet) on the way out
+  jewelryBeautiful: [{ thought: "its the most beautiful thing I've ever seen! you must have it! you must!" }],
+  jewelryNextDoor: [{ thought: 'ok we will get right on this! go see our..... friend (?) Ezebekenezer next door in the travel shop! Go quick go quick!' }],
 
   // The opening. The mouse yells one of these at each wreath, in order
   yells: ['wah wah woh!', 'ho ho ho!', 'holly my jolly!', 'knicks in 5!', 'i already have liberty, so give me death!'],
