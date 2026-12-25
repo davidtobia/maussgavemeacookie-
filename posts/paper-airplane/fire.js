@@ -12,11 +12,12 @@ window.FLAME = (() => {
 })();
 
 // Santa's landing set fire to the apartment. She points, and the reindeer at the window blows snow on the flames.
-// Then the presents he dropped go back on the sleigh: she tosses each one to the window and the reindeer heads it up.
+// Then the presents he dropped go back on the sleigh: the dog throws each one to the window and the reindeer heads it up.
 //   FIRE({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done })   meet(resume) comes between the two.   light(k) starts flame k, begin() hands her the snow
 window.FIRE = ({ scene, cam, S, hero, dog, santa, deer, bits, look, meet, done }) => {
 const T = THREE, M = MODELS, $ = id => document.getElementById(id), V = (x, y, z) => new T.Vector3(x, y, z), clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, ease = (u, a = 0, b = 1) => T.MathUtils.smoothstep(u, a, b), PI = Math.PI, R = (a, b) => a + Math.random() * (b - a), how = $('how'), canvas = $('c');
-const ROOM = { eye: [.35, .75, -.1], view: [.42, .62, 1.2], wide: 7.6 }; // the window and everything that burns, all in one picture
+const ROOM = { eye: [.35, .75, -.1], view: [.42, .62, 1.2], wide: 7.6 }, // the window and everything that burns, all in one picture
+  LOAD = () => innerHeight > innerWidth ? { eye: [.45 + dog.position.x * .16, 1.75, -.5 + dog.position.z * .2], view: [.4, .66, 1.2], wide: innerHeight < 640 ? 6.3 : 5.4 } : { eye: [.4 + dog.position.x * .15, 2.0, -1.2], view: [.36, .46, 1.2], wide: 8.2 }; // the dog at work, with the sleigh over the window
 const NOSE = V(1.35, 2.13, -3.05), F = { on: false, phase: 'burn', t: 0, clock: 0, idle: 0, aim: null, loaded: 0 }; let calls = 0;
 const tell = text => { if (how.textContent !== text) how.textContent = text; how.hidden = !text; };
 const next = p => { F.phase = p; F.t = 0; F.idle = 0; };
@@ -37,19 +38,26 @@ const near = (list, x, y, reach) => { let best = null, r = reach; for (const o o
 for (const f of fires) f.where = () => f.mid; hat.where = () => hat.g.getWorldPosition(at).setY(at.y + .15);
 
 // ---- The presents
-const SPREAD = [[-1.9, 2.75], [-1.35, 1.35], [-.8, .15], [.3, -1.15], [1.45, -1.05], [1.45, .55], [.3, 3.05], [2.0, 2.85], [-.55, -1.0]], gifts = bits.filter(o => o.userData.low).map((o, i) => { const g = { o, i, state: 'floor', t: 0, from: V(0, 0, 0), home: V(SPREAD[i % 9][0], .17, SPREAD[i % 9][1]), hop: 0, where: () => o.position }; return g; });
+const SPREAD = [[-1.9, 2.75], [-1.35, 1.35], [-.8, .15], [.3, -1.15], [1.45, -1.05], [1.45, .55], [.3, 3.05], [2.0, 2.85], [-.55, -1.0]], gifts = bits.filter(o => o.userData.low).map((o, i) => { const g = { o, i, state: 'floor', t: 0, from: V(0, 0, 0), home: V(SPREAD[i % 9][0], .17, SPREAD[i % 9][1]), hop: 0 }; return g; });
 const sleigh = M.sleigh(scene), pile = M.group(sleigh); sleigh.scale.setScalar(.82); sleigh.rotation.y = -PI / 2 - .25; sleigh.userData.sack.visible = false; sleigh.visible = false; const DOCK = V(.3, 4.25, -4.6), slot = i => V(-.36 + i % 3 * .36, .98 + (i / 3 | 0) * .02 + .1 * (i % 2), -.55 + (i / 3 | 0) * .46), spark = Array.from({ length: 20 }, (_, i) => { const o = M.put(scene, new T.OctahedronGeometry(.05), M.glow(['#ffd34d', '#ff8fbd', '#7fe0ff', '#ffffff'][i % 4], 1.4)); o.visible = false; o.castShadow = false; o.userData = { v: V(0, 0, 0), life: 0 }; return o; }); let lit = 0;
 const burst = (p, n) => { for (let i = 0; i < n; i++) { const o = spark[lit++ % spark.length], a = R(0, PI * 2); o.visible = true; o.position.copy(p); o.userData.v.set(Math.cos(a) * R(.6, 1.8), R(1, 2.6), Math.sin(a) * R(.6, 1.8)); o.userData.life = .7; } };
-let thief = null; const loop = V(-.3, .0, .3), send = g => { if (g.state === 'mouth') { thief = null; S.chase = null; SOUND.fx('bark'); S.wag = 3; dog.rotation.x = 0; dog.position.y = .06; } g.state = 'toss'; g.t = 0; g.from.copy(g.o.position); g.spin = V(R(-8, 8), R(-8, 8), R(-8, 8)); SOUND.fx('swipe'); burst(g.o.position, 5); };
-const steal = g => { // one of the last three is the dog's, he thinks
-  thief = { g, a: Math.atan2(dog.position.z - loop.z, dog.position.x - loop.x), t: 0, barks: 0 }; g.state = 'mouth'; SOUND.fx('bark'); S.follow = false; S.chase = { step(d) {
-    if (!thief) return; thief.t += d; thief.a += d * 2.3; const k = ease(thief.t, 0, .5), x = lerp(dog.position.x, loop.x + Math.cos(thief.a) * 1.0, Math.max(.12, k)), z = lerp(dog.position.z, loop.z + Math.sin(thief.a) * 1.0, Math.max(.12, k)), dx = x - dog.position.x, dz = z - dog.position.z; S.trot = (S.trot || 0) + d * 13; dog.position.set(x, .06 + Math.abs(Math.sin(S.trot)) * .15, z); if (Math.hypot(dx, dz) > .001) dog.rotation.y = Math.atan2(dx, dz); dog.rotation.x = Math.sin(S.trot * 2) * .1; if (thief.t > 1.2 + thief.barks * 1.5) { thief.barks++; SOUND.fx('bark'); }
-  } }; };
+// The dog does all of it: he runs from one to the next, picks it up, and flings it at the window
+const ROUND = [5, 4, 3, 8, 2, 1, 0, 6, 7], send = g => { g.state = 'toss'; g.t = 0; g.from.copy(g.o.position); g.takes = .42 + g.from.distanceTo(nose) * .035; g.spin = V(R(-8, 8), R(-8, 8), R(-8, 8)); SOUND.fx('swipe'); burst(g.o.position, 5); };
+const turn = (yaw, k) => { const a = yaw - dog.rotation.y; dog.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, k); };
+function fetch() { // a loop round the rug that keeps clear of her and of Santa
+  const todo = [...gifts].sort((a, b) => ROUND.indexOf(a.i % 9) - ROUND.indexOf(b.i % 9)); let trot = 0, hold = 0; SOUND.fx('bark'); S.follow = false; S.wag = 3;
+  S.chase = { step(d) {
+    const g = todo[0], watch = Math.atan2(dog.position.x - hero.position.x, dog.position.z - hero.position.z) - hero.rotation.y; S.wag = Math.max(S.wag, .5); look(LOAD()); hero.rotation.y += Math.atan2(Math.sin(watch), Math.cos(watch)) * Math.min(1, d * 5); if (!g) { dog.rotation.x = lerp(dog.rotation.x, 0, Math.min(1, d * 10)); dog.position.y = .06 + Math.abs(Math.sin(F.clock * 8)) * .16; turn(.1, d * 9); return; } // done, and very pleased with himself
+    if (g.state === 'mouth') { hold += d; const u = hold / .36; turn(Math.atan2(nose.x - dog.position.x, nose.z - dog.position.z), d * 16); dog.rotation.x = u < .55 ? .22 * u / .55 : .22 - .85 * (u - .55) / .45; dog.position.y = .06 + (u > .55 ? .3 * (u - .55) / .45 : 0); if (u >= 1) { send(g); todo.shift(); if (todo.length % 3 === 0) SOUND.fx('bark'); } return; }
+    const dx = g.o.position.x - dog.position.x, dz = g.o.position.z - dog.position.z, far = Math.hypot(dx, dz), go = Math.min(d * 4.6, Math.max(0, far - .5)); trot += d * 15; turn(Math.atan2(dx, dz), d * 14); dog.rotation.x = lerp(dog.rotation.x, .1 * Math.sin(trot * 2), Math.min(1, d * 12)); if (far > .01) { dog.position.x += dx / far * go; dog.position.z += dz / far * go; } dog.position.y = .06 + Math.abs(Math.sin(trot)) * .15;
+    if (far < .56) { g.state = 'mouth'; hold = 0; SOUND.fx('pop'); }
+  } };
+}
 
 // ---- Her finger
-const press = e => { if (!F.on) return; F.idle = 0; if (F.phase === 'gifts') { const g = near(gifts.filter(g => g.state === 'floor' || g.state === 'mouth'), e.clientX, e.clientY, 64) || (thief && near([{ where: () => dog.position, g: thief.g }], e.clientX, e.clientY, 90) || {}).g; if (g) { F.used = true; send(g); } return; } F.aim = [e.clientX, e.clientY]; F.used = true; }, drag = e => { if (F.on && F.aim) { F.aim = [e.clientX, e.clientY]; F.idle = 0; } }, let_go = () => { F.aim = null; }, EVENTS = [['pointerdown', press], ['pointermove', drag], ['pointerup', let_go], ['pointercancel', let_go]];
+const press = e => { if (!F.on) return; F.idle = 0; if (F.phase === 'gifts') return; F.aim = [e.clientX, e.clientY]; F.used = true; }, drag = e => { if (F.on && F.aim) { F.aim = [e.clientX, e.clientY]; F.idle = 0; } }, let_go = () => { F.aim = null; }, EVENTS = [['pointerdown', press], ['pointermove', drag], ['pointerup', let_go], ['pointercancel', let_go]];
 for (const [name, f] of EVENTS) canvas.addEventListener(name, f);
-const end = () => { for (const [name, f] of EVENTS) canvas.removeEventListener(name, f); tell(''); S.chase = null; F.on = false; };
+const end = () => { for (const [name, f] of EVENTS) canvas.removeEventListener(name, f); tell(''); if (S.chase) { S.chase = null; dog.rotation.x = 0; dog.position.y = .06; } F.on = false; };
 
 const burnt = () => fires.every(f => f.want === 0);
 return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.want) { f.want = .8; f.g.visible = true; SOUND.fx('hiss'); } }, count: SPOTS.length,
@@ -78,17 +86,17 @@ return { F, end, fires, gifts, hat, light(i) { const f = fires[i]; if (f && !f.w
     else if (F.phase === 'sigh') { if (F.t > .7 && !hat.want) { hat.want = 1; SOUND.fx('launch'); look({ eye: [.95, 1.25, 1.6], view: [.45, .4, 1.25], wide: 4.4 }); } if (F.t > 1.3) next('hat'); }
     else if (F.phase === 'hat' && !hat.want) { next('cold'); F.aim = null; SOUND.fx('bark'); S.wag = 3; }
     else if (F.phase === 'cold' && F.t > 1.1 && meet && !F.met) { F.met = true; F.on = false; tell(''); next('meet'); meet(() => { F.on = true; next('cold'); F.t = 1.4; }); }
-    else if (F.phase === 'cold' && F.t > 1.5) { next('gifts'); F.used = false; look(ROOM); sleigh.visible = true; SOUND.fx('jingle'); SOUND.fx('whoosh'); gifts.forEach((g, i) => { g.t = -i * .05; g.from.copy(g.o.position); g.state = 'hop'; g.o.userData.v = null; }); }
+    else if (F.phase === 'cold' && F.t > 1.5) { next('gifts'); tell(''); look(LOAD()); sleigh.visible = true; SOUND.fx('jingle'); SOUND.fx('whoosh'); gifts.forEach((g, i) => { g.t = -i * .05; g.from.copy(g.o.position); g.state = 'hop'; g.o.userData.v = null; }); }
     if (sleigh.visible) { const k = F.phase === 'gifts' ? ease(F.t, 0, 1.3) : 1, off = F.phase === 'off' ? ease(F.t, .9, 2.2) : 0; F.dip = Math.max(0, (F.dip || 0) - d * 3); sleigh.position.set(DOCK.x + (1 - k) * 9, DOCK.y + (1 - k) * 1.5 + .07 * Math.sin(C * 1.7) - .14 * Math.sin(F.dip * PI) + off * .6, DOCK.z); sleigh.rotation.z = .04 * Math.sin(C * 1.3); }
     if (F.phase === 'gifts') {
       for (const g of gifts) { g.t += d; const o = g.o;
         if (g.state === 'hop') { const k = clamp(g.t / .55, 0, 1); if (g.t > 0) { o.position.lerpVectors(g.from, g.home, k); o.position.y += .7 * Math.sin(k * PI); o.rotation.set(0, g.i * .7 + k * PI * 2, 0); } if (k >= 1) { g.state = 'floor'; g.t = 0; } }
-        else if (g.state === 'floor') { const wait = (C * .9 + g.i * .37) % 1.6; o.position.copy(g.home); o.position.y += !still && wait < .35 ? .1 * Math.sin(wait / .35 * PI) * (F.idle > 4 ? 2.4 : 1) : 0; }
+        else if (g.state === 'floor') { const wait = (C * .9 + g.i * .37) % 1.6; o.position.copy(g.home); o.position.y += !still && wait < .35 ? .1 * Math.sin(wait / .35 * PI) : 0; }
         else if (g.state === 'mouth') { o.position.copy(dog.localToWorld(at.set(0, .5, .82))); o.rotation.set(0, dog.rotation.y, .12 * Math.sin(C * 9)); }
-        else if (g.state === 'toss') { const k = clamp(g.t / .5, 0, 1); o.position.lerpVectors(g.from, nose.lengthSq() ? nose : NOSE, k); o.position.y += .9 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.y += g.spin.y * d; if (k > .75) F.nod = Math.max(F.nod || 0, .9); if (k >= 1) { g.state = 'head'; g.t = 0; g.from.copy(o.position); SOUND.fx('twang'); } }
+        else if (g.state === 'toss') { const k = clamp(g.t / g.takes, 0, 1); o.position.lerpVectors(g.from, nose.lengthSq() ? nose : NOSE, k); o.position.y += .9 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.y += g.spin.y * d; if (k > .75) F.nod = Math.max(F.nod || 0, .9); if (k >= 1) { g.state = 'head'; g.t = 0; g.from.copy(o.position); SOUND.fx('twang'); } }
         else if (g.state === 'head') { const k = clamp(g.t / .6, 0, 1), goal = sleigh.localToWorld(at.copy(slot(g.i))); o.position.lerpVectors(g.from, goal, k); o.position.y += 1.2 * Math.sin(k * PI); o.position.z += .5 * Math.sin(k * PI); o.rotation.x += g.spin.x * d; o.rotation.z += g.spin.z * d; if (k >= 1) { g.state = 'in'; pile.attach(o); o.position.copy(slot(g.i)); o.rotation.set(0, g.i * .5, 0); F.loaded++; F.dip = 1; SOUND.fx('pop'); SOUND.fx('clink'); burst(goal, 6); } } }
-      const left = gifts.filter(g => g.state === 'floor'); if (left.length <= 3 && left.length && !F.stolen && F.t > 1.5) { F.stolen = true; steal(left.reduce((a, b) => a.o.position.distanceTo(dog.position) < b.o.position.distanceTo(dog.position) ? a : b)); }
-      tell(F.t < .8 ? '' : F.loaded === gifts.length ? '' : !F.used || F.idle > 5 ? thief ? 'Tap the dog' : 'Tap the presents to load the sleigh' : `${F.loaded} of ${gifts.length}`); if (F.loaded === gifts.length) { next('off'); SOUND.fx('jingle'); F.nod = 1; }
+      if (F.t > 1.05 && !F.fetching) { F.fetching = true; fetch(); }
+      if (F.loaded === gifts.length) { next('off'); SOUND.fx('jingle'); F.nod = 1; }
     } else if (F.phase === 'off' && F.t > 1.7 && !calls++) { end(); done(); }
   } };
 };
