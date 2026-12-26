@@ -59,6 +59,15 @@ const CSS = `
 .pk .box .wrong{color:#b3123a;font-weight:600;text-align:center}.pk .no{animation:pkno .4s}@keyframes pkno{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}`;
 const BOX = '<svg viewBox="0 0 26 26"><path d="M4 11h18v11H4zM3 7h20v4H3zM13 7v15M13 7C8 7 7 2 10 2s3 5 3 5 0-5 3-5 2 5-3 5"/></svg>';
 
+// A wrapped present that says nothing about what is in it. All three are the same size
+const wrapped = (p, i, s) => { const g = M.group(p), P = PAPER[i], W = '#fff3f3', map = paper(P.a, P.print, P.path), body = M.put(g, square(M.rounded(s, s * .82, s, .1), s, s * .82), new T.MeshStandardMaterial({ map, roughness: .5 })); body.receiveShadow = false; M.box(g, s * .2, s * .84, s * 1.03, W, 0, 0, 0, .03); const top = g.userData.lid = M.group(g), lid = M.box(top, s * 1.1, s * .22, s * 1.1, P.a, 0, s * .44, 0, .06); M.box(top, s * .22, s * .24, s * 1.12, W, 0, s * .44, 0, .03); lid.castShadow = false; bow(top, s * .42).position.set(0, s * .56, 0); return g; };
+const bow = (p, s) => { const g = M.group(p), W = '#fff3f3'; for (const k of [-1, 1]) { const l = M.ball(g, s * .5, W, k * s * .52, s * .28, 0); l.scale.set(1, .62, .5); l.rotation.z = k * .45; const t = M.box(g, s * .26, s * .8, s * .12, W, k * s * .32, -s * .3, .05, .03); t.rotation.z = k * .5; } M.ball(g, s * .24, W, 0, s * .16, s * .12); return g; };
+// The pattern sits flat on the front of a rounded box
+const square = (g, w, h) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; };
+const paper = (a, print, path, one) => M.tex(256, one ? 164 : 210, (c, w, h) => { c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = print; const P = new Path2D(path), at = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.translate(-12, -12); c.fill(P); c.restore(); }; if (one) return at(w / 2, h / 2, path === HEART || path === STAR ? 3.600 : 4.800); for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) at(i * 64 + (j % 2) * 32, 28 + j * 52, 1.300); });
+// One of the three as it is now, wrapped or opened, about 1 tall and standing on the ground. For the dance at the end
+function present(p, i, open) { const G = (window.PEEK_GIFTS || [])[i] || {}, g = M.group(p), inner = M.group(g); if (open && G.build) G.build(inner); else g.userData.lid = wrapped(inner, i, 1).userData.lid; const b = new T.Box3().setFromObject(inner), c = b.getCenter(new T.Vector3()), k = open && G.build ? 1.3 / Math.max(b.max.y - b.min.y, (b.max.x - b.min.x) * .85) : 1; inner.scale.setScalar(k); inner.position.set(-c.x * k, -b.min.y * k, -c.z * k); g.userData.name = open && G.name || ''; return g; }
+
 function open(host, done, from = 'choice') {
   const alone = /^(one|two|three|won[123])$/.test(from);
   const el = (tag, cls, html = '', parent = root) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; if (parent) parent.append(e); return e; };
@@ -78,13 +87,6 @@ function open(host, done, from = 'choice') {
   const rays = new T.Mesh(new T.CircleGeometry(7, 48), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0, map: M.tex(512, 512, (c, w) => { c.translate(w / 2, w / 2); for (let i = 0; i < 14; i++) { const g = c.createRadialGradient(0, 0, 20, 0, 0, w / 2); g.addColorStop(0, '#fff3c9ff'); g.addColorStop(1, '#ffce6b00'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, w / 2, i / 14 * TAU, (i + .5) / 14 * TAU); c.fill(); } }) })); rays.position.z = -3.4; scene.add(rays); sky(NIGHT); const mood = (colors, color, kind) => { sky(colors); snow.material.color.set(color); fall = kind; };
   const bits = Array.from({ length: 90 }, (_, i) => { const o = M.put(scene, new T.OctahedronGeometry(.09), M.glow(['#ffd34d', '#ff8fbd', '#7fe0ff', '#ffffff'][i % 4], 1.1)); o.castShadow = false; o.visible = false; o.userData = { v: new T.Vector3(), life: 0 }; return o; }); let bit = 0;
   const burst = (x, y, z, n, k = 1) => { for (let i = 0; i < n; i++) { const o = bits[bit++ % bits.length], a = R(TAU), s = R(5, 1.500) * k; o.visible = true; o.position.set(x, y, z); o.userData.v.set(Math.cos(a) * s, Math.sin(a) * s, R(2)); o.userData.life = R(.9, .4); } };
-
-  // ---- A wrapped present that says nothing about what is in it. All three are the same size
-  const wrapped = (p, i, s) => { const g = M.group(p), P = PAPER[i], W = '#fff3f3', map = paper(P.a, P.print, P.path), body = M.put(g, square(M.rounded(s, s * .82, s, .1), s, s * .82), new T.MeshStandardMaterial({ map, roughness: .5 })); body.receiveShadow = false; M.box(g, s * .2, s * .84, s * 1.03, W, 0, 0, 0, .03); const top = g.userData.lid = M.group(g), lid = M.box(top, s * 1.1, s * .22, s * 1.1, P.a, 0, s * .44, 0, .06); M.box(top, s * .22, s * .24, s * 1.12, W, 0, s * .44, 0, .03); lid.castShadow = false; bow(top, s * .42).position.set(0, s * .56, 0); return g; };
-  const bow = (p, s) => { const g = M.group(p), W = '#fff3f3'; for (const k of [-1, 1]) { const l = M.ball(g, s * .5, W, k * s * .52, s * .28, 0); l.scale.set(1, .62, .5); l.rotation.z = k * .45; const t = M.box(g, s * .26, s * .8, s * .12, W, k * s * .32, -s * .3, .05, .03); t.rotation.z = k * .5; } M.ball(g, s * .24, W, 0, s * .16, s * .12); return g; };
-  // The pattern sits flat on the front of a rounded box
-  const square = (g, w, h) => { const p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / w + .5, p.getY(i) / h + .5); return g; };
-  const paper = (a, print, path, one) => M.tex(256, one ? 164 : 210, (c, w, h) => { c.fillStyle = a; c.fillRect(0, 0, w, h); c.fillStyle = print; const P = new Path2D(path), at = (x, y, s) => { c.save(); c.translate(x, y); c.scale(s, s); c.translate(-12, -12); c.fill(P); c.restore(); }; if (one) return at(w / 2, h / 2, path === HEART || path === STAR ? 3.600 : 4.800); for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) at(i * 64 + (j % 2) * 32, 28 + j * 52, 1.300); });
 
   // ---- State. The field runs from floor to roof; top and low follow the shape of the screen
   const S = { mode: 'wait', t: 0, clock: 0, round: 0, x: 0, want: 0, wide: 0, big: 0, run: 0, quiet: 0, shake: 0, hits: 0, spun: 0 };
@@ -278,5 +280,5 @@ function open(host, done, from = 'choice') {
   const step = (s = 1 / 60) => { for (let t = s; t > 1e-6 && !shut; t -= 1 / 60) live(Math.min(t, 1 / 60)); }; if (!self.HOLD) raf = requestAnimationFrame(loop);
   return { step, draw: () => shut || draw(), state: S, balls, drops, throwIt, take, reveal, get wall() { return wall; }, get low() { return low; }, get over() { return shut; } };
 }
-window.PEEK = { open, at: '', opened: {} };
+window.PEEK = { open, present, at: '', opened: {} };
 })();
