@@ -154,7 +154,7 @@ const PokemonStory = (() => {
         if (later) { story.step = scene.step; save(); }
         story.now = name;
         g.skip = null;
-        head(...(scene.skip ? [button('Skip', 'small-button quiet', () => (g.skip || scene.skip)(g))] : []), button('Menu', 'small-button', menu));
+        head(button('Jump to', 'small-button', jumpTo), button('Skip', 'small-button quiet', () => (g.skip || scene.skip || onward)(g)), button('Menu', 'small-button', menu));
         g.hud();
         if (later) market();
         Promise.resolve(scene.run(g)).catch(e => { if (live) console.error(e); });
@@ -368,6 +368,15 @@ const PokemonStory = (() => {
       head();
       root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), tiles, make('div', { className: 'panel' }, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
     }
+    // Every part, in order, to go straight to.
+    const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
+    // Skipping goes to the next part in the order they're played.
+    const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly' };
+    const onward = () => { const key = NEXT[story.now]; if (!key || !scenes[key]) return menu(); const ch = chapters.find(ch => ch.n === scenes[key].chapter); if (scenes[key].chapter !== scenes[story.now].chapter || key === 'street') to(ch, key); else g.go(key); };
+    function jumpTo() {
+      const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...parts(ch).map(([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));
+      d.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' });
+    }
     function menu() {
       token++;
       drawing = null;
@@ -378,7 +387,7 @@ const PokemonStory = (() => {
       root.replaceChildren(make('div', { className: 'story-menu' }, make('div', { className: 'window story-who' }, art(story.hero), make('div', {}, make('strong', { textContent: nameOf(story.hero) }), make('small', { textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), make('div', { className: 'faces-row' }, ...g.friends().slice(0, 8).map(id => art(id))))),
         button('Continue', 'main-button', () => g.go(last)), button('Write the dialogue', 'wide-button', allWords),
         make('p', { className: 'mini-status', textContent: 'Under construction. Every scene can be opened for testing.' }),
-        ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step).map(([key, s]) => button(s.name, 'wide-button', () => { ch.ready?.(g, key); g.go(key); }))))),
+        ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...parts(ch).map(([key, s]) => button(s.name, 'wide-button', () => to(ch, key)))))),
         button('Start over', 'plain wide', () => { const d = dialog('Start over?', make('p', { textContent: 'The story goes back to the beginning. Your dialogue stays.' }), button('Start over', 'main-button', () => { d.close(); begin(); }), button('Cancel', 'plain wide', () => d.close())); })));
     }
     frame = requestAnimationFrame(loop);
