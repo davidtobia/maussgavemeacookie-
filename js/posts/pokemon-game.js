@@ -80,6 +80,25 @@
     $('drift').height = innerHeight;
     paintScene();
   }
+  // The Pokemon stands on the ground just above the panel, as big as the space between the name and the panel allows.
+  // Measured, because the panel's height depends on the phone, the text size and the rating system.
+  const footer = $('play').querySelector('footer'), plate = document.querySelector('.plate');
+  function stand() {
+    if ($('play').hidden) return;
+    const beside = getComputedStyle(footer).getPropertyValue('--beside').trim() === '1', { style } = $('game');   // held sideways, the panel is on the right
+    const top = $('top').getBoundingClientRect().bottom, wide = beside ? footer.getBoundingClientRect().left : innerWidth;
+    const kind = $('kind'), floor = beside ? $('field').getBoundingClientRect().bottom : Math.min(footer.getBoundingClientRect().top, kind.offsetParent ? kind.getBoundingClientRect().top : Infinity);
+    const name = trip.card ? 0 : plate.offsetHeight, room = floor - top;
+    const size = Math.max(90, Math.min(wide * .88, 440, room - Math.max(name * .55, 12)));
+    const feet = floor - 6 - Math.max(0, room - name - size) * .3;
+    style.setProperty('--size', `${Math.round(size)}px`);
+    style.setProperty('--feet', `${Math.round(feet)}px`);
+    style.setProperty('--panel', `${Math.round(innerHeight - floor)}px`);
+    style.setProperty('--lift', `${Math.round(Math.max(0, Math.min(innerHeight - floor, innerHeight * .725 - feet)))}px`);
+  }
+  new ResizeObserver(stand).observe(footer);
+  new ResizeObserver(stand).observe(plate);
+  addEventListener('resize', stand);
   let fitTimer;
   addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 120); });
 

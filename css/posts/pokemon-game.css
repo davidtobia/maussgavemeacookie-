@@ -11,7 +11,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 
 #play, #field { position: fixed; inset: 0; }
 #field { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#mon { --size: min(82vw, 42dvh, 420px); position: absolute; left: 50%; top: calc(73dvh - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
+#mon { position: absolute; left: 50%; top: calc(var(--feet) - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
 #mon img { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 95%; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
 #mon.ready img { opacity: 1; animation: appear .45s .2s ease-out backwards, breathe 3.2s .65s ease-in-out infinite; }
 #mon.hop img { animation: hop .4s ease-out; }
@@ -25,7 +25,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 /* Shown as a card instead: it fills the space between the bar and the buttons. */
 .card { display: none; }
 .cards .plate, .cards #art, .cards .shadow { display: none; }
-.cards #mon { width: min(86vw, 350px); height: auto; margin: 0; left: calc(50% - min(43vw, 175px)); top: calc(7.4rem + env(safe-area-inset-top)); bottom: calc(13.4rem + env(safe-area-inset-bottom)); max-height: 540px; }
+.cards #mon { width: min(86vw, 350px, 100%); height: auto; margin: 0; left: calc(50% - min(43vw, 175px)); top: calc(7.4rem + env(safe-area-inset-top)); bottom: calc(13.4rem + env(safe-area-inset-bottom)); max-height: 540px; }
 .card { flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: .5rem .8rem .6rem; border: 6px solid var(--type); border-radius: 18px; background: #fff; color: var(--color-text); text-align: center; box-shadow: 0 8px 24px rgb(10 6 24 / .4); overflow: hidden; }
 .cards .card { display: flex; }
 .cards #hint { margin-bottom: 1.1rem; }

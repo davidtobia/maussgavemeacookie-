@@ -121,8 +121,7 @@ dialog, .sheet { --color-background: #f8f8f8; padding-inline: .7rem; padding-bot
 
 /* ---------- the game: a battle screen above, the touch screen below ---------- */
 #scene, #scene-old, #drift { top: calc(var(--lift) * -1); }
-#game { --lift: 11dvh; }
-#mon { top: calc(73dvh - var(--size) - var(--lift)); }
+#game { --size: min(82vw, 38dvh, 420px); --feet: 62dvh; --lift: 11dvh; --panel: 40dvh; }   /* until pokemon-game.js has measured */
 header { padding: calc(50px + env(safe-area-inset-top)) 0 0; }
 #game .plate { position: relative; min-width: 13rem; margin: 0; padding: .35rem 2.4rem .5rem .9rem; border-radius: 0; background: none; text-align: left; isolation: isolate; }
 .plate::before, .plate::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
@@ -151,9 +150,9 @@ header { padding: calc(50px + env(safe-area-inset-top)) 0 0; }
 .card dl div { border-color: #d0d4dc; }
 .card-art { background: repeating-linear-gradient(color-mix(in srgb, var(--type) 30%, #fff) 0 8px, color-mix(in srgb, var(--type) 22%, #fff) 8px 16px); }
 .cards #kind { display: none; }
-.cards #mon { top: calc(3.7rem + env(safe-area-inset-top)); bottom: 13.1rem; }
+.cards #mon { top: calc(3.7rem + env(safe-area-inset-top)); bottom: calc(var(--panel) - var(--dock) + .7rem); }
 #play, #field { bottom: var(--dock); }
-@media (max-height: 620px) { .cards #mon { top: calc(3.4rem + env(safe-area-inset-top)); bottom: 12rem; } .choices button, .choices.tiers button { height: 66px; } #mon .card { padding: .3rem .5rem .2rem; } #mon .card dl { margin-top: .2rem; font-size: .8rem; } }
+@media (max-height: 620px) { .choices button, .choices.tiers button { height: 66px; } #mon .card { padding: .3rem .5rem .2rem; } #mon .card dl { margin-top: .2rem; font-size: .8rem; } }
 .cards #play footer { padding-top: .5rem; }
 .sheet { bottom: var(--dock); max-height: calc(100dvh - 3.4rem - var(--dock) - env(safe-area-inset-top)); padding-bottom: .6rem; }
 .sheet-foot { bottom: -.6rem; margin: .5rem 0 -.6rem; padding: .3rem 0 .5rem; border-top: 2px solid var(--color-border); }
@@ -346,3 +345,16 @@ header { padding: calc(50px + env(safe-area-inset-top)) 0 0; }
 @media (max-width: 340px) { #welcome-text { padding-inline: .8rem; } #welcome-text div { width: 100%; } #welcome-text button, #welcome-text a { padding-inline: .4rem; font-size: 1.05rem; } #welcome-text small { font-size: .75em; } }
 .table #open-filter { flex: 1 1 auto; }
 body:not(.table) #customize, .table .order-part .small-switch { display: none; }
+@media (max-height: 720px) { .choices button { height: 68px; } .choices.tiers button { height: 62px; } .choices svg { width: 40px; } #play footer { padding-bottom: .4rem; } #kind { margin-bottom: .35rem; font-size: 1.1rem; } }
+/* A phone held sideways: the Pokemon on the left, the panel on the right. */
+@media (max-height: 500px) and (min-width: 560px) {
+  #play footer { --beside: 1; inset: calc(46px + env(safe-area-inset-top)) 0 0 auto; width: 54%; padding: .5rem .6rem; border-top: 0; border-left: 4px solid #181a22; display: flex; flex-direction: column; justify-content: center; align-items: stretch; }
+  #play .choices, #play .looks, #play .switches { width: 100%; max-width: none; }
+  #field { right: 54%; }
+  #kind { display: none; }
+  .choices button, .choices.tiers button { height: 66px; }
+  .cards #mon .card dl, .cards #mon .card-family { display: none; }
+}
+.card-family:empty { display: none; }
+#mon .card dl { white-space: nowrap; }
+@media (max-height: 640px) { .cards #mon .card-family { display: none; } #mon .card { padding: .3rem .5rem .2rem; } #mon .card dl { margin-top: .2rem; font-size: .8rem; } }
