@@ -49,9 +49,40 @@ const PokemonStore = (() => {
     return svg;
   }
 
+  /* ---------- how the sorter is laid out ----------
+     Everything a Pokemon can be sorted by or shown with. 'number' is the generation, from before there were others. */
+  const FIELDS = ['dex', 'name', 'type', 'number', 'category', 'height', 'weight', 'color', 'stage', 'special', 'ability', 'groups',
+    'hp', 'attack', 'defense', 'spattack', 'spdefense', 'speed', 'total', 'catch', 'rating'];
+  const RANGED = ['dex', 'height', 'weight', 'hp', 'attack', 'defense', 'spattack', 'spdefense', 'speed', 'total', 'catch'];
+  const COLUMNS = ['dex', 'type', 'height', 'weight', 'total'];
+  function cleanFilter(raw) {
+    const f = {}, some = (key, ok) => { const list = Array.isArray(raw?.[key]) ? [...new Set(raw[key].filter(ok))] : []; if (list.length) f[key] = list; };
+    const within = top => n => Number.isInteger(n) && n >= 0 && n < top;
+    some('types', within(TYPES.length));
+    if (f.types && raw.both === true) f.both = true;
+    some('stages', within(5));
+    some('special', within(3));
+    some('colors', within(COLOR_NAMES.length));
+    if (typeof raw?.ability === 'string' && /^[\w '()-]{2,30}$/.test(raw.ability)) f.ability = raw.ability;
+    const edge = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null;
+    const ranges = (Array.isArray(raw?.ranges) ? raw.ranges : []).filter(r => Array.isArray(r) && RANGED.includes(r[0])).slice(0, 8).map(([key, low, high]) => [key, edge(low), edge(high)]);
+    if (ranges.length) f.ranges = ranges;
+    return f;
+  }
+  function cleanLook(raw) {
+    const cols = Array.isArray(raw?.cols) ? [...new Set(raw.cols.filter(c => FIELDS.includes(c) && c !== 'name' && c !== 'rating'))] : [...COLUMNS];
+    return { table: raw?.table === true, desc: raw?.desc === true, then: FIELDS.includes(raw?.then) ? raw.then : '', thenDesc: raw?.thenDesc === true, metric: raw?.metric === true, cols, filter: cleanFilter(raw?.filter) };
+  }
+  const cleanSets = raw => ({
+    by: raw.by === 'game' ? 'game' : 'gen',
+    gens: Array.isArray(raw.gens) ? raw.gens.filter(n => Number.isInteger(n) && n >= 1 && n <= 9) : [1],
+    games: Array.isArray(raw.games) ? raw.games.filter(n => Number.isInteger(n) && POKEMON_GAMES[n]) : []
+  });
+  const cleanOrder = order => FIELDS.includes(order) ? order : 'number';
+
   // Rebuild from untrusted data (storage or a link), keeping only what is valid.
   function clean(raw) {
-    const s = { ratings: {}, tiers: {}, scale: 'thumbs', groups: [], lists: [], by: 'gen', gens: [1], games: [], names: true, order: 'number' };
+    const s = { ratings: {}, tiers: {}, scale: 'thumbs', groups: [], lists: [], by: 'gen', gens: [1], games: [], names: true, order: 'number', look: cleanLook(null), views: [] };
     if (!raw || typeof raw !== 'object') return s;
     const validId = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
     for (const [id, r] of Object.entries(raw.ratings || {})) {
@@ -77,11 +108,15 @@ const PokemonStore = (() => {
       if (mine && !name) return;
       s.lists.push({ key: l.key, name, size: l.size === 10 ? 10 : 5, picks: [...new Set(l.picks.filter(validId))].slice(0, 10) });
     });
-    if (raw.by === 'game') s.by = 'game';
-    if (Array.isArray(raw.gens)) s.gens = raw.gens.filter(n => Number.isInteger(n) && n >= 1 && n <= 9);
-    if (Array.isArray(raw.games)) s.games = raw.games.filter(n => Number.isInteger(n) && POKEMON_GAMES[n]);
+    Object.assign(s, cleanSets(raw));
     s.names = raw.names !== false;
-    if (['rating', 'color', 'type', 'name'].includes(raw.order)) s.order = raw.order;
+    s.order = cleanOrder(raw.order);
+    s.look = cleanLook(raw.look);
+    // Views someone saved: a name, which Pokemon are included, and how they're laid out.
+    if (Array.isArray(raw.views)) raw.views.forEach(v => {
+      const name = typeof v?.name === 'string' ? v.name.trim().slice(0, 30) : '';
+      if (name && s.views.length < 20 && !s.views.some(x => x.name === name)) s.views.push({ name, order: cleanOrder(v.order), ...cleanSets(v), ...cleanLook(v) });
+    });
     return s;
   }
 
@@ -123,7 +158,8 @@ const PokemonStore = (() => {
   }
 
   /* ---------- links: version + ratings + groups, chosen sets and tiers ----------
-     Version 2 adds tiers and 3 adds top lists. Older pages refuse a newer version, so they can't drop anything. */
+     Version 2 adds tiers and 3 adds top lists. Older pages refuse a newer version, so they can't drop anything.
+     Saved views go at the end of version 3, because the service only takes versions 1 to 3. */
   const to64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const from64 = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
   function packTiers(tiers) {
@@ -147,10 +183,10 @@ const PokemonStore = (() => {
       let last = 0;
       return [g.name, COLORS.indexOf(g.color), [...g.members].sort((a, b) => a - b).map(n => { const gap = n - last; last = n; return gap; })];
     });
-    const listed = state.lists.length > 0;
+    const listed = state.lists.length > 0 || state.views.length > 0;
     const tiered = state.scale === 'tiers' || Object.keys(state.tiers).length > 0;
     const rest = JSON.stringify([groups, state.by, state.gens, state.games, ...(tiered || listed ? [state.scale, packTiers(state.tiers)] : []),
-      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : [])]);
+      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : []), ...(state.views.length ? [state.views] : [])]);
     return `${listed ? 3 : tiered ? 2 : 1}.${to64(bytes.subarray(0, end))}.${to64(new TextEncoder().encode(rest))}`;
   }
   function decode(text) {
@@ -160,8 +196,8 @@ const PokemonStore = (() => {
     from64(ratingText).forEach((byte, i) => {
       for (let j = 0; j < 4; j++) { const r = CODES[(byte >> (j * 2)) & 3]; if (r) ratings[i * 4 + j + 1] = r; }
     });
-    const [groups, by, gens, games, scale, tiers = '', lists = []] = JSON.parse(new TextDecoder().decode(from64(restText)));
-    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
+    const [groups, by, gens, games, scale, tiers = '', lists = [], views = []] = JSON.parse(new TextDecoder().decode(from64(restText)));
+    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, views, lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
       let last = 0;
       return { name, color: COLORS[color], members: gaps.map(gap => last += gap) };
     }) });
@@ -170,7 +206,7 @@ const PokemonStore = (() => {
   function differences(a, b) {
     const apart = (x, y) => Object.keys({ ...x, ...y }).filter(id => x[id] !== y[id]).length;
     const byKey = s => Object.fromEntries(s.lists.map(l => [l.key, JSON.stringify(l)]));
-    return apart(a.ratings, b.ratings) + apart(a.tiers, b.tiers) + apart(byKey(a), byKey(b)) + (groupKey(a) !== groupKey(b) ? 1 : 0);
+    return apart(a.ratings, b.ratings) + apart(a.tiers, b.tiers) + apart(byKey(a), byKey(b)) + (groupKey(a) !== groupKey(b) ? 1 : 0) + (JSON.stringify(a.views) !== JSON.stringify(b.views) ? 1 : 0);
   }
   // How many choices the last link made or opened here does not hold.
   function unsaved(state) {
@@ -223,9 +259,12 @@ const PokemonStore = (() => {
     const list = (s, key) => s.lists.find(l => l.key === key);
     const lists = [...new Set([...mine.lists, ...theirs.lists].map(l => l.key))]
       .map(key => pick(list(base, key), list(mine, key), list(theirs, key))).filter(Boolean);
+    const saved = (s, name) => s.views.find(v => v.name === name);
+    const views = [...new Set([...mine.views, ...theirs.views].map(v => v.name))]
+      .map(name => pick(saved(base, name), saved(mine, name), saved(theirs, name))).filter(Boolean);
     const sets = s => [s.by, s.gens, s.games];
     const [by, gens, games] = pick(sets(base), sets(mine), sets(theirs));
-    return clean({ ratings: each('ratings'), tiers: each('tiers'), scale: pick(base.scale, mine.scale, theirs.scale), groups, lists, by, gens, games, names: mine.names, order: mine.order });
+    return clean({ ratings: each('ratings'), tiers: each('tiers'), scale: pick(base.scale, mine.scale, theirs.scale), groups, lists, by, gens, games, views, names: mine.names, order: mine.order, look: mine.look });
   }
   // Fold what the service has into this browser.
   function takeIn(id, theirs) {
@@ -343,6 +382,7 @@ const PokemonStore = (() => {
   /* ---------- both links: one only shows what was sorted, the other carries on from it ---------- */
   async function links(title, order, done) {
     if (links.busy) return;
+    PokemonCount('links opened');
     links.busy = true;
     const state = load(), page = new URL('view.html', location.href.split('#')[0]).href;
     await upload(state);
@@ -419,6 +459,8 @@ const PokemonStore = (() => {
     const use = (state, message) => {
       state.names = mine.names;
       state.order = mine.order;
+      state.look = mine.look;
+      state.views = [...theirs.views, ...mine.views.filter(v => !theirs.views.some(t => t.name === v.name))].slice(0, 20);
       if (found) setCloud(code, found.version, found.data);
       if (![save(state), saveLists(state.lists)].every(Boolean)) message = 'This browser isn\u2019t saving. Keep your link.';
       markSaved(theirs);
@@ -477,5 +519,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor };
+  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();

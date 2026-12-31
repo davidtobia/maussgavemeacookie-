@@ -8,7 +8,25 @@ const PokemonMusic = (() => {
   try { const kept = localStorage.getItem(KEY); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
   // Everything goes through here. In the opening it first sounds like the DS's own little speakers.
   let low, high, out;
+  // An iPhone treats a web page's sounds like a ringtone, so its silent switch mutes them. Asking to be treated
+  // like a music player gets around that. iPhones from before that existed do the same for a page playing an <audio>.
+  let hush;
+  function session(on) {
+    if (navigator.audioSession) { try { navigator.audioSession.type = on ? 'playback' : 'auto'; } catch { /* stays as it was */ } return; }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+    if (!on) return hush?.pause();
+    if (!hush) {
+      const wav = new Uint8Array(44 + 4000).fill(128), v = new DataView(wav.buffer);   // half a second of nothing
+      [['RIFF', 0], ['WAVE', 8], ['fmt ', 12], ['data', 36]].forEach(([word, at]) => [...word].forEach((ch, i) => { wav[at + i] = ch.charCodeAt(0); }));
+      [[4, 4036], [16, 16], [24, 8000], [28, 8000], [40, 4000]].forEach(([at, n]) => v.setUint32(at, n, true));
+      [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([at, n]) => v.setUint16(at, n, true));
+      hush = new Audio(URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })));
+      hush.loop = true;
+    }
+    if (hush.paused) hush.play().catch(() => {});   // works from a tap on
+  }
   function wake() {
+    session(true);
     if (!ctx) {
       ctx = new AudioContext();
       low = ctx.createBiquadFilter();
@@ -85,7 +103,7 @@ const PokemonMusic = (() => {
       o.stop(t + at + long);
     });
   }
-  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { ctx.suspend(); hush?.pause(); } else ctx.resume().catch(() => {}); });
 
   /* ---------- the button ---------- */
   const buttons = document.querySelectorAll('.music');
@@ -94,7 +112,7 @@ const PokemonMusic = (() => {
     choice = style;
     try { localStorage.setItem(KEY, style); } catch { /* lasts until the page closes */ }
     drawButtons();
-    if (style === 'off') { turn++; stop(); } else play().catch(() => {});
+    if (style === 'off') { turn++; stop(); session(false); } else play().catch(() => {});
   }
   function open() {
     const list = PokemonStore.make('div', { className: 'songs' }, ...Object.entries({ ...STYLES, off: 'Off' }).map(([style, label]) => {
@@ -115,6 +133,24 @@ const PokemonMusic = (() => {
     play().catch(() => {});
   }
   document.addEventListener('click', first);
-  ['pointerup', 'touchend', 'click', 'keydown'].forEach(kind => document.addEventListener(kind, () => { if (ctx?.state === 'suspended' && !document.hidden) ctx.resume(); }, true));
+  // Any tap brings the sound back if something stopped it: the browser waiting for one, a phone call, another app, a locked screen.
+  // If the audio still isn't moving a moment later, it's stuck, and the next tap starts again with a new one.
+  let stuck = false;
+  function tapped() {
+    if (!ctx || document.hidden || choice === 'off') return;
+    if (stuck) {
+      stuck = false;
+      ctx.close().catch(() => {});
+      ctx = now = null;
+      play().catch(() => {});
+      return;
+    }
+    session(true);
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    const mine = ctx, from = ctx.currentTime;
+    clearTimeout(tapped.timer);
+    tapped.timer = setTimeout(() => { if (mine === ctx && !document.hidden) stuck = ctx.currentTime === from; }, 1200);
+  }
+  ['touchend', 'click', 'keydown'].forEach(kind => document.addEventListener(kind, tapped, true));
   return { choose, fanfare, wake, play, small, grow, full, fetch: () => choice !== 'off' && fetch(`music/${choice}.mp3?v=1`).catch(() => {}), get off() { return choice === 'off'; }, get playing() { return now?.style || null; } };
 })();

@@ -8,7 +8,7 @@
   <!-- What shows when someone texts the link. No og:url, because the part after the # has to survive. -->
   <meta property="og:title" content="Pokemon Sorter">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg?v=33">
+  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg?v=34">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -16,9 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Fraunces:wght@600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=33">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=33">
-  <link rel="stylesheet" href="../../css/posts/pokemon-ds.css?v=33">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=34">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=34">
+  <link rel="stylesheet" href="../../css/posts/pokemon-ds.css?v=34">
   <script>
     // The front door is the welcome page in game.html. Once per tab, and never in the way of a save link.
     try {
@@ -72,15 +72,43 @@
       <label for="order">Sort by</label>
       <select id="order">
         <option value="number">Generation</option>
-        <option value="rating">My ratings</option>
-        <option value="color">Color</option>
-        <option value="type">Type</option>
+        <option value="dex">Number</option>
         <option value="name">Name</option>
+        <option value="type">Type</option>
+        <option value="rating">My ratings</option>
+        <option value="height">Height</option>
+        <option value="weight">Weight</option>
+        <option value="color">Color</option>
+        <option value="stage">Evolution</option>
+        <option value="special">Legendary</option>
+        <option value="category">Category</option>
+        <option value="ability">Abilities</option>
+        <option value="groups">My categories</option>
+        <optgroup label="Stats">
+          <option value="total">Total stats</option>
+          <option value="hp">HP</option>
+          <option value="attack">Attack</option>
+          <option value="defense">Defense</option>
+          <option value="spattack">Special Attack</option>
+          <option value="spdefense">Special Defense</option>
+          <option value="speed">Speed</option>
+          <option value="catch">Catch rate</option>
+        </optgroup>
       </select>
+      <button type="button" id="direction"></button>
       <input type="search" id="search" placeholder="Find by name" aria-label="Find by name" autocomplete="off">
     </div>
+    <div class="order-part">
+      <div class="switch small-switch" role="group" aria-label="Show as">
+        <button type="button" data-layout="boxes">Boxes</button>
+        <button type="button" data-layout="table">Table</button>
+      </div>
+      <button type="button" id="customize">Customize</button>
+    </div>
+    <div class="filters" id="filters" hidden></div>
     <button type="button" id="tidy" class="plain" hidden>Re-sort</button>
   </div>
+  <div class="table-head" id="table-head" hidden><div></div></div>
   <main id="grid"></main>
   <div class="empty" id="empty" hidden><p id="empty-text"></p><button type="button" class="wide-button" id="see-results">See progress</button></div>
 
@@ -133,19 +161,25 @@
     <textarea id="list-text" rows="4" aria-label="My lists" readonly hidden></textarea>
     <button type="button" class="wide-button danger" id="reset">Clear all my choices</button>
     <p class="small" id="more-status" role="status"></p>
-    <p class="small">A free fan page. Pokémon and its artwork belong to Nintendo, Game Freak and The Pokémon Company. Data from PokéAPI.</p>
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="../../js/posts/pokemon-fold.js?v=33"></script>
-  <script src="data.js?v=33"></script>
-  <script src="../../js/posts/pokemon-store.js?v=33"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=33"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=33"></script>
-  <script src="../../js/posts/pokemon-settings.js?v=33"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=33"></script>
-  <script src="../../js/posts/pokemon-compare.js?v=33"></script>
-  <script src="../../js/posts/pokemon-cards.js?v=33"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=33"></script>
+  <script src="../../js/posts/pokemon-fold.js?v=34"></script>
+  <script src="../../js/posts/pokemon-count.js?v=34"></script>
+  <script src="data.js?v=34"></script>
+  <script src="data-stats.js?v=34"></script>
+  <script src="../../js/posts/pokemon-store.js?v=34"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=34"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=34"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=34"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=34"></script>
+  <script src="../../js/posts/pokemon-compare.js?v=34"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=34"></script>
+  <script src="../../js/posts/pokemon-views.js?v=34"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=34"></script>
+
+  <!-- GoatCounter Analytics -->
+  <script data-goatcounter="https://maussgavemeacookie.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

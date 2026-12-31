@@ -33,29 +33,37 @@
     cells[i + 1] = cell;
   });
 
-  // Each order lists its headings and says which heading a Pokemon goes under.
-  const ORDERS = {
-    number: { heads: REGIONS.map((r, i) => `Generation ${i + 1}: ${r}`), under: id => POKEMON[id - 1][1] - 1 },
-    rating: {
-      get heads() { return [...Object.values(labels(state)), 'Not sorted yet']; },
-      under: id => { const keys = Object.keys(labels(state)), at = keys.indexOf(marks(state)[id]); return at < 0 ? keys.length : at; }
-    },
-    color: { heads: COLOR_NAMES, under: colorOf },
-    type: { heads: TYPES.map(t => t[0]), under: id => POKEMON[id - 1][3][0] },
-    name: { heads: [''], under: () => 0, compare: (a, b) => POKEMON[a - 1][0].localeCompare(POKEMON[b - 1][0]) }
-  };
+  // What goes where is worked out in pokemon-views.js: a box for each group, or one long table.
+  const table = () => state.look.table;
   function arrange() {
-    const { heads, under, compare } = ORDERS[state.order];
-    const piles = heads.map(() => []);
-    POKEMON.forEach((_, i) => piles[under(i + 1)].push(i + 1));
-    sections = piles.map((ids, i) => {
-      if (compare) ids.sort(compare);
+    document.body.classList.toggle('table', table());
+    sections = PokemonViews.piles(POKEMON.map((_, i) => i + 1), state).map(([head, ids, drop]) => {
       const section = make('section', {}, make('div', { className: 'cells' }, ...ids.map(id => cells[id])));
-      if (state.order === 'rating') section.dataset.drop = Object.keys(labels(state))[i] || 'unrate';
-      if (heads[i]) section.prepend(make('h2', { textContent: heads[i] }));
+      if (drop) section.dataset.drop = drop;
+      if (head) section.prepend(make('h2', { textContent: head }));
       return section;
     });
     $('grid').replaceChildren(...sections);
+    $('table-head').hidden = !table();
+    if (table()) {
+      for (const el of [$('grid'), $('table-head')]) { el.style.setProperty('--cols', PokemonViews.template(state.look)); el.style.setProperty('--least', PokemonViews.least(state.look) + 'px'); }
+      const at = document.activeElement?.dataset?.sort, row = $('table-head').firstElementChild;
+      row.replaceChildren(...PokemonViews.heads(state, (key, desc) => sortBy(key, desc)));
+      if (at) row.querySelector(`[data-sort="${at}"]`)?.focus({ preventScroll: true });
+      $('table-head').scrollLeft = $('grid').scrollLeft;
+    }
+  }
+  // The details beside a name in the table, or the one being sorted by under it in a box.
+  function detail(id) {
+    const cell = cells[id];
+    if (table()) PokemonViews.fill(cell, id, state); else cell.querySelectorAll('.v').forEach(v => v.remove());
+    if (!table() && PokemonViews.isNumber(state.order)) cell.dataset.note = PokemonViews.shown(state.order, id, state.look, state); else delete cell.dataset.note;
+  }
+  function sortBy(key, desc) {
+    PokemonViews.sortBy(state, key, desc);
+    refreshGrid();
+    refreshBars();
+    save();
   }
 
   function paint(id) {
@@ -69,7 +77,8 @@
       groups.slice(0, 5).forEach(g => { const d = make('u'); d.style.background = g.color; dots.append(d); });
       cell.append(dots);
     }
-    cell.setAttribute('aria-label', [POKEMON[id - 1][0], rating ? labels(state)[rating] : 'Not sorted', ...groups.map(g => g.name)].join(', '));
+    cell.setAttribute('aria-label', [POKEMON[id - 1][0], rating ? labels(state)[rating] : 'Not sorted', ...groups.map(g => g.name), ...(table() ? PokemonViews.spoken(id, state) : [])].join(', '));
+    if (table() && !cell.hidden) detail(id);
   }
 
   const included = id => {
@@ -78,6 +87,8 @@
   };
   const pool = () => POKEMON.map((_, i) => i + 1).filter(included);
   const left = () => pool().filter(id => !marks(state)[id]).length;
+  // Only what the filters let through. Progress and Mark as neutral still count everything included.
+  const sifted = () => pool().filter(PokemonViews.passes(state.look));
   const inView = (id, v) => v === 'all' || (v === 'none' ? !marks(state)[id]
     : labels(state)[v] ? marks(state)[id] === v : !!groupOf(v)?.members.includes(id));
 
@@ -85,23 +96,30 @@
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function refreshGrid() {
     arrange();
-    const q = plainText($('search').value.trim());
+    const q = plainText($('search').value.trim()), passes = PokemonViews.passes(state.look), chips = PokemonViews.chips(state.look);
     let shown = 0;
     POKEMON.forEach(([name], i) => {
-      const show = included(i + 1) && inView(i + 1, view) && plainText(name).includes(q);
+      const show = included(i + 1) && inView(i + 1, view) && passes(i + 1) && plainText(name).includes(q);
       cells[i + 1].hidden = !show;
-      if (show) shown++;
+      if (show) { shown++; detail(i + 1); }
     });
     pick([...picked].filter(id => !cells[id].hidden));   // never one that can't be seen
     sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
+    $('table-head').hidden = !table() || !shown;
+    $('filters').hidden = !chips.length;
+    $('filters').replaceChildren(make('span', { textContent: `${shown.toLocaleString('en-US')} shown` }), ...chips.map(([label, off]) => {
+      const b = PokemonStore.button(label + ' \u00d7', '', () => { off(); refreshBars(); refreshGrid(); refreshBars(); save(); });
+      b.setAttribute('aria-label', `Remove filter: ${label}`);
+      return b;
+    }));
     $('empty').hidden = shown > 0;
-    $('see-results').hidden = !(pool().length && !q && view === 'none');
+    $('see-results').hidden = !(pool().length && !q && !chips.length && view === 'none');
     $('empty-text').textContent = !pool().length ? 'No Pokémon selected yet. Choose some in Settings.'
-      : q ? 'No match in this view.' : view === 'none' ? 'Everything here is sorted.' : 'Nothing here yet.';
+      : q || chips.length ? 'No match in this view.' : view === 'none' ? 'Everything here is sorted.' : 'Nothing here yet.';
   }
 
   function refreshBars() {
-    const ids = pool();
+    const ids = sifted();
     const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
     if (!views.some(([v]) => v === view)) view = 'all';
     if (!['look', 'select', 'remove'].includes(tool) && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
@@ -119,7 +137,7 @@
       $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Category' }));
     } else $('tools').append($('add-group'));
 
-    $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
+    $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (pool().length && !left() ? ' \u2713' : '');
     const name = labels(state)[tool] || groupOf(tool)?.name, size = name ? ids.filter(id => inView(id, tool)).length : 0;
     $('hint').textContent = picked.size ? `${picked.size} selected`
       : tool === 'select' ? 'Drag or tap'
@@ -131,8 +149,12 @@
     document.body.classList.toggle('selecting', tool === 'select');
     $('see-these').textContent = picked.size ? 'Clear' : view === tool ? 'Show all' : `See all ${size}`;
     $('order').value = state.order;
+    $('direction').dataset.way = state.look.desc ? 'down' : 'up';
+    $('direction').setAttribute('aria-label', state.look.desc ? 'Descending. Change to ascending' : 'Ascending. Change to descending');
+    document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.layout === 'table') === table()));
+    $('customize').replaceChildren('Customize', ...(PokemonViews.chips(state.look).length ? [` (${PokemonViews.chips(state.look).length})`] : []));
     // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
-    $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
+    $('tidy').hidden = !(state.order === 'rating' && moved());
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
     const todo = left();
@@ -143,6 +165,11 @@
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     document.body.classList.toggle('no-names', !state.names);
   }
+  // Whether anyone on the screen would be somewhere else if it were sorted again.
+  const moved = () => {
+    const now = PokemonViews.piles(onScreen(), state);
+    return JSON.stringify(now.map(p => p[1]).filter(p => p.length)) !== JSON.stringify(sections.map(s => [...s.querySelectorAll('.mon:not([hidden])')].map(c => +c.dataset.id)).filter(p => p.length));
+  };
   function sync(row, items, key, current, fill) {
     const have = new Map([...row.children].filter(b => b.dataset[key]).map(b => [b.dataset[key], b]));
     items.forEach(([value, label]) => {
@@ -297,7 +324,7 @@
     if (Math.hypot(x, y) > 8) press.moved = true;
     if (ghost || box) return follow();
     if (!press.moved) return;
-    if (press.touch) { if (tool === 'select' && x > y) draw(); else letGo(); }
+    if (press.touch) { if (tool === 'select' && x > y && !table()) draw(); else letGo(); }
     else if (press.box) draw(); else lift();
   });
   addEventListener('pointerup', e => {
@@ -477,12 +504,20 @@
   });
   $('search').addEventListener('input', refreshGrid);
   $('order').addEventListener('change', e => {
-    state.order = e.target.value;
-    refreshGrid();
-    refreshBars();
-    save();
+    sortBy(e.target.value, PokemonViews.startsDown(e.target.value));
     scrollTo(0, 0);
   });
+  $('direction').addEventListener('click', () => sortBy(state.order, !state.look.desc));
+  document.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => {
+    if ((b.dataset.layout === 'table') === table()) return;
+    state.look.table = !table();
+    refreshAll();
+    save();
+  }));
+  $('customize').addEventListener('click', () => PokemonViews.open({ state, changed: () => { refreshAll(); save(); }, count: () => onScreen().length }));
+  // The table scrolls sideways under headings that stay at the top of the screen.
+  $('grid').addEventListener('scroll', () => { $('table-head').scrollLeft = $('grid').scrollLeft; }, { passive: true });
+  new ResizeObserver(() => document.body.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px')).observe(document.querySelector('.top'));
   document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => {
     if (state.scale === b.dataset.scale) return;
     state.scale = b.dataset.scale;

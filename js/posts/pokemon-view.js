@@ -21,7 +21,7 @@
     $('title').textContent = `${n.toLocaleString('en-US')} sorted`;
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     // Kept, so that the game and See progress can come back to this friend.
-    if (tab === 'compare') PokemonCompare.remember(location.hash);
+    if (tab === 'compare') { PokemonCompare.remember(location.hash); PokemonCount('compared'); }
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     const shown = tab === 'sorted' ? rows() : tab === 'top' ? tops() : tab === 'compare' ? PokemonCompare.panel(state) : PokemonProgress.statRows(state, sorted());
     $('panel').replaceChildren(...(shown.length ? shown : [make('p', { textContent: 'Nothing here yet.' })]));

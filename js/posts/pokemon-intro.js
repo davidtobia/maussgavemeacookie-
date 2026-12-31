@@ -35,6 +35,14 @@
     addEventListener('resize', () => { if (innerWidth !== width) end(); });
     PokemonMusic.fetch();
     const { ctx, out } = PokemonMusic.off ? {} : PokemonMusic.wake(), sound = (name, ...more) => { if (ctx?.state === 'running') PokemonIntroSound[name](ctx, out, ctx.currentTime + .02, ...more); };
+    // Until a tap lets it be heard.
+    if (ctx && ctx.state !== 'running') {
+      const ask = document.createElement('p');
+      ask.className = 'tap-sound';
+      ask.textContent = 'Tap for sound';
+      stage.append(ask);
+      ctx.addEventListener('statechange', () => { if (ctx.state === 'running') ask.remove(); });
+    }
     const wait = 650;
     setTimeout(() => sound('park'), 60);
     setTimeout(() => sound('pickUp'), wait);

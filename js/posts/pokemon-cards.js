@@ -530,6 +530,7 @@ const PokemonCards = (() => {
   const compare = result => deck(versus(result), 'Compare');
   function deck(cards, title) {
     if (document.querySelector('.recap')) return;
+    PokemonCount('graphics opened');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let at = 0, began = 0, turn = 0;
     const canvas = make('canvas', { width: W, height: H, className: 'recap-card' });

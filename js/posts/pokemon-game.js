@@ -391,6 +391,7 @@
     $('hint').hidden = true;
   }
   $('go').addEventListener('click', () => {
+    PokemonCount('game started');
     skipped.clear();
     aim(amount($('limit'), waiting().length));
     openPlay();
@@ -440,6 +441,7 @@
     openStart();
   });
   function finish() {
+    PokemonCount('game finished');
     playing = false;
     stay(false);
     current = 0;
