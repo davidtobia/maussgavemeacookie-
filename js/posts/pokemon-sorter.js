@@ -92,6 +92,7 @@
       cells[i + 1].hidden = !show;
       if (show) shown++;
     });
+    pick([...picked].filter(id => !cells[id].hidden));   // never one that can't be seen
     sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
     $('empty').hidden = shown > 0;
     $('see-results').hidden = !(pool().length && !q && view === 'none');
@@ -103,12 +104,12 @@
     const ids = pool();
     const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
     if (!views.some(([v]) => v === view)) view = 'all';
-    if (!['look', 'remove'].includes(tool) && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
+    if (!['look', 'select', 'remove'].includes(tool) && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
       b.replaceChildren(label + ' ', make('b', { textContent: ids.filter(id => inView(id, v)).length }));
     });
-    sync($('tools'), [['look', 'Look'], ...Object.entries(labels(state)), ['remove', 'Remove'], ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
+    sync($('tools'), [['look', 'Look'], ['select', 'Select'], ...Object.entries(labels(state)), ['remove', 'Remove'], ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
       const g = groupOf(t);
       if (g) b.style.setProperty('--c', g.color);
       b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && labels(state)[t] ? [] : [make('span', { textContent: label })]));
@@ -120,11 +121,15 @@
 
     $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
     const name = labels(state)[tool] || groupOf(tool)?.name, size = name ? ids.filter(id => inView(id, tool)).length : 0;
-    $('hint').textContent = tool === 'look' ? 'Tap to open its card. Hold to drag.' : tool === 'remove' ? `Tap to remove ${groupOf(view) ? 'from ' + groupOf(view).name : 'a rating'}. Hold to drag.`
+    $('hint').textContent = picked.size ? `${picked.size} selected. Tap where they go, or drag them there.`
+      : tool === 'select' ? (matchMedia('(pointer: coarse)').matches ? 'Drag sideways to select, or tap.' : 'Drag to select, or click.')
+      : tool === 'look' ? 'Tap to open its card. Hold to drag.' : tool === 'remove' ? `Tap to remove ${groupOf(view) ? 'from ' + groupOf(view).name : 'a rating'}. Hold to drag.`
       : view === tool ? 'Tap to remove. Hold to drag.' : `Tap to ${groupOf(tool) ? 'add to ' + name : state.scale === 'tiers' ? 'put in ' + name : 'mark ' + name.toLowerCase()}. Hold to drag.`;
     // Opens what's in the chosen rating or category, and closes it again.
-    $('see-these').hidden = !size && view !== tool;
-    $('see-these').textContent = view === tool ? 'Show all' : `See all ${size}`;
+    $('see-these').hidden = !picked.size && !size && view !== tool;
+    document.body.classList.toggle('choosing', !!picked.size);
+    document.body.classList.toggle('selecting', tool === 'select');
+    $('see-these').textContent = picked.size ? 'Clear' : view === tool ? 'Show all' : `See all ${size}`;
     $('order').value = state.order;
     // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
     $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
@@ -166,50 +171,91 @@
     const cell = e.target.closest('.mon');
     if (!cell) return;
     if (tool === 'look') openCard(+cell.dataset.id);
+    else if (tool === 'select') toggle(+cell.dataset.id);
     else mark(+cell.dataset.id, tool);
   });
   // Put a rating or category on one Pokemon, or take it off if it is already there. It stays where it is on the screen.
   const has = (id, to) => groupOf(to) ? groupOf(to).members.includes(id) : marks(state)[id] === to;
-  const mark = (id, to) => put(id, to, !has(id, to));
-  function put(id, to, on) {
-    // Remove takes it out of the category being looked at, and otherwise clears its rating.
-    if (to === 'remove' || to === 'unrate') { to = to === 'remove' && groupOf(view) ? view : marks(state)[id]; on = false; }
-    if (!to || has(id, to) === on) return;
-    const group = groupOf(to), before = left();
+  const mark = (id, to) => put([id], to, !has(id, to));
+  function put(ids, to, on) {
+    // Remove takes them out of the category being looked at, and otherwise clears their ratings.
+    const jobs = ids.map(id => to === 'remove' || to === 'unrate' ? [id, to === 'remove' && groupOf(view) ? view : marks(state)[id], false] : [id, to, on])
+      .filter(([id, to, on]) => to && has(id, to) !== on);
+    if (!jobs.length) return;
+    const before = left();
     remember();
-    if (group) group.members = on ? [...group.members, id] : group.members.filter(n => n !== id);
-    else if (on) marks(state)[id] = to;
-    else delete marks(state)[id];
-    paint(id);
+    jobs.forEach(([id, to, on]) => {
+      const group = groupOf(to);
+      if (group) group.members = on ? [...group.members, id] : group.members.filter(n => n !== id);
+      else if (on) marks(state)[id] = to;
+      else delete marks(state)[id];
+      paint(id);
+      if (!calm.matches) cells[id].animate({ transform: ['scale(.9)', 'scale(1.08)', 'none'] }, { duration: 220, easing: 'ease-out' });
+    });
     refreshBars();
     save();
-    if (!calm.matches) cells[id].animate({ transform: ['scale(.9)', 'scale(1.08)', 'none'] }, { duration: 220, easing: 'ease-out' });
-    if (before && !left()) { finishDue = true; lastMarked = id; setTimeout(finish, calm.matches ? 0 : 500); }
+    if (before && !left()) { finishDue = true; lastMarked = jobs.at(-1)[0]; setTimeout(finish, calm.matches ? 0 : 500); }
   }
-  // Dropped: when looking at one rating or category, or sorted by rating, it moves there right away.
-  function drop(id, to) {
-    put(id, to, true);
-    if (state.order === 'rating' || !['none', 'all'].includes(view)) { refreshGrid(); refreshBars(); }
+  // Dropped, or sent somewhere together: when looking at one rating or category, or sorted by rating, they move there right away.
+  function send(ids, to) {
+    pick([]);
+    put(ids, to, true);
+    if (state.order === 'rating' || !['none', 'all'].includes(view)) refreshGrid();
+    refreshBars();
   }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---------- selecting several ---------- */
+  let picked = new Set();
+  function pick(ids) {
+    const now = new Set(ids);
+    new Set([...picked, ...now]).forEach(id => { if (picked.has(id) !== now.has(id)) cells[id].classList.toggle('picked', now.has(id)); });
+    picked = now;
+  }
+  const toggle = id => { pick(picked.has(id) ? [...picked].filter(n => n !== id) : [...picked, id]); refreshBars(); };
 
   /* ---------- dragging ----------
      Drag a Pokemon onto a rating or category at the bottom, a tab at the top, or, when sorted by
      rating, another section. On a touch screen it lifts after a short hold, so scrolling still works.
-     Holding and letting go without moving opens its card, and so does a right-click. */
-  let press = null, ghost = null, over = null, frame, held = false;
+     Holding and letting go without moving opens its card, and so does a right-click.
+     With Select on, a drag draws a box and selects what it touches: sideways on a touch screen, or
+     any way after a hold, so up and down still scrolls. Dragging one that's selected moves them all.
+     With a mouse, a drag from an empty spot draws a box whatever is chosen at the bottom. */
+  let press = null, ghost = null, box = null, over = null, frame, held = false;
   function lift() {
     clearTimeout(press.timer);
     held = true;   // the click that may follow is the end of this, not a tap
-    ghost = make('div', { className: 'ghost' }, press.cell.querySelector('i').cloneNode());
+    press.ids = picked.has(press.at) ? [...picked] : [press.at];
+    const shown = [press.at, ...press.ids.filter(id => id !== press.at)].slice(0, 3).reverse();
+    ghost = make('div', { className: 'ghost' }, ...shown.map(id => cells[id].querySelector('i').cloneNode()));
+    if (press.ids.length > 1) ghost.append(make('b', { textContent: press.ids.length }));
     document.body.append(ghost);
     document.body.classList.add('dragging');
-    press.cell.classList.add('lifted');
+    press.ids.forEach(id => cells[id].classList.add('lifted'));
     navigator.vibrate?.(12);
     follow();
     frame = requestAnimationFrame(edge);
   }
+  function draw() {
+    clearTimeout(press.timer);
+    held = true;
+    // Where everyone is on the page, measured once.
+    press.spots = onScreen().map(id => { const r = cells[id].getBoundingClientRect(); return [id, r.left, r.top + scrollY, r.right, r.bottom + scrollY]; });
+    press.had = [...picked];
+    box = make('div', { className: 'select-box' });
+    document.body.append(box);
+    document.body.classList.add('boxing');
+    if (press.touch) navigator.vibrate?.(12);
+    follow();
+    frame = requestAnimationFrame(edge);
+  }
   function follow() {
+    if (box) {
+      const x1 = Math.min(press.x0, press.x), x2 = Math.max(press.x0, press.x), y1 = Math.min(press.top, press.y + scrollY), y2 = Math.max(press.top, press.y + scrollY);
+      box.style.cssText = `left:${x1}px;top:${y1}px;width:${x2 - x1}px;height:${y2 - y1}px`;
+      pick([...press.had, ...press.spots.filter(([, l, t, r, b]) => l <= x2 && r >= x1 && t <= y2 && b >= y1).map(([id]) => id)]);
+      return;
+    }
     ghost.style.transform = `translate(${press.x - 32}px, ${press.y - (press.touch ? 76 : 32)}px)`;
     const now = document.elementFromPoint(press.x, press.y)?.closest('[data-tool], [data-view], [data-drop]') || null;
     if (now === over) return;
@@ -217,14 +263,14 @@
     over = now && dropOf(now) ? now : null;
     over?.classList.add('over');
   }
-  // Where letting go there would put it. Nowhere, for All and Look.
-  const dropOf = el => { const to = el.dataset.tool || el.dataset.view || el.dataset.drop; return to === 'none' ? 'unrate' : ['all', 'look'].includes(to) ? '' : to; };
-  // Near the top or bottom of the grid, the page scrolls by.
+  // Where letting go there would put it. Nowhere, for All, Look, and Select.
+  const dropOf = el => { const to = el.dataset.tool || el.dataset.view || el.dataset.drop; return to === 'none' ? 'unrate' : ['all', 'look', 'select'].includes(to) ? '' : to; };
+  // Near the top or bottom of the grid, the page scrolls by. A box keeps scrolling past the edge too.
   function edge() {
-    if (!ghost) return;
+    if (!ghost && !box) return;
     const top = document.querySelector('.top').getBoundingClientRect().bottom + 50, bottom = document.querySelector('.tools').getBoundingClientRect().top - 50;
-    const by = press.y < top && press.y > top - 50 ? press.y - top : press.y > bottom && press.y < bottom + 50 ? press.y - bottom : 0;
-    if (by) { scrollBy(0, by / 4); follow(); }
+    const by = press.y < top && (box || press.y > top - 50) ? press.y - top : press.y > bottom && (box || press.y < bottom + 50) ? press.y - bottom : 0;
+    if (by && !(box && Math.abs(press.y - press.y0) < 8)) { scrollBy(0, Math.max(-16, Math.min(16, by / 4))); follow(); }
     frame = requestAnimationFrame(edge);
   }
   function letGo() {
@@ -232,44 +278,58 @@
     clearTimeout(press.timer);
     cancelAnimationFrame(frame);
     ghost?.remove();
+    box?.remove();
     over?.classList.remove('over');
-    press.cell.classList.remove('lifted');
-    document.body.classList.remove('dragging');
-    press = ghost = over = null;
+    press.ids?.forEach(id => cells[id].classList.remove('lifted'));
+    document.body.classList.remove('dragging', 'boxing');
+    press = ghost = box = over = null;
   }
-  $('grid').addEventListener('pointerdown', e => {
-    const cell = e.target.closest('.mon');
-    if (!cell || e.button || press) return;
-    const touch = e.pointerType === 'touch';
-    press = { cell, at: +cell.dataset.id, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch, moved: false };
-    press.timer = setTimeout(lift, touch ? 260 : 450);
+  document.addEventListener('pointerdown', e => {
+    if (press || e.button || !e.isPrimary) return;
+    const cell = e.target.closest('#grid .mon'), touch = e.pointerType === 'touch', select = tool === 'select';
+    if (!cell && (touch && !(select && e.target.closest('#grid')) || e.clientX >= document.documentElement.clientWidth || e.target.closest('button, a, input, select, textarea, label, dialog, .top, .tools'))) return;
+    const at = cell ? +cell.dataset.id : 0;
+    press = { at, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, top: e.clientY + scrollY, touch, moved: false, box: !cell || select && !picked.has(at) };
+    if (touch || !press.box) press.timer = setTimeout(press.box ? draw : lift, touch ? 260 : 450);
   });
   addEventListener('pointermove', e => {
     if (press?.id !== e.pointerId) return;
     press.x = e.clientX;
     press.y = e.clientY;
-    if (Math.hypot(press.x - press.x0, press.y - press.y0) > 8) press.moved = true;
-    if (ghost) return follow();
+    const x = Math.abs(press.x - press.x0), y = Math.abs(press.y - press.y0);
+    if (Math.hypot(x, y) > 8) press.moved = true;
+    if (ghost || box) return follow();
     if (!press.moved) return;
-    if (press.touch) letGo(); else lift();
+    if (press.touch) { if (tool === 'select' && x > y) draw(); else letGo(); }
+    else if (press.box) draw(); else lift();
   });
   addEventListener('pointerup', e => {
     if (press?.id !== e.pointerId) return;
-    const { at, moved } = press, lifted = !!ghost, to = over && dropOf(over);
+    const { at, ids, moved } = press, lifted = !!ghost, boxed = !!box, to = over && dropOf(over);
     letGo();
+    if (boxed) { if (picked.size) tool = 'select'; refreshBars(); }
     if (!lifted) return;
-    if (to) drop(at, to);
-    else if (!moved) openCard(at);
+    if (to) send(ids, to);
+    else if (!moved && tool !== 'select') openCard(at);
   });
-  addEventListener('pointercancel', e => { if (press?.id === e.pointerId) letGo(); });
-  addEventListener('blur', letGo);
-  addEventListener('keydown', e => { if (e.key === 'Escape') letGo(); });
-  document.addEventListener('touchmove', e => { if (ghost) e.preventDefault(); }, { passive: false });
+  function stop() {
+    const had = box && press.had;
+    letGo();
+    if (had) pick(had);
+  }
+  addEventListener('pointercancel', e => { if (press?.id === e.pointerId) stop(); });
+  addEventListener('blur', stop);
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    if (press) stop(); else if (picked.size) { pick([]); refreshBars(); }
+  });
+  document.addEventListener('selectstart', e => { if (press) e.preventDefault(); });
+  document.addEventListener('touchmove', e => { if ((ghost || box) && e.cancelable) e.preventDefault(); }, { passive: false });
   $('grid').addEventListener('contextmenu', e => {
     const cell = e.target.closest('.mon');
     if (!cell) return;
     e.preventDefault();
-    if (e.pointerType !== 'touch' && !ghost) { letGo(); openCard(+cell.dataset.id); }
+    if (e.pointerType !== 'touch' && !ghost && !box) { letGo(); openCard(+cell.dataset.id); }
   });
   // Lifting the finger after a hold must not also sort the icon, or close or press the card.
   document.addEventListener('click', e => {
@@ -405,11 +465,12 @@
     $('views').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) look(b.dataset.view); });
-  $('see-these').addEventListener('click', () => look(view === tool ? 'all' : tool));
+  $('see-these').addEventListener('click', () => picked.size ? (pick([]), refreshBars()) : look(view === tool ? 'all' : tool));
   $('tools').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.id === 'add-group') return openGroup(null);
+    if (picked.size && !['look', 'select'].includes(b.dataset.tool)) return send([...picked], b.dataset.tool);
     tool = b.dataset.tool;
     refreshBars();
   });
@@ -491,6 +552,7 @@
     if (editing) editing.name = name;
     else {
       tool = PokemonStore.addGroup(state, name);
+      if (picked.size) { groupOf(tool).members.push(...picked); pick([]); tool = 'select'; }
     }
     $('group-dialog').close();
     refreshAll();

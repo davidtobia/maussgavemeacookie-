@@ -100,12 +100,12 @@ const PokemonCards = (() => {
 
   /* For the sillier cards. Heights in meters. */
   const LANDMARKS = [['a giraffe', 5.5], ['the Hollywood sign', 13.7], ['Niagara Falls', 51], ['the Statue of Liberty', 93], ['the Great Pyramid', 139], ['the Space Needle', 184], ['the Eiffel Tower', 330], ['the Empire State Building', 443], ['the Burj Khalifa', 828]];
-  // For each Myers-Briggs type, the Pokemon most like it and why.
+  // For each Myers-Briggs type, the Pokemon most like it and its traits.
   const MATCHES = {
-    INTJ: [150, 'Has a plan. Prefers to be left alone.'], INTP: [199, 'Always thinking. Never in a hurry.'], ENTJ: [395, 'Proud, and in charge.'], ENTP: [94, 'Starts trouble for fun.'],
-    INFJ: [282, 'Knows how you feel before you do.'], INFP: [778, 'Just wants to be liked.'], ENFJ: [242, 'Looks after everyone.'], ENFP: [39, 'Sings, even when nobody asked.'],
-    ISTJ: [400, 'Gets the work done.'], ISFJ: [59, 'Loyal. Always shows up.'], ESTJ: [68, 'Does four things at once.'], ESFJ: [468, 'Shows up with good news.'],
-    ISTP: [658, 'Quiet. Gone before you notice.'], ISFP: [235, 'Would rather be painting.'], ESTP: [6, 'Looking for a challenge.'], ESFP: [272, 'Hears music, starts dancing.']
+    INTJ: [150, 'Strategic, independent, private'], INTP: [199, 'Analytical, curious, patient'], ENTJ: [395, 'Confident, decisive, ambitious'], ENTP: [94, 'Clever, mischievous, outspoken'],
+    INFJ: [282, 'Empathetic, perceptive, protective'], INFP: [778, 'Sensitive, sincere, shy'], ENFJ: [242, 'Caring, generous, encouraging'], ENFP: [39, 'Expressive, enthusiastic, spontaneous'],
+    ISTJ: [400, 'Hardworking, practical, dependable'], ISFJ: [59, 'Loyal, supportive, brave'], ESTJ: [68, 'Organized, direct, driven'], ESFJ: [468, 'Kind, sociable, considerate'],
+    ISTP: [658, 'Quiet, observant, adaptable'], ISFP: [235, 'Creative, gentle, independent'], ESTP: [6, 'Bold, competitive, energetic'], ESFP: [272, 'Outgoing, playful, cheerful']
   };
 
   /* ---------- the cards ---------- */

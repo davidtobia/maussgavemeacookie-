@@ -58,10 +58,18 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .mon.lifted { opacity: .35; }
 body > .ghost i { width: 64px; height: 64px; margin: 0; scale: 1.2; background-size: 2048px auto; }
 .dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-.dragging .tool-row { flex-wrap: wrap; max-height: 45dvh; overflow-y: auto; }
-.dragging [data-tool=look], .dragging .add { display: none !important; }
-.dragging .tool-row button { flex: 1 0 auto; background: var(--color-background); color: inherit; }
+.dragging .tool-row, .choosing .tool-row { flex-wrap: wrap; max-height: 45dvh; overflow-y: auto; }
+.dragging [data-tool=look], .dragging [data-tool=select], .choosing [data-tool=look], .choosing [data-tool=select], .dragging .add { display: none !important; }
+.dragging .tool-row button, .choosing .tool-row button { flex: 1 0 auto; }
 .views button.over { background: var(--color-accent); color: #fff; }
+/* Selecting several. */
+.selecting #grid { touch-action: pan-y pinch-zoom; }
+.mon.picked { outline: 3px solid #1f6fd6; outline-offset: -2px; background: #cfe3ff; }
+.select-box { position: absolute; z-index: 1; border: 2px solid #1f6fd6; border-radius: 6px; background: rgb(31 111 214 / .16); pointer-events: none; }
+.boxing { user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.ghost i + i { position: absolute; left: 0; top: 0; }
+body > .ghost i:nth-last-of-type(2) { translate: -14px -8px; rotate: -9deg; }
+body > .ghost i:nth-last-of-type(3) { translate: 14px -10px; rotate: 9deg; }
 section.over { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 8px; }
 .mon .tier { position: absolute; top: 3px; right: 3px; width: 21px; height: 21px; border-radius: 6px; background: var(--c); color: #fff; font-size: .82rem; line-height: 21px; text-align: center; }
 .mon:has(.tier) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, #fff); }
@@ -71,7 +79,7 @@ section.over { outline: 3px solid var(--color-accent); outline-offset: 2px; bord
 .tool-row svg { width: 24px; height: 24px; fill: var(--c); }
 .tool-row em { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
 .tool-row [data-tool=look] { --c: var(--color-text); min-width: 58px; }
-.tool-row [data-tool=remove] { --c: var(--color-text); }
+.tool-row [data-tool=remove], .tool-row [data-tool=select] { --c: var(--color-text); }
 .tool-row [data-tool=up] { --c: var(--up); } .tool-row [data-tool=meh] { --c: var(--meh); } .tool-row [data-tool=down] { --c: var(--down); }
 .tool-row button[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 700; }
 .tool-row button[aria-pressed=true] svg { fill: #fff; }
