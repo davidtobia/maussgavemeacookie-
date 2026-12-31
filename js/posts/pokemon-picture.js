@@ -38,12 +38,23 @@ const PokemonPicture = (() => {
     write(c, note, EDGE, 150, W - EDGE * 2, 36, 600, body, SOFT);
   }
 
-  // rows: [{ mark, ids }], where mark is a rating, or nothing for a plain group.
+  // A category's name, broken over a few lines to fit its strip.
+  function label(c, name, x, y, room, family) {
+    const lines = [];
+    c.font = `700 24px ${family}`;
+    name.split(/\s+/).forEach(word => {
+      const longer = `${lines.at(-1)} ${word}`;
+      if (lines.length && c.measureText(longer).width <= room) lines[lines.length - 1] = longer; else lines.push(word);
+    });
+    lines.slice(0, 4).forEach((line, i, all) => write(c, line, x, y + (i - (all.length - 1) / 2) * 28, room, 24, 700, family, '#fff'));
+  }
+
+  // rows: [{ mark, ids }], where mark is a rating, or [{ name, color, ids }] for a category. Neither draws a plain group.
   async function board(title, note, rows) {
     const [type, icons] = await Promise.all([fonts(), image('icons.webp?v=2')]);
     const most = rows.reduce((n, r) => n + r.ids.length, 0);
     const size = most <= 40 ? 136 : most <= 200 ? 108 : 80;
-    const side = rows[0].mark ? 120 : 0, inner = W - EDGE * 2 - side - 24, across = Math.floor(inner / size), gap = 14;
+    const side = rows[0].mark || rows[0].name ? 120 : 0, inner = W - EDGE * 2 - side - 24, across = Math.floor(inner / size), gap = 14;
     const tall = r => Math.max(1, Math.ceil(r.ids.length / across)) * size + 24;
     const [canvas, c] = sheet(200 + rows.reduce((n, r) => n + tall(r) + gap, 0) + EDGE - gap);
     heading(c, type, title, note);
@@ -71,6 +82,12 @@ const PokemonPicture = (() => {
           c.fill(new Path2D(icon(r.mark).querySelector('path').getAttribute('d')), 'evenodd');
           c.restore();
         }
+      }
+      if (r.name) {
+        c.fillStyle = r.color;
+        c.fillRect(EDGE, y, side, h);
+        c.textAlign = 'center';
+        label(c, r.name, EDGE + side / 2, y + h / 2, side - 12, type.body);
       }
       c.restore();
       c.textAlign = 'left';
@@ -162,19 +179,33 @@ const PokemonPicture = (() => {
     return canvas;
   }
 
-  // The same thing on the page: one row per rating.
-  const rows = (state, ids) => Object.entries(labels(state)).map(([r, label]) => {
-    const mine = ids.filter(id => marks(state)[id] === r);
-    const faces = mine.map(id => {
-      const face = make('i', { title: POKEMON[id - 1][0] });
+  // The same thing on the page: one row per rating, then one per category. data-drop is where a dragged one can go.
+  function rows(state, ids) {
+    const faces = list => make('p', {}, ...list.map(id => {
+      const face = make('i', { title: POKEMON[id - 1][0], tabIndex: 0 });
+      face.dataset.id = id;
       face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
-      face.setAttribute('role', 'img');
+      face.setAttribute('role', 'button');
       face.setAttribute('aria-label', POKEMON[id - 1][0]);
       return face;
+    }));
+    const ratings = Object.entries(labels(state)).map(([r, name]) => {
+      const mine = ids.filter(id => marks(state)[id] === r);
+      const row = make('div', { className: 'rank' }, make('div', { title: name }, icon(r), make('small', { textContent: mine.length })), faces(mine));
+      row.dataset.rating = row.dataset.drop = r;
+      return row;
     });
-    const row = make('div', { className: 'rank' }, make('div', { title: label }, icon(r), make('small', { textContent: mine.length })), make('p', {}, ...faces));
-    row.dataset.rating = r;
-    return row;
-  });
+    const groups = state.groups.map(g => {
+      const mine = ids.filter(id => g.members.includes(id));
+      const edit = make('button', { type: 'button', textContent: 'Edit' });
+      edit.dataset.edit = g.id;
+      edit.setAttribute('aria-label', `Edit ${g.name}`);
+      const row = make('div', { className: 'rank own' }, make('div', {}, make('strong', { textContent: g.name }), make('small', { textContent: mine.length }), edit), faces(mine));
+      row.dataset.drop = g.id;
+      row.style.setProperty('--c', g.color);
+      return row;
+    });
+    return [...ratings, ...groups];
+  }
   return { board, stats, rows, top, button };
 })();

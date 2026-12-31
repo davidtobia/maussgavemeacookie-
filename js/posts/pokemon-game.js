@@ -150,10 +150,13 @@
     $('name').textContent = name;
     $('kind').textContent = kind;
     $('types').replaceChildren(...chips(types));
+    drawCount();
+    $('undo').disabled = !undoList.length;
+  }
+  function drawCount() {
     const total = pool().length, left = waiting().length;
     $('progress-text').textContent = `${(total - left).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`;
     $('progress-fill').style.width = `${(total - left) / total * 100}%`;
-    $('undo').disabled = !undoList.length;
   }
   const chips = types => types.map(t => {
     const chip = make('span', { textContent: TYPES[t][0] });
@@ -459,14 +462,25 @@
   }
 
   /* ---------- see progress ---------- */
-  $('see').addEventListener('click', () => PokemonProgress.open({ main: 'Back to game', pick: n => {
-    change(s => { s.by = 'gen'; s.gens = [n]; });
-    trip.met = [];
-    skipped.clear();
-    if (!waiting().length) return openStart();
-    openPlay();
-    travel(true);
-  } }));
+  // Moving Pokemon around in there can sort whoever is up next.
+  function recheck() {
+    if (!playing) return;
+    const open = new Set(waiting());
+    queue = queue.filter(id => open.has(id));
+    drawCount();
+    if (current && !open.has(current)) { if (queue.length) show(queue.shift()); else travel(); }
+  }
+  $('see').addEventListener('click', () => {
+    state = PokemonStore.load();
+    PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: n => {
+      change(s => { s.by = 'gen'; s.gens = [n]; });
+      trip.met = [];
+      skipped.clear();
+      if (!waiting().length) return openStart();
+      openPlay();
+      travel(true);
+    } });
+  });
 
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });

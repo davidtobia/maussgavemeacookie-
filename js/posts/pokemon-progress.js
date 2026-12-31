@@ -67,34 +67,80 @@ const PokemonProgress = (() => {
   const TABS = [['gens', 'Generations'], ['sorted', 'Sorted'], ['stats', 'Stats']];
   let screen = null;
   // tab: which part to start on. just: a generation finished a moment ago. pick(n): go to a generation.
-  function open({ tab = 'sorted', just = 0, pick, main }) {
-    const state = PokemonStore.load(), pool = inPacks(state), done = pool.filter(id => marks(state)[id]).length;
-    const pack = PokemonStore.packName(state), count = `${number(done)} of ${number(pool.length)}`;
+  // state: the page's progress. change(edit): the page applies an edit, saves it, and returns its progress.
+  function open({ tab = 'sorted', just = 0, pick, main, state, change }) {
+    const pool = inPacks(state), pack = PokemonStore.packName(state);
+    let done, count;
     const title = make('h2'), panel = make('div', { className: 'progress-panel' });
     const d = screen = make('dialog', { className: 'progress-screen' });
     d.setAttribute('aria-label', 'See progress');
     const go = n => { d.close(); pick(n); };
     const save = button('Save picture', 'wide-button', () => {});
     PokemonPicture.button(save, () => done > 0 && (tab === 'stats' ? [PokemonPicture.stats(pack, count, sides(state).map(([name]) => name), stats(state, pool)), pack + ' stats']
-      : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))), pack]));
+      : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
+        .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
     const tabs = make('div', { className: 'switch three' }, ...TABS.map(([value, label]) => {
       const b = button(label, '', () => { tab = value; draw(); });
       b.dataset.tab = value;
       return b;
     }));
-    function draw() {
+    const foot = make('div', { className: 'progress-foot' }), add = button('+ Add a category', 'add-category', () => name(null));
+    const help = make('p', { className: 'small', textContent: `${matchMedia('(pointer: coarse)').matches ? 'Hold and drag' : 'Drag'} a Pok\u00e9mon to move it, or tap it and choose where it goes.` });
+    function draw(stay) {
+      const at = d.scrollTop;
+      done = pool.filter(id => marks(state)[id]).length;
+      count = `${number(done)} of ${number(pool.length)}`;
       [...tabs.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
       title.textContent = tab === 'gens' ? `${number(all.filter(id => marks(state)[id]).length)} of ${number(all.length)}` : pack ? `${pack}: ${count}` : 'Nothing sorted yet.';
-      panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : PokemonPicture.rows(state, pool)));
+      panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : [...(done ? [help] : []), ...PokemonPicture.rows(state, pool), add]));
       save.hidden = tab === 'gens' || !done;
       just = 0;
-      d.scrollTop = 0;
+      drawFoot();
+      mover.reset();
+      d.scrollTop = stay ? at : 0;
     }
     // The next generation with someone left to sort, offered once these packs are finished.
-    const from = state.by === 'gen' ? Math.max(0, ...state.gens) : 0, left = gens(state);
-    const next = pool.length && done === pool.length && REGIONS.map((_, i) => (from + i) % 9 + 1).find(n => left[n - 1].done < left[n - 1].total);
-    d.append(tabs, title, panel, save, ...(next ? [button(main, 'wide-button', () => d.close()), button(`Next: Generation ${next}`, 'main-button', () => go(next))]
-      : [button(main, 'main-button', () => d.close())]));
+    function drawFoot() {
+      const from = state.by === 'gen' ? Math.max(0, ...state.gens) : 0, left = gens(state);
+      const next = pool.length && done === pool.length && REGIONS.map((_, i) => (from + i) % 9 + 1).find(n => left[n - 1].done < left[n - 1].total);
+      foot.replaceChildren(...(next ? [button(main, 'wide-button', () => d.close()), button(`Next: Generation ${next}`, 'main-button', () => go(next))]
+        : [button(main, 'main-button', () => d.close())]));
+    }
+    d.append(tabs, title, panel, save, foot);
+
+    /* Categories: naming, and moving Pokemon between them. */
+    function name(id) {
+      const group = state.groups.find(g => g.id === id);
+      const input = make('input', { maxLength: 24, required: true, autocomplete: 'off', value: group ? group.name : '' });
+      const form = make('form', {}, make('label', {}, 'Name', input), make('button', { type: 'submit', className: 'main-button', textContent: group ? 'Save name' : 'Create category' }));
+      const box = PokemonStore.dialog(group ? 'Edit category' : 'New category', form,
+        ...(group ? [button('Delete category', 'wide-button', () => { box.close(); state = change(s => { s.groups = s.groups.filter(g => g.id !== id); }); draw(true); })] : []),
+        button('Cancel', 'plain wide', () => box.close()));
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        box.close();
+        let made = id;
+        state = change(s => { if (group) s.groups.find(g => g.id === id).name = text; else made = PokemonStore.addGroup(s, text); });
+        draw(true);
+        panel.querySelector(`[data-drop="${made}"]`)?.scrollIntoView({ block: 'nearest' });
+      });
+      input.focus();
+    }
+    panel.addEventListener('click', e => { const { edit } = e.target.dataset; if (edit) name(edit); });
+    // picked: [[id, the row it is in]]. A rating replaces the one before. A category is kept as well as a rating.
+    const mover = PokemonMover(d, panel, () => state, (picked, to) => {
+      state = change(s => picked.forEach(([id, from]) => {
+        const was = s.groups.find(g => g.id === from), now = s.groups.find(g => g.id === to);
+        if (was && (now || to === 'remove')) was.members = was.members.filter(n => n !== id);
+        if (now) { if (!now.members.includes(id)) now.members.push(id); }
+        else if (to !== 'remove') marks(s)[id] = to;
+        else if (!was) delete marks(s)[id];
+      }));
+      draw(true);
+      picked.forEach(([id]) => panel.querySelector(`[data-drop="${to}"] i[data-id="${id}"]`)?.classList.add('landed'));
+    });
     d.addEventListener('click', e => {
       const r = d.getBoundingClientRect();
       if (e.target === d && e.detail && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)) d.close();

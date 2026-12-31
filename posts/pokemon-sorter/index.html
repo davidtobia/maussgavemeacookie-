@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=17">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=17">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=18">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=18">
   <script>
     // The front door is the welcome page in game.html. Once per tab, and never in the way of a save link.
     try {
@@ -39,9 +39,9 @@
 
   <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
   <div class="group-bar" id="group-bar" hidden>
-    <button type="button" id="rename-group" class="plain">Rename group</button>
+    <button type="button" id="rename-group" class="plain">Rename category</button>
     <button type="button" id="group-picture" class="plain">Save picture</button>
-    <button type="button" id="delete-group" class="plain">Delete group</button>
+    <button type="button" id="delete-group" class="plain">Delete category</button>
   </div>
   <div class="order-bar">
     <label for="order">Sort by</label>
@@ -81,7 +81,7 @@
     <h3>Evolution family</h3>
     <div class="family" id="card-family"></div>
     <div id="card-groups-box">
-      <h3>My groups</h3>
+      <h3>My categories</h3>
       <div class="card-groups" id="card-groups"></div>
     </div>
     <h3>In these games</h3>
@@ -130,10 +130,11 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="data.js?v=17"></script>
-  <script src="../../js/posts/pokemon-store.js?v=17"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=17"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=17"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=17"></script>
+  <script src="data.js?v=18"></script>
+  <script src="../../js/posts/pokemon-store.js?v=18"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=18"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=18"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=18"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=18"></script>
 </body>
 </html>

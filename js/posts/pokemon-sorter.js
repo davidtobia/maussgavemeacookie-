@@ -1,7 +1,7 @@
 /* Pokemon sorter. Pick what a tap does at the bottom, then tap icons.
    Choices are kept by PokemonStore, which the game shares. */
 (() => {
-  const { labels, marks, REGIONS, COLORS, TYPES, COLOR_NAMES, colorOf, make, icon } = PokemonStore;
+  const { labels, marks, REGIONS, TYPES, COLOR_NAMES, colorOf, make, icon } = PokemonStore;
   const $ = id => document.getElementById(id);
 
   let state = PokemonStore.load();
@@ -121,7 +121,7 @@
       b.setAttribute('aria-label', `${label}, ${size}`);
     });
     if (!$('add-group')) {
-      $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Group' }));
+      $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Category' }));
     } else $('tools').append($('add-group'));
 
     $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
@@ -246,7 +246,13 @@
     if (!left()) seeProgress(state.by === 'gen' ? 'gens' : 'sorted', state.by === 'gen' && state.gens.includes(POKEMON[lastMarked - 1][1]) ? POKEMON[lastMarked - 1][1] : 0);
   }
   function seeProgress(tab, just = 0) {
-    PokemonProgress.open({ tab, just, main: 'Close', pick: n => {
+    PokemonProgress.open({ tab, just, main: 'Close', state, change: edit => {
+      remember();
+      edit(state);
+      refreshAll();
+      save();
+      return state;
+    }, pick: n => {
       state.by = 'gen';
       view = 'none';
       setPicked([n]);
@@ -454,8 +460,8 @@
   let editing = null;
   function openGroup(group) {
     editing = group;
-    $('group-title').textContent = group ? 'Rename group' : 'New group';
-    $('group-save').textContent = group ? 'Save name' : 'Create group';
+    $('group-title').textContent = group ? 'Rename category' : 'New category';
+    $('group-save').textContent = group ? 'Save name' : 'Create category';
     $('group-name').value = group ? group.name : '';
     $('group-dialog').showModal();
     $('group-name').focus();
@@ -467,10 +473,7 @@
     remember();
     if (editing) editing.name = name;
     else {
-      const n = 1 + Math.max(0, ...state.groups.map(g => +g.id.slice(1)));
-      const color = COLORS.find(c => !state.groups.some(g => g.color === c)) || COLORS[n % COLORS.length];
-      state.groups.push({ id: 'g' + n, name, color, members: [] });
-      tool = 'g' + n;
+      tool = PokemonStore.addGroup(state, name);
     }
     $('group-dialog').close();
     refreshAll();

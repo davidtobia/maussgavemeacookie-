@@ -310,7 +310,7 @@ const PokemonStore = (() => {
   const sorted = state => {
     const n = count(state);
     const tops = state.lists.length;
-    return `${n.toLocaleString('en-US')} sorted` + (tops ? `, ${tops} top ${tops === 1 ? 'list' : 'lists'}` : '') + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'group' : 'groups'}` : '');
+    return `${n.toLocaleString('en-US')} sorted` + (tops ? `, ${tops} top ${tops === 1 ? 'list' : 'lists'}` : '') + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'category' : 'categories'}` : '');
   };
 
   async function openSave(state, done = () => {}) {
@@ -435,6 +435,14 @@ const PokemonStore = (() => {
     return stages;
   }
 
+  // A category someone named. Returns its id.
+  function addGroup(state, name) {
+    const n = 1 + Math.max(0, ...state.groups.map(g => +g.id.slice(1)));
+    const color = COLORS.find(c => !state.groups.some(g => g.color === c)) || COLORS[n % COLORS.length];
+    state.groups.push({ id: 'g' + n, name, color, members: [] });
+    return 'g' + n;
+  }
+
   // What the chosen packs are called, together.
   function packName(state) {
     const picked = state.by === 'gen' ? state.gens : state.games;
@@ -443,5 +451,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
+  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
 })();
