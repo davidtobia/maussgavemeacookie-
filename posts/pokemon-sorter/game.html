@@ -10,9 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=24">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=24">
-  <link rel="stylesheet" href="../../css/posts/pokemon-places.css?v=24">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=25">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=25">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
@@ -25,7 +24,7 @@
       } catch { /* storage is off: no opening, just the page */ }
       if (again || home) history.replaceState(null, '', location.pathname);
       if (welcome) classList.add('welcome');
-      if (intro) { classList.add('intro'); setTimeout(() => classList.remove('intro'), 12000); }
+      if (intro) { classList.add('intro'); window.introTimer = setTimeout(() => classList.remove('intro'), 12000); }
     })();
   </script>
 </head>
@@ -49,7 +48,7 @@
       <div class="lid"><div class="shell"></div><div class="inside"><div class="lcd"><div class="top-lit"><canvas class="top-scene" width="256" height="192"></canvas><img src="art/25.webp" alt=""></div></div></div></div>
       <div class="base"><div class="hinge"></div><div class="pad"></div><div class="lcd touch"></div><div class="keys"><i></i><i></i><i></i><i></i></div></div>
     </div></div>
-    <button type="button" id="intro-skip">Skip</button>
+    <button type="button" id="intro-start">Tap the DS</button>
   </div>
 
   <div id="game">
@@ -61,7 +60,6 @@
     <div id="field">
       <div id="mon">
         <div class="shadow"></div>
-        <div id="fuss" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <img id="art" width="400" height="400" alt="" draggable="false">
         <div class="card" id="card">
           <div class="card-art"><img id="card-art" width="400" height="400" alt="" draggable="false"></div>
@@ -153,6 +151,7 @@
 
     <section id="welcome">
       <canvas id="battle" aria-hidden="true"></canvas>
+      <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
       <div id="welcome-text">
         <h1>POKEMON SORTER</h1>
         <div>
@@ -164,19 +163,19 @@
     </section>
   </div>
 
-  <script src="data.js?v=24"></script>
-  <script src="../../js/posts/pokemon-store.js?v=24"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=24"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=24"></script>
-  <script src="../../js/posts/pokemon-settings.js?v=24"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=24"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=24"></script>
-  <script src="../../js/posts/pokemon-music.js?v=24"></script>
-  <script src="../../js/posts/pokemon-cards.js?v=24"></script>
-  <script src="../../js/posts/pokemon-finale.js?v=24"></script>
-  <script src="../../js/posts/pokemon-places.js?v=24"></script>
-  <script src="../../js/posts/pokemon-game.js?v=24"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=24"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=24"></script>
+  <script src="data.js?v=25"></script>
+  <script src="../../js/posts/pokemon-store.js?v=25"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=25"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=25"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=25"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=25"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=25"></script>
+  <script src="../../js/posts/pokemon-music.js?v=25"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=25"></script>
+  <script src="../../js/posts/pokemon-finale.js?v=25"></script>
+  <script src="../../js/posts/pokemon-game.js?v=25"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=25"></script>
+  <script src="../../js/posts/pokemon-intro-sound.js?v=25"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=25"></script>
 </body>
 </html>

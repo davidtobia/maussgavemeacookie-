@@ -10,8 +10,8 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 @keyframes walk { 40% { transform: translateY(6px) scale(1.1); } }
 
 #play, #field { position: fixed; inset: 0; }
-#field { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-#mon { --size: min(82vw, 100dvh - var(--places) - var(--low) - 17.4rem - env(safe-area-inset-top), 420px); position: absolute; left: 50%; top: calc(100dvh - var(--places) - var(--low) - 3.6rem - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
+#field { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#mon { --size: min(82vw, 42dvh, 420px); position: absolute; left: 50%; top: calc(73dvh - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
 #mon img { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 95%; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
 #mon.ready img { opacity: 1; animation: appear .45s .2s ease-out backwards, breathe 3.2s .65s ease-in-out infinite; }
 #mon.hop img { animation: hop .4s ease-out; }
@@ -22,10 +22,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 @keyframes hop { 40% { transform: translateY(-11%) scale(.98, 1.03); } }
 .gone { position: fixed; z-index: 1; pointer-events: none; }
 
-/* Shown as a card instead: it fills the space between the bar and the buttons, and can be picked up the same way. */
+/* Shown as a card instead: it fills the space between the bar and the buttons. */
 .card { display: none; }
 .cards .plate, .cards #art, .cards .shadow { display: none; }
-.cards #mon { width: min(86vw, 350px); height: auto; margin: 0; left: calc(50% - min(43vw, 175px)); top: calc(7.6rem + env(safe-area-inset-top)); bottom: calc(var(--places) + var(--low) + 3.7rem); max-height: 540px; }
+.cards #mon { width: min(86vw, 350px); height: auto; margin: 0; left: calc(50% - min(43vw, 175px)); top: calc(7.6rem + env(safe-area-inset-top)); bottom: calc(10.4rem + env(safe-area-inset-bottom)); max-height: 540px; }
 .card { flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; padding: .5rem .8rem .6rem; border: 6px solid var(--type); border-radius: 18px; background: #faf6ef; color: var(--color-text); text-align: center; box-shadow: 0 8px 24px rgb(10 6 24 / .4); overflow: hidden; }
 .cards .card { display: flex; }
 .cards #hint { margin-bottom: 1.1rem; }
@@ -42,7 +42,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 .card dd { margin: 0; text-align: right; }
 .card-family { display: flex; justify-content: center; flex-wrap: wrap; height: 48px; overflow: hidden; }
 .card-family i { width: 48px; height: 48px; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 1536px auto no-repeat; }
-.looks { display: flex; justify-content: center; gap: .5rem; margin-bottom: .5rem; }
+.looks { display: flex; justify-content: center; gap: .5rem; margin-bottom: .7rem; }
 
 
 header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; pointer-events: none; }
@@ -74,8 +74,15 @@ header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-are
 .types { display: flex; justify-content: center; gap: .35rem; margin-top: .3rem; }
 .types span { padding: .1rem .7rem; border-radius: 99px; color: #fff; font-size: .8rem; font-weight: 600; }
 
-footer { position: absolute; inset: auto 0 0; padding: 0 .4rem var(--low); pointer-events: none; }
+footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(safe-area-inset-bottom)); pointer-events: none; }
 #hint { width: fit-content; margin: 0 auto .7rem; padding: .35rem .8rem; white-space: nowrap; border-radius: 99px; background: rgb(20 14 36 / .78); color: #fff; font-size: clamp(.74rem, 3.4vw, .85rem); }
+.choices { --wide: 80px; display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
+.choices button { flex: none; display: grid; place-items: center; width: var(--wide); height: var(--wide); padding: 0; border: 4px solid #fff; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 4px 12px rgb(10 6 24 / .4); pointer-events: auto; touch-action: manipulation; }
+.choices button:active { scale: .92; }
+.choices svg { width: 46%; fill: #fff; }
+.choices [data-rate=up] { --c: var(--up); } .choices [data-rate=meh] { --c: var(--meh); } .choices [data-rate=down] { --c: var(--down); }
+.choices.tiers { gap: min(1.2vw, 8px); margin: 0 -.5rem; }
+.choices.tiers button { flex: 1; min-width: 0; max-width: 72px; height: 62px; border-width: 3px; border-radius: 14px; font-size: 1.5rem; font-weight: 700; }
 #pass, #settings { pointer-events: auto; min-height: 40px; padding: 0 1.1rem; border: 0; border-radius: 12px; background: rgb(20 14 36 / .78); color: #fff; font-size: clamp(.78rem, 3.5vw, .9rem); font-weight: 600; touch-action: manipulation; }
 #pass:active, #settings:active { background: #14102a; }
 .rate-with { margin: .6rem 0; }
@@ -104,9 +111,10 @@ footer { position: absolute; inset: auto 0 0; padding: 0 .4rem var(--low); point
 @media (min-width: 700px) {
   .sheet { inset: 0; margin: auto; width: 40rem; height: fit-content; border-radius: 18px; }
 }
-@media (max-height: 620px) { #kind, .card-family { display: none; } .looks { margin-bottom: .4rem; } .card h2 { font-size: 1.25rem; } }
+@media (max-height: 620px) { #kind, .card-family { display: none; } .looks { margin-bottom: .4rem; } .cards #mon { bottom: calc(9.8rem + env(safe-area-inset-bottom)); } .card h2 { font-size: 1.25rem; } }
 @media (max-height: 560px) {
   .plate h1 { font-size: 1.2rem; } #kind, #hint { display: none; }
+  .choices { --wide: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #scene.walk, #mon.ready img, #mon.hop img { animation: none; }
@@ -118,7 +126,8 @@ footer { position: absolute; inset: auto 0 0; padding: 0 .4rem var(--low); point
 /* The opening: a DS on a bench. Everything on it is sized from --w, the width of the DS. */
 #game { position: fixed; inset: 0; }
 .intro #game { z-index: 21; opacity: 0; will-change: transform; }
-#intro { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #14102a; cursor: pointer; touch-action: manipulation; }
+#intro { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #14102a; touch-action: manipulation; }
+#intro.waiting { cursor: pointer; }
 #bench { position: absolute; inset: 0; width: 100%; height: 100%; }
 #ds-shadow { transform-box: fill-box; transform-origin: center; }
 .hold { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1100px; }
@@ -140,7 +149,12 @@ footer { position: absolute; inset: auto 0 0; padding: 0 .4rem var(--low); point
 .keys { position: absolute; right: 3.5%; top: 33%; width: 14%; aspect-ratio: 1; }
 .keys i { position: absolute; width: 32%; aspect-ratio: 1; border-radius: 50%; background: #55525c; }
 .keys i:nth-child(1) { left: 34%; top: 0; } .keys i:nth-child(2) { left: 0; top: 34%; } .keys i:nth-child(3) { right: 0; top: 34%; } .keys i:nth-child(4) { left: 34%; bottom: 0; }
-#intro-skip { position: absolute; right: calc(1rem + env(safe-area-inset-right)); bottom: calc(1.2rem + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 99px; background: rgb(20 14 36 / .7); color: #fff; font-weight: 600; }
+#intro-start { position: absolute; left: 50%; bottom: calc(7dvh + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 1.4rem; border: 0; border-radius: 99px; background: rgb(20 14 36 / .82); color: #fff; font-size: 1.05rem; font-weight: 600; white-space: nowrap; transform: translateX(-50%); animation: invite 1.8s ease-in-out infinite; }
+@keyframes invite { 50% { transform: translateX(-50%) translateY(-5px); } }
+#welcome .music { position: absolute; bottom: calc(14.4rem + env(safe-area-inset-bottom)); right: 1.25rem; z-index: 1; height: 46px; background: #fff; box-shadow: 0 0 0 3px #1f3566; color: #1f3566; }
+@media (min-width: 700px) and (min-height: 560px) { #welcome .music { bottom: auto; top: 1rem; } }
+@media (max-height: 620px) { #welcome .music { bottom: calc(12.6rem + env(safe-area-inset-bottom)); } }
+.intro #welcome .music, .battling #welcome .music { visibility: hidden; }
 
 /* The welcome page, over everything else until something is chosen. */
 #welcome { display: none; position: fixed; inset: 0; z-index: 6; background: #cfe6f5; }

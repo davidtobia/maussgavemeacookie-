@@ -6,6 +6,35 @@ const PokemonMusic = (() => {
   /* ---------- playing it ---------- */
   let choice = 'chip', ctx, now = null, turn = 0;
   try { const kept = localStorage.getItem(KEY); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
+  // Everything goes through here. In the opening it first sounds like the DS's own little speakers.
+  let low, high, out;
+  function wake() {
+    if (!ctx) {
+      ctx = new AudioContext();
+      low = ctx.createBiquadFilter();
+      high = ctx.createBiquadFilter();
+      low.type = 'highpass';
+      low.frequency.value = 10;
+      high.type = 'lowpass';
+      high.frequency.value = 20000;
+      out = low;
+      low.connect(high).connect(ctx.destination);
+    }
+    ctx.resume();
+    return { ctx, out };
+  }
+  function small() {
+    low.frequency.value = 480;
+    high.frequency.value = 3600;
+  }
+  function grow(wait, long) {
+    const t = ctx.currentTime + wait;
+    [[low, 480, 10], [high, 3600, 20000]].forEach(([f, from, to]) => { f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + long); });
+  }
+  function full() {
+    if (!ctx) return;
+    [[low, 10], [high, 20000]].forEach(([f, to]) => { f.frequency.cancelScheduledValues(0); f.frequency.value = to; });
+  }
   function stop() {
     if (!now) return;
     const { source, gain } = now;
@@ -24,8 +53,7 @@ const PokemonMusic = (() => {
   async function play() {
     if (choice === 'off' || now?.style === choice) return;
     const mine = ++turn, style = choice;
-    ctx ||= new AudioContext();
-    ctx.resume();
+    wake();
     const buffer = await load(style);
     if (mine !== turn) return;
     stop();
@@ -36,7 +64,7 @@ const PokemonMusic = (() => {
     source.loopEnd = EDGE + SECONDS[style];
     gain.gain.setValueAtTime(0, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(.55, ctx.currentTime + .3);
-    source.connect(gain).connect(ctx.destination);
+    source.connect(gain).connect(out);
     source.start(0, EDGE);
     now = { style, source, gain };
   }
@@ -80,12 +108,12 @@ const PokemonMusic = (() => {
   }
   buttons.forEach(b => b.addEventListener('click', open));
   drawButtons();
-  // Starts with the first tap in the game itself, not on the welcome page.
+  // Starts with the opening. Without one, with the first tap in the game itself, not on the welcome page.
   function first(e) {
     if (document.documentElement.matches('.welcome, .intro') || e.target.closest?.('a')) return;
     document.removeEventListener('click', first);
     play().catch(() => {});
   }
   document.addEventListener('click', first);
-  return { choose, fanfare, get playing() { return now?.style || null; } };
+  return { choose, fanfare, wake, play, small, grow, full, fetch: () => choice !== 'off' && fetch(`music/${choice}.mp3?v=1`).catch(() => {}), get off() { return choice === 'off'; }, get playing() { return now?.style || null; } };
 })();

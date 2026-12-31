@@ -234,5 +234,5 @@ const PokemonWelcome = (() => {
     try { sessionStorage.setItem('pokemon-welcomed', '1'); } catch { /* shown again next time */ }
     start();
   }
-  return { start, leave, watch, draw };
+  return { start, leave, watch, draw, ACTS, LEN };
 })();
