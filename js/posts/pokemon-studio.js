@@ -52,7 +52,7 @@ function PokemonStudio(root, { band, keep, back, playing, saved }) {
   }) };
   const head = make('div', { className: 'studio-head' }), tabs = make('div', { className: 'switch five' }), body = make('div', { className: 'studio-body' });
   root.append(head, tabs, body);
-  tabs.append(...VIEWS.map(([key, text]) => { const b = button(text, '', () => { view = key; draw(); }); b.dataset.view = key; return b; }));
+  tabs.append(...VIEWS.map(([key, text]) => { const b = button(text, '', () => { view = key; draw(); body.scrollTop = 0; }); b.dataset.view = key; return b; }));
   const choose = (name, options, value, run) => { const s = make('select', {}, ...options.map(([v, text]) => make('option', { value: v, textContent: text }))); s.value = value; s.setAttribute('aria-label', name); s.addEventListener('change', () => run(s.value)); return make('label', { className: 'pick' }, make('span', { textContent: name }), s); };
   function drawHead() {
     const tempo = by => { const v = Math.max(60, Math.min(200, song.bpm + by)); if (v === song.bpm) return; change(() => { song.bpm = v; }); band.turn('speed', band.knobs.speed); drawHead(); };

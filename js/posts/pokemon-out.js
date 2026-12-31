@@ -278,7 +278,7 @@
   }
   $('save').addEventListener('click', () => PokemonStore.openSave(PokemonStore.load(), drawSave));
   addEventListener('hashchange', () => { if (/^#[sp]=/.test(location.hash)) PokemonStore.receive(reload); else route(true); });
-  addEventListener('storage', e => { if ([PokemonStore.KEY, PokemonStore.LISTS_KEY].includes(e.key) || e.key === PokemonStore.PARTY_KEY && $('studio').hidden) reload(); });
+  addEventListener('storage', e => { if ([PokemonStore.KEY, PokemonStore.LISTS_KEY].includes(e.key) || [PokemonStore.SONGS_KEY, PokemonStore.PARTY_KEY].includes(e.key) && $('studio').hidden) reload(); });
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
   // The page can only make sound after a tap. Coming straight to a place, the first one starts its music.
   document.addEventListener('click', e => { if (place && !playing && !quiet() && !e.target.closest('.play, a')) music(true); }, { once: true });

@@ -250,3 +250,4 @@
 .my-songs .wide-button { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .my-songs .wide-button[aria-pressed=true] { --k: #e04848; }
 .my-songs .small-button { flex: 0 0 5rem; min-height: 48px; }
+@media (min-width: 900px) { .view-song { width: 100%; max-width: 50rem; margin-inline: auto; } }
