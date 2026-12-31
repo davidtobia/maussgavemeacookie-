@@ -59,5 +59,17 @@ main h2 { font-size: 1.1rem; margin: 1.4rem 0 .5rem; }
 .stat-key i { width: 14px; height: 14px; background: #1f6b3a; }
 .stat-key span:nth-child(2) i { background: #b9c7d8; }
 .stat-key span:nth-child(3) i { background: #e07a5f; }
-.view .main-button { display: grid; }
+.view .main-button { display: grid; place-items: center; }
 .view-panel h3 { margin: 1.2rem 0 .3rem; font-size: 1.1rem; }
+
+/* Comparing with a friend. */
+.four { grid-template-columns: repeat(4, auto); }
+.four button { padding: 0 .2rem; font-size: clamp(.8rem, 3.8vw, 1rem); }
+.four button + button { border-left: 2px solid var(--navy); }
+.match { display: grid; justify-items: center; margin: .5rem 0 .9rem; padding: 1.1rem; border: 2px solid var(--navy); border-radius: 16px; background: #fff; }
+.match strong { font: 700 4.6rem/1 var(--font-display); }
+.match span { font-size: 1.3rem; font-weight: 700; }
+.match small { margin-top: .3rem; color: var(--color-text-light); font-size: .95rem; }
+.view-panel .main-button { position: static; margin-bottom: 1rem; }
+.match-row { grid-template-columns: 5.5rem 1fr 3rem; }
+.view > .main-button { position: static; margin-top: 1.4rem; }

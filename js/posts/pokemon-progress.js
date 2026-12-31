@@ -88,6 +88,7 @@ const PokemonProgress = (() => {
         .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
     const share = button('Share', 'wide-button', () => PokemonStore.openShare());
     const cards = button('Create graphic', 'wide-button', () => PokemonCards.open({ state, ids: pool, title: pack }));
+    const versus = button('Compare with a friend', 'wide-button', () => PokemonCompare.ask());
     const tabs = make('div', { className: 'switch three' }, ...TABS.map(([value, label]) => {
       const b = button(label, '', () => { tab = value; draw(); });
       b.dataset.tab = value;
@@ -104,7 +105,7 @@ const PokemonProgress = (() => {
       panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : [...(done ? [help] : []), ...PokemonPicture.rows(state, pool), add]));
       save.hidden = tab === 'gens' || !done;
       cards.hidden = !done;
-      share.hidden = tab !== 'sorted' || !done;
+      share.hidden = versus.hidden = tab !== 'sorted' || !done;
       just = 0;
       drawFoot();
       mover.reset();
@@ -116,7 +117,7 @@ const PokemonProgress = (() => {
         : [button(main, 'main-button', () => d.close())]));
     }
     const set = button('Settings', '', () => settings(now => { state = now; pool = inPacks(state); pack = PokemonStore.packName(state); draw(); }));
-    d.append(tabs, make('div', { className: 'progress-top' }, title, set), panel, cards, save, share, foot);
+    d.append(tabs, make('div', { className: 'progress-top' }, title, set), panel, cards, save, share, versus, foot);
 
     /* Categories: naming, and moving Pokemon between them. */
     function name(id) {

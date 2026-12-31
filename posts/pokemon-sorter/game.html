@@ -6,12 +6,19 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#14102a">
   <title>Pokémon Sorter</title>
+  <!-- What shows when someone texts the link. No og:url, because the part after the # has to survive. -->
+  <meta property="og:title" content="Pokemon Sorter">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=30">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=30">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=31">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=31">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
@@ -140,6 +147,7 @@
     <p id="finish-line" hidden></p>
     <button type="button" class="main-button" id="finish-cards">See your results</button>
     <button type="button" class="wide-button" id="finish-next"></button>
+    <button type="button" class="wide-button" id="finish-compare" hidden>Compare with your friend</button>
     <div class="finish-more">
       <button type="button" class="plain" id="finish-more">Choose another</button>
       <button type="button" class="plain" id="finish-share">Share</button>
@@ -161,20 +169,21 @@
     </section>
   </div>
 
-  <script src="../../js/posts/pokemon-fold.js?v=30"></script>
-  <script src="data.js?v=30"></script>
-  <script src="../../js/posts/pokemon-store.js?v=30"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=30"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=30"></script>
-  <script src="../../js/posts/pokemon-settings.js?v=30"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=30"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=30"></script>
-  <script src="../../js/posts/pokemon-music.js?v=30"></script>
-  <script src="../../js/posts/pokemon-cards.js?v=30"></script>
-  <script src="../../js/posts/pokemon-finale.js?v=30"></script>
-  <script src="../../js/posts/pokemon-game.js?v=30"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=30"></script>
-  <script src="../../js/posts/pokemon-intro-sound.js?v=30"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=30"></script>
+  <script src="../../js/posts/pokemon-fold.js?v=31"></script>
+  <script src="data.js?v=31"></script>
+  <script src="../../js/posts/pokemon-store.js?v=31"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=31"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=31"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=31"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=31"></script>
+  <script src="../../js/posts/pokemon-compare.js?v=31"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=31"></script>
+  <script src="../../js/posts/pokemon-music.js?v=31"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=31"></script>
+  <script src="../../js/posts/pokemon-finale.js?v=31"></script>
+  <script src="../../js/posts/pokemon-game.js?v=31"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=31"></script>
+  <script src="../../js/posts/pokemon-intro-sound.js?v=31"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=31"></script>
 </body>
 </html>

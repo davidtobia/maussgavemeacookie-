@@ -2,7 +2,7 @@
 (() => {
   const { make, marks, lookAt, listName } = PokemonStore;
   const $ = id => document.getElementById(id);
-  let state, tab = 'sorted';
+  let state, tab = location.search === '?compare' ? 'compare' : 'sorted';
 
   const sorted = () => POKEMON.map((_, i) => i + 1).filter(id => marks(state)[id] || state.groups.some(g => g.members.includes(id)));
   // The same rows as the progress screen, without anything to press.
@@ -20,8 +20,10 @@
     const n = Object.keys(marks(state)).length;
     $('title').textContent = `${n.toLocaleString('en-US')} sorted`;
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    // Kept, so that the game and See progress can come back to this friend.
+    if (tab === 'compare') PokemonCompare.remember(location.hash);
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
-    const shown = tab === 'sorted' ? rows() : tab === 'top' ? tops() : PokemonProgress.statRows(state, sorted());
+    const shown = tab === 'sorted' ? rows() : tab === 'top' ? tops() : tab === 'compare' ? PokemonCompare.panel(state) : PokemonProgress.statRows(state, sorted());
     $('panel').replaceChildren(...(shown.length ? shown : [make('p', { textContent: 'Nothing here yet.' })]));
   }
   $('tabs').addEventListener('click', e => { tab = e.target.dataset.tab || tab; draw(); });
@@ -37,10 +39,11 @@
     const some = key => Object.keys(state[key]).length > 0;
     $('scales').hidden = !(some('ratings') && some('tiers'));
     if (!some(state.scale === 'tiers' ? 'tiers' : 'ratings') && some(state.scale === 'tiers' ? 'ratings' : 'tiers')) state.scale = state.scale === 'tiers' ? 'thumbs' : 'tiers';
-    if (!some('ratings') && !some('tiers') && state.lists.length) tab = 'top';
+    if (!some('ratings') && !some('tiers') && state.lists.length && tab !== 'compare') tab = 'top';
     $('body').hidden = false;
     draw();
   }
   addEventListener('hashchange', load);
+  addEventListener('pageshow', e => { if (e.persisted && state) draw(); });
   load();
 })();

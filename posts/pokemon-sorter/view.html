@@ -5,12 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>Pokémon Sorter</title>
+  <!-- What shows when someone texts the link. No og:url, because the part after the # has to survive. -->
+  <meta property="og:title" content="Pokemon Sorter">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=30">
-  <link rel="stylesheet" href="../../css/posts/pokemon-top.css?v=30">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=31">
+  <link rel="stylesheet" href="../../css/posts/pokemon-top.css?v=31">
 </head>
 <body>
   <!-- Unlisted page: what a Share (View only) link opens. It only shows, and never touches this browser's own progress.
@@ -22,20 +29,23 @@
         <button type="button" data-scale="thumbs">Thumbs</button>
         <button type="button" data-scale="tiers">Tiers</button>
       </div>
-      <div class="switch three" id="tabs">
+      <div class="switch four" id="tabs">
         <button type="button" data-tab="sorted">Sorted</button>
         <button type="button" data-tab="top">Top fives</button>
         <button type="button" data-tab="stats">Stats</button>
+        <button type="button" data-tab="compare">Compare</button>
       </div>
       <div id="panel" class="view-panel"></div>
     </div>
     <a class="main-button link" href="game.html">Make your own</a>
   </main>
 
-  <script src="data.js?v=30"></script>
-  <script src="../../js/posts/pokemon-store.js?v=30"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=30"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=30"></script>
-  <script src="../../js/posts/pokemon-view.js?v=30"></script>
+  <script src="data.js?v=31"></script>
+  <script src="../../js/posts/pokemon-store.js?v=31"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=31"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=31"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=31"></script>
+  <script src="../../js/posts/pokemon-compare.js?v=31"></script>
+  <script src="../../js/posts/pokemon-view.js?v=31"></script>
 </body>
 </html>

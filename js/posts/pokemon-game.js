@@ -462,10 +462,12 @@
     more = what === state ? waiting().length : 0;
     $('finish-next').hidden = !next && !more;
     $('finish-next').textContent = more ? `Keep going (${more.toLocaleString('en-US')} left)` : `Next: Generation ${next}`;
+    $('finish-compare').hidden = !PokemonCompare.friend() || !ids.length;
     $('finish').hidden = false;
     if (ids.length) PokemonFinale.play({ state: shown, ids, title: PokemonStore.packName(shown), note: `${ids.length.toLocaleString('en-US')} of ${pool().length.toLocaleString('en-US')}` });
   }
   $('finish-cards').addEventListener('click', () => PokemonCards.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
+  $('finish-compare').addEventListener('click', () => PokemonCompare.go(PokemonCompare.friend()));
   $('finish-share').addEventListener('click', () => PokemonStore.openShare());
   $('finish-next').addEventListener('click', () => more ? askHowMany(() => { openPlay(); travel(true); }) : playGen(PokemonProgress.nextGen(state)));
   // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.

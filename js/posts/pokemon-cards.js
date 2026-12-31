@@ -108,6 +108,58 @@ const PokemonCards = (() => {
     ISTP: [658, 'Quiet, observant, adaptable'], ISFP: [235, 'Creative, gentle, independent'], ESTP: [6, 'Bold, competitive, energetic'], ESFP: [272, 'Outgoing, playful, cheerful']
   };
 
+  /* ---------- two people ---------- */
+  function versus({ ids, match, types, both, neither, you, friend }) {
+    const cards = [], add = (name, look, draw) => cards.push({ name, look, draw });
+    const ground = (c, color) => { c.fillStyle = color; c.fillRect(0, 0, W, H); };
+    const top = shuffle(both), stars = (top.length ? top : shuffle(ids)).slice(0, 5);
+    add('match', stars, (c, t) => {
+      ground(c, '#2b4bff');
+      SHAPES.rays(c, ['#3d5bff'], t);
+      rise(c, part(t, 0, .3), () => say(c, 'You and your friend', W / 2, 250, { size: 84, head: true, color: CREAM, align: 'center' }));
+      say(c, `${Math.round(match * ease(part(t, .15, .75)))}%`, W / 2, 660, { size: 400, head: true, color: LOUD.B, align: 'center' });
+      rise(c, part(t, .5, .8), () => say(c, 'match', W / 2, 840, { size: 130, weight: 800, color: CREAM, align: 'center' }));
+      crowd(c, stars, { x: 60, y: 960, w: W - 120, h: 640, most: 460 }, t);
+      rise(c, part(t, .7, 1), () => say(c, `${ids.length.toLocaleString('en-US')} sorted by both`, W / 2, 1750, { size: 58, color: CREAM, align: 'center' }));
+    });
+    const list = (name, title, some, color, shape, colors) => { if (some.length) add(name, some.slice(0, MOST), (c, t) => {
+      ground(c, color);
+      SHAPES[shape](c, colors, t);
+      rise(c, part(t, 0, .3), () => { say(c, String(some.length), 80, 330, { size: 260, head: true }); say(c, title, 80, 470, { size: 92, weight: 800 }); });
+      crowd(c, some.slice(0, MOST), { x: 60, y: 560, w: W - 120, h: 1260 }, t);
+    }); };
+    list('both', 'You both like', both, LOUD.up, 'waves', ['#5ce39a', '#2fcf74']);
+    if (you.length || friend.length) add('disagree', [...you, ...friend].slice(0, MOST), (c, t) => {
+      ground(c, '#ffd23f');
+      c.fillStyle = '#b18cff';
+      c.fillRect(0, H / 2, W, H / 2);
+      [[you, 'Only you like', 0], [friend, 'Only your friend likes', H / 2]].forEach(([some, title, y]) => {
+        rise(c, part(t, .05, .35), () => say(c, title, 80, y + 170, { size: 84, head: true }));
+        if (some.length) crowd(c, some.slice(0, 60), { x: 60, y: y + 230, w: W - 120, h: H / 2 - 290 }, t); else say(c, 'None', 80, y + 290, { size: 60 });
+      });
+    });
+    list('neither', 'Neither of you likes', neither, LOUD.down, 'rings', ['#ff7a70', '#f24d42']);
+    if (types.length > 3) add('types', [], (c, t) => {
+      ground(c, CREAM);
+      SHAPES.steps(c, ['#fff0cf'], t);
+      const rows = types.length > 7 ? [...types.slice(0, 4), ...types.slice(-3)] : types;
+      rise(c, part(t, 0, .3), () => say(c, 'Match by type', 80, 270, { size: 120, head: true }));
+      rows.forEach((row, i) => rise(c, part(t, .1 + i * .07, .4 + i * .07), () => {
+        const y = 390 + i * 200, wide = W - 160;
+        c.fillStyle = '#eadfc8';
+        c.beginPath(); c.roundRect(80, y, wide, 164, 30); c.fill();
+        c.fillStyle = row.color;
+        c.beginPath(); c.roundRect(80, y, Math.max(60, wide * row.match / 100 * ease(part(t, .3 + i * .05, .9))), 164, 30); c.fill();
+        c.fillStyle = CREAM;
+        c.beginPath(); c.roundRect(104, y + 36, 420, 92, 24); c.fill();
+        say(c, row.name, 136, y + 84, { size: 60, weight: 800, room: 370 });
+        c.beginPath(); c.fillStyle = CREAM; c.roundRect(W - 104 - 210, y + 36, 210, 92, 24); c.fill();
+        say(c, `${row.match}%`, W - 209, y + 84, { size: 60, weight: 800, align: 'center', room: 190 });
+      }));
+    });
+    return cards;
+  }
+
   /* ---------- the cards ---------- */
   function build(state, ids, title) {
     const mine = ids.filter(id => marks(state)[id]), keys = Object.keys(labels(state)), tiers = state.scale === 'tiers';
@@ -474,9 +526,11 @@ const PokemonCards = (() => {
   }
 
   /* ---------- the screen ---------- */
-  async function open({ state, ids, title }) {
-    if (!ids.some(id => marks(state)[id]) || document.querySelector('.recap')) return;
-    const cards = build(state, ids, title), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const open = ({ state, ids, title }) => ids.some(id => marks(state)[id]) && deck(build(state, ids, title), title);
+  const compare = result => deck(versus(result), 'Compare');
+  function deck(cards, title) {
+    if (document.querySelector('.recap')) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let at = 0, began = 0, turn = 0;
     const canvas = make('canvas', { width: W, height: H, className: 'recap-card' });
     canvas.setAttribute('role', 'img');
@@ -558,5 +612,5 @@ const PokemonCards = (() => {
     canvas.focus({ preventScroll: true });
     show(0);
   }
-  return { open };
+  return { open, compare };
 })();
