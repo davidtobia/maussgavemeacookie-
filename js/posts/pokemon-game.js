@@ -411,6 +411,10 @@
     $('board').showModal();
     $('board').scrollTop = 0;
   });
+  PokemonPicture.button($('board-picture'), () => {
+    const ids = pool(), rated = marks(state), title = PokemonStore.packName(state);
+    return [PokemonPicture.board(title, $('board-title').textContent, Object.keys(labels(state)).map(mark => ({ mark, ids: ids.filter(id => rated[id] === mark) }))), title];
+  });
   $('board-close').addEventListener('click', () => $('board').close());
   $('board').addEventListener('click', e => { if (e.target === $('board')) $('board').close(); });
 

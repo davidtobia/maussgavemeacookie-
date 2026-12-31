@@ -117,11 +117,7 @@
       $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Group' }));
     } else $('tools').append($('add-group'));
 
-    const picked = state.by === 'gen' ? state.gens : state.games;
-    const only = picked.length === 1;
-    $('open-filter').textContent = !picked.length ? 'Choose Pokémon'
-      : state.by === 'gen' ? (picked.length === 9 ? 'All generations' : only ? `Generation ${picked[0]}` : `${picked.length} generations`)
-      : (only ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`);
+    $('open-filter').textContent = PokemonStore.packName(state) || 'Choose Pokémon';
     $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
       : `Tap to ${state.scale === 'tiers' ? 'put in ' + labels(state)[tool] : 'mark ' + labels(state)[tool].toLowerCase()}. Hold to see its card.`;
     $('order').value = state.order;
@@ -436,6 +432,16 @@
     refreshAll();
     save();
     say('Done. Undo is at the top of the page.');
+  });
+  PokemonPicture.button($('picture'), () => {
+    const ids = pool(), rated = marks(state), done = ids.filter(id => rated[id]).length;
+    if (!done) { say('Nothing sorted yet.'); return; }
+    return [PokemonPicture.board(PokemonStore.packName(state), `${done} of ${ids.length}`,
+      Object.keys(labels(state)).map(mark => ({ mark, ids: ids.filter(id => rated[id] === mark) }))), PokemonStore.packName(state)];
+  });
+  PokemonPicture.button($('group-picture'), () => {
+    const { name, members } = groupOf(view), ids = [...members].sort((a, b) => a - b);
+    return ids.length && [PokemonPicture.board(name, String(ids.length), [{ ids }]), name];
   });
   $('copy-list').addEventListener('click', () => {
     const lists = [...Object.entries(labels(state)).map(([r, label]) => [label, Object.keys(marks(state)).filter(id => marks(state)[id] === r)]),

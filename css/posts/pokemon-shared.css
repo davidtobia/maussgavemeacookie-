@@ -51,3 +51,9 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .tier { font-weight: 800; line-height: 1; }
 .small-switch { flex: none; grid-auto-flow: column; }
 .small-switch button { padding: 0 .7rem; font-size: .9rem; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* The way between the three pages: the same bar at the top of each. */
+.pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: #e6dccb; }
+.pages a { display: grid; place-items: center; min-height: 42px; border-radius: 9px; color: var(--color-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pages a:not([aria-current]):active { background: rgb(255 255 255 / .6); }
+.pages [aria-current] { background: var(--color-accent); color: #fff; font-weight: 700; }

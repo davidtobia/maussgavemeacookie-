@@ -28,12 +28,15 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 #stamp-down { left: 6vw; background: var(--down); }
 
 header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; pointer-events: none; }
-.bar { display: flex; align-items: center; gap: .4rem; max-width: 36rem; margin: 0 auto; pointer-events: auto; }
-.bar button, .bar .link { min-height: 44px; padding: 0 clamp(.5rem, 3.2vw, .8rem); border: 0; border-radius: 10px; background: rgb(250 246 239 / .92); font-weight: 600; }
-.bar #undo { margin-left: auto; }
+.pages { max-width: 36rem; margin: 0 auto; }
+header .pages { pointer-events: auto; }
+.sheet .pages { margin-bottom: 1rem; }
+.bar { display: flex; align-items: stretch; gap: .4rem; max-width: 36rem; margin: .4rem auto 0; pointer-events: auto; }
+.bar button { min-height: 44px; padding: 0 clamp(.5rem, 3.2vw, .8rem); border: 0; border-radius: 10px; background: rgb(250 246 239 / .92); font-weight: 600; }
 .bar button:disabled { color: rgb(36 29 22 / .45); cursor: default; }
-.progress { pointer-events: auto; display: flex; width: 100%; min-height: 44px; border: 0; align-items: center; gap: .6rem; max-width: 36rem; margin: .4rem auto 0; padding: .2rem .7rem; border-radius: 10px; background: rgb(20 14 36 / .72); color: #fff; font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.progress .track { flex: 1; }
+.bar .progress { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .5rem; padding: .2rem .6rem; background: rgb(20 14 36 / .78); color: #fff; font-size: .8rem; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; }
+.progress .track { grid-column: 1 / -1; }
+@media (max-width: 420px) { .bar .progress { grid-template-columns: 1fr; justify-items: center; gap: 0; } .progress .track { width: 100%; } }
 .progress .track, .progress .track span { display: block; }
 .see { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* See progress: everything sorted so far, one row per rating. */
@@ -103,3 +106,4 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
 }
 .plate:has(h1:empty) { visibility: hidden; }
 @media (min-width: 700px) { #board { width: 44rem; } }
+@media (max-width: 360px) { .bar .progress { padding: .2rem .25rem; font-size: .72rem; } .bar button { padding: 0 .45rem; } }

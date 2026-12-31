@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Pokémon Sorter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=8">
+  <link rel="stylesheet" href="../../css/posts/pokemon-top.css?v=8">
+</head>
+<body>
+  <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
+       David approves all wording on this page. Plain instructions are fine; ask before adding anything else. -->
+  <header class="top">
+    <nav class="pages" aria-label="Pages">
+      <a href="./">Sorter</a>
+      <a href="game.html#play">Game</a>
+      <a href="top.html" aria-current="page">Top lists</a>
+    </nav>
+    <button type="button" id="save" class="plain save-button">Save</button>
+  </header>
+  <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
+
+  <main id="home">
+    <h1>Top lists</h1>
+    <button type="button" class="new" id="new">New list</button>
+    <div id="shelves"></div>
+  </main>
+
+  <main id="list" hidden>
+    <a class="back" href="#">All lists</a>
+    <h1 id="title"></h1>
+    <div class="switch" role="group" aria-label="How many">
+      <button type="button" data-size="5">Top 5</button>
+      <button type="button" data-size="10">Top 10</button>
+    </div>
+    <ol id="ranks"></ol>
+    <button type="button" class="wide-button" id="picture">Save picture</button>
+    <div class="pair" id="own">
+      <button type="button" class="plain" id="rename">Rename list</button>
+      <button type="button" class="plain" id="delete">Delete list</button>
+    </div>
+  </main>
+
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="picker-top">
+      <h2 id="picker-title"></h2>
+      <input type="search" id="search" placeholder="Find by name or type" aria-label="Find by name or type" autocomplete="off">
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <p class="empty" id="empty" hidden>No match.</p>
+    <div class="picker-foot">
+      <p class="small" id="picker-status" role="status"></p>
+      <button type="button" class="main-button" id="picker-done">Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="name-dialog" aria-labelledby="name-title">
+    <form id="name-form">
+      <h2 id="name-title"></h2>
+      <label for="name">Name</label>
+      <input id="name" maxlength="40" required autocomplete="off">
+      <button type="submit" class="main-button" id="name-save"></button>
+      <button type="button" class="plain wide" id="name-cancel">Cancel</button>
+    </form>
+  </dialog>
+
+  <script src="data.js?v=8"></script>
+  <script src="../../js/posts/pokemon-store.js?v=8"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=8"></script>
+  <script src="../../js/posts/pokemon-top.js?v=8"></script>
+</body>
+</html>
