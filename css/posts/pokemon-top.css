@@ -7,6 +7,8 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
 main { max-width: 44rem; margin: 0 auto; padding: 1rem .75rem calc(2rem + env(safe-area-inset-bottom)); }
 main h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 .75rem; overflow-wrap: anywhere; }
 main h2 { font-size: 1.1rem; margin: 1.4rem 0 .5rem; }
+.own-list { padding: .9rem; border: 2px solid var(--color-accent); border-radius: 12px; background: #fff; }
+.own-list p { margin: 0 0 .6rem; font-weight: 600; }
 .new { width: 100%; min-height: 48px; border: 0; border-radius: 8px; background: var(--color-accent); color: #fff; font-weight: 600; }
 .new:disabled, .wide-button:disabled { opacity: .5; cursor: default; }
 #shelves > section:first-child .cards:first-child { margin-top: .75rem; }

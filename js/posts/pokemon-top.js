@@ -9,7 +9,7 @@
 
   /* ---------- categories ---------- */
   const PRESETS = [
-    ['', [['all', 'All Pok\u00e9mon', () => true],
+    ['', [['all', 'Favorites', () => true],
       ['starters', 'Starters', id => FIRST.some(n => id >= n && id < n + 9)],
       ['legendary', 'Legendary and Mythical', id => POKEMON[id - 1][7] > 0]]],
     ['By generation', REGIONS.map((r, i) => ['gen' + (i + 1), `Generation ${i + 1}`, id => POKEMON[id - 1][1] === i + 1])],
