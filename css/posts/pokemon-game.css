@@ -65,11 +65,14 @@ header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-are
 .bar { display: flex; align-items: stretch; gap: .4rem; max-width: 36rem; margin: .4rem auto 0; pointer-events: auto; }
 .bar button { min-height: 44px; padding: 0 clamp(.5rem, 3.2vw, .8rem); border: 0; border-radius: 10px; background: rgb(250 246 239 / .92); font-weight: 600; }
 .bar button:disabled { color: rgb(36 29 22 / .45); cursor: default; }
-.bar .progress { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .5rem; padding: .2rem .6rem; background: rgb(20 14 36 / .78); color: #fff; font-size: .8rem; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; }
+.bar .progress { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 .5rem; padding: .25rem .7rem; background: #f4c553; color: #2a1d05; font-size: .8rem; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: left; box-shadow: 0 3px 0 #b98617; }
+.bar .progress:active { transform: translateY(3px); box-shadow: none; }
+.bar .progress .track { background: rgb(42 29 5 / .22); }
+.bar #progress-fill { background: #2a1d05; }
 .progress .track { grid-column: 1 / -1; }
 @media (max-width: 420px) { .bar .progress { grid-template-columns: 1fr; justify-items: center; gap: 0; } .progress .track { width: 100%; } }
 .progress .track, .progress .track span { display: block; }
-.see { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.see { font-size: .95rem; font-weight: 700; }
 .track { height: 5px; border-radius: 5px; background: rgb(255 255 255 / .25); overflow: hidden; }
 #progress-fill, .pack .track div { height: 100%; width: 0; background: #f4c553; transition: width .3s; }
 .plate { width: fit-content; max-width: 100%; margin: .45rem auto 0; padding: .4rem 1.25rem .6rem; border-radius: 14px; background: rgb(250 246 239 / .94); text-align: center; }
@@ -125,7 +128,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
   .gone { transition-duration: .01s; }
 }
 .plate:has(h1:empty) { visibility: hidden; }
-@media (max-width: 360px) { .bar .progress { padding: .2rem .25rem; font-size: .72rem; } .bar button { padding: 0 .45rem; } }
+@media (max-width: 360px) { .bar .progress { padding: .2rem .3rem; font-size: .7rem; } .see { font-size: .8rem; } .bar button { padding: 0 .45rem; } }
 
 /* The opening: a DS on a bench. Everything on it is sized from --w, the width of the DS. */
 #game { position: fixed; inset: 0; }

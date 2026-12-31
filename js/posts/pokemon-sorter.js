@@ -254,8 +254,8 @@
       scrollTo(0, 0);
     } }).addEventListener('close', closeSoon);
   }
-  $('see-results').addEventListener('click', () => seeProgress('gens'));
-  $('see-progress').addEventListener('click', () => seeProgress('gens'));
+  $('see-results').addEventListener('click', () => seeProgress('sorted'));
+  $('see-progress').addEventListener('click', () => seeProgress('sorted'));
   $('card-dialog').addEventListener('close', () => { finish(); closeSoon(); });
 
   /* ---------- the card ---------- */

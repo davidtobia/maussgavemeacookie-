@@ -67,7 +67,7 @@ const PokemonProgress = (() => {
   const TABS = [['gens', 'Generations'], ['sorted', 'Sorted'], ['stats', 'Stats']];
   let screen = null;
   // tab: which part to start on. just: a generation finished a moment ago. pick(n): go to a generation.
-  function open({ tab = 'gens', just = 0, pick, main }) {
+  function open({ tab = 'sorted', just = 0, pick, main }) {
     const state = PokemonStore.load(), pool = inPacks(state), done = pool.filter(id => marks(state)[id]).length;
     const pack = PokemonStore.packName(state), count = `${number(done)} of ${number(pool.length)}`;
     const title = make('h2'), panel = make('div', { className: 'progress-panel' });

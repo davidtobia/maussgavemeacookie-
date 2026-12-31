@@ -22,7 +22,8 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding
 .order-bar label { white-space: nowrap; }
 .order-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .75rem 0; font-size: .95rem; }
 .order-bar #search { min-width: 8rem; }
-#see-progress { margin-left: auto; }
+#see-progress { margin-left: auto; min-height: 46px; padding: 0 1rem; border: 0; border-radius: 10px; background: #f4c553; color: #2a1d05; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 #b98617; }
+#see-progress:active { transform: translateY(3px); box-shadow: none; }
 #tidy { order: 1; flex-basis: 100%; text-align: left; padding: 0; }
 .order-bar select { width: 8.6rem; min-height: 44px; padding: 0 .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; color: inherit; font: 600 1rem var(--font-sans); }
 .group-bar { padding: .25rem .25rem 0; }
@@ -120,3 +121,4 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
   .mon:hover { border-color: var(--color-text-light); }
 }
 @media (max-width: 370px) { .order-bar label { display: none; } }
+@media (max-width: 360px) { #see-progress { padding: 0 .6rem; font-size: .85rem; } }
