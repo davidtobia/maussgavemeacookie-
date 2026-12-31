@@ -1,13 +1,14 @@
-/* The menu along the bottom: the same five places, in the same order, on every page and on the Progress screen. */
+/* The menu along the bottom: the same places, in the same order, on every page and on the Progress screen. */
 const PokemonDock = (() => {
   const ICONS = {
     game: ['............', '............', '..########..', '.##########.', '##.####.##.#', '#...###.####', '##.####.##.#', '############', '###.####.###', '##........##', '............', '............'],
     sorter: ['............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............', '............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............'],
     table: ['............', '############', '############', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............'],
     progress: ['............', '.........##.', '.........##.', '.........##.', '.....##..##.', '.....##..##.', '.....##..##.', '.##..##..##.', '.##..##..##.', '.##..##..##.', '............', '############'],
+    out: ['.....##.....', '.....##.....', '...######...', '..##.##.##..', '.##########.', '.#.##.##.##.', '.##########.', '.##.##.##.#.', '..########..', '...##.###...', '....####....', '............'],
     top: ['............', '..########..', '############', '#.########.#', '#.########.#', '############', '...######...', '....####....', '.....##.....', '.....##.....', '...######...', '...######...']
   };
-  const ITEMS = [['game', 'Game', 'game.html#play'], ['sorter', 'Sorter', './#boxes'], ['table', 'Table', './#table'], ['progress', 'Progress', ''], ['top', 'Top fives', 'top.html']];
+  const ITEMS = [['game', 'Game', 'game.html#play'], ['sorter', 'Sorter', './#boxes'], ['table', 'Table', './#table'], ['progress', 'Progress', ''], ['top', 'Top fives', 'top.html'], ['out', 'Go out', 'out.html']];
   const picture = rows => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')}"/></svg>`;
   const docks = [];
   let here = '', go = () => false;
@@ -27,7 +28,7 @@ const PokemonDock = (() => {
       const el = e.target.closest('[data-to]'), to = el?.dataset.to;
       if (!to || e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (to === 'progress') return on === 'progress' || document.querySelector('#see, #see-progress').click();
-      if (to !== here && !go(to)) return;   // another page: the link takes it from here
+      if (!go(to) && to !== here) return;   // another page: the link takes it from here
       e.preventDefault();
       el.closest('dialog')?.close();
     });

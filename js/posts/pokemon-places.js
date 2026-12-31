@@ -107,7 +107,7 @@ const PokemonPlaces = (() => {
     const point = (spot, w, h) => { const f = floorTop(h); return [w * spot[0] / 100, f + (h - f) * (.06 + .88 * spot[1] / 100)]; };
     const unit = (w, h) => Math.min(w, h * .82) / 400;
     // Taller Pokemon stand taller, but nobody is tiny or enormous.
-    const sizeOf = (w, wide, high, depth) => Math.min(wide * .36, high * .32, 210) * (.66 + .4 * Math.max(-10, Math.min(105, depth)) / 100) * (.82 + .16 * Math.min(2.6, Math.log2(1 + POKEMON[w.id - 1][5] / 7)));
+    const sizeOf = (w, wide, high, depth) => Math.min(wide * .36, high * .32, 230) * (who.length < 5 ? 1.25 : who.length < 8 ? 1.1 : 1) * (.66 + .4 * Math.max(-10, Math.min(105, depth)) / 100) * (.82 + .16 * Math.min(2.6, Math.log2(1 + (w.dj ? 30 : POKEMON[w.id - 1][5]) / 7)));
     // Everyone's place: where they were dragged, or the next free one for what they're doing.
     function places() {
       const taken = [], free = list => list.find(s => !taken.some(t => Math.abs(t[0] - s[0]) < 9 && Math.abs(t[1] - s[1]) < 9));
@@ -161,7 +161,7 @@ const PokemonPlaces = (() => {
       }
       if (act === 'jump') { lift = hop ** .7 * h * .26 * force; tall = 1 + (hop - .4) * .12 * force; shade = 1 - hop * .35 * force; }
       if (act === 'glow' || act === 'sing') { turn = Math.sin(Math.PI * beat / 2) * .1 * force; lift = hop * h * .03 * force; }
-      if (act === 'dj') { tall = 1 + (hop - .5) * .05 * force; turn = Math.sin(Math.PI * beat / 2) * .04 * force; }
+      if (act === 'dj') { y -= (place === 'camp' ? 8 : 15) * u; tall = 1 + (hop - .5) * .05 * force; turn = Math.sin(Math.PI * beat / 2) * .04 * force; }
       if (act === 'talk' || act === 'drink') turn = Math.sin(t / 900 + seed * 6) * .035;
       if (act === 'surf') { x += Math.sin(t / 2600 + seed * 6) * k.W * .13; y -= big * .62 + hop * big * .06 * force; turn = Math.PI / 2 * -face + Math.sin(t / 900) * .1; shade = 0; }
       if (act === 'stars' || act === 'sleep') { turn = -1.35 * face; tall = 1 + .02 * Math.sin(t / (act === 'sleep' ? 1100 : 1700)); }

@@ -86,7 +86,7 @@ const PokemonStore = (() => {
 
   /* Going out: who is at the club, the rave and camping, what they wear and do, and the song made for each place.
      Names of outfits and activities are only checked for their shape here; pages skip any they don't know. */
-  const PLACES = ['club', 'rave', 'camp'], MOST_OUT = 12, SIGNATURES = ['4/4', '3/4', '6/8', '5/4', '7/8'];
+  const PLACES = ['club', 'rave', 'camp'], MOST_OUT = 12, SIGNATURES = ['4/4', '3/4', '6/8', '5/4', '7/8'], FULL_SONG = 1920;
   const NOTE = /^(?:[0-9a-z]{2}[0-9a-z]{2}[0-9a-z]{2}){0,96}$/, DRUM = /^[0-9a-f]{0,20}$/;   // a note: when, which, how long. A drum: a bit for each step.
   const between = (n, low, high, usual) => Number.isInteger(n) && n >= low && n <= high ? n : usual;
   function cleanSong(raw) {
@@ -94,6 +94,9 @@ const PokemonStore = (() => {
     const word = w => typeof w === 'string' && /^[a-z0-9]{1,12}$/.test(w);
     const tracks = raw.tracks.filter(t => t && word(t.sound) && (Array.isArray(t.drums) ? t.drums.length <= 8 && t.drums.every(d => DRUM.test(d)) : typeof t.notes === 'string' && NOTE.test(t.notes))).slice(0, 8)
       .map(t => ({ sound: t.sound, ...(Array.isArray(t.drums) ? { drums: [...t.drums] } : { notes: t.notes }), vol: between(t.vol, 0, 100, 70), pan: between(t.pan, -50, 50, 0), echo: between(t.echo, 0, 100, 0), verb: between(t.verb, 0, 100, 0), cut: between(t.cut, 0, 100, 100), ...(t.mute === true ? { mute: true } : {}) }));
+    // Three full songs still have to fit in a save.
+    let room = FULL_SONG;
+    tracks.forEach(t => { if (t.notes) { t.notes = t.notes.slice(0, Math.floor(room / 6) * 6); room -= t.notes.length; } });
     return { theme: word(raw.theme) ? raw.theme : 'house', bpm: between(raw.bpm, 60, 200, 120), sig: SIGNATURES.includes(raw.sig) ? raw.sig : '4/4', key: between(raw.key, 0, 11, 0), minor: raw.minor !== false, swing: between(raw.swing, 0, 60, 0),
       chords: Array.isArray(raw.chords) && raw.chords.length === 4 ? raw.chords.map(n => between(n, 0, 6, 0)) : [0, 0, 0, 0], tracks };
   }
@@ -566,5 +569,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, saveLists, saveParty, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
+  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, saveLists, saveParty, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();

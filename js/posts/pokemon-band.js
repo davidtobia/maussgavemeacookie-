@@ -238,6 +238,8 @@ const PokemonBand = (() => {
     song.tracks.push(t);
     return t;
   }
+  // The drums of a theme, fitted to this song's time.
+  const beat = (song, name) => drumsFrom(song, THEMES[name].drums);
   function changeTime(song, sig) {
     const old = barOf(song), size = STEPS[sig];
     song.tracks.forEach(t => {
@@ -305,6 +307,9 @@ const PokemonBand = (() => {
       d.nodes = d.song.tracks.map(t => {
         const n = { into: ctx.createGain(), cut: ctx.createBiquadFilter(), vol: ctx.createGain(), pan: ctx.createStereoPanner?.() || ctx.createGain(), all: ctx.createGain(), echo: ctx.createGain(), verb: ctx.createGain(), kit: null };
         n.into.connect(n.cut).connect(n.vol).connect(n.pan).connect(n.all).connect(d.gain);
+        n.meter = ctx.createAnalyser();
+        n.meter.fftSize = 256;
+        n.all.connect(n.meter);
         n.all.connect(n.echo).connect(fx.echoIn);
         n.all.connect(n.verb).connect(fx.verbIn);
         if (t.drums) kit(t.sound).then(k => { n.kit = k; });
@@ -446,6 +451,8 @@ const PokemonBand = (() => {
       turn(name, v) { knobs[name] = v; turn(name); },
       rewire(which = 0) { if (ctx && decks[which].song) wire(decks[which]); },
       solo(which, i) { const s = decks[which].solo; if (!s.delete(i)) s.add(i); decks[which].song.tracks.forEach((_, n) => mix(which, n)); return s.has(i); },
+      // How loud a track is this moment, from 0 to 1.
+      level(which, i) { const m = decks[which].nodes[i]?.meter; if (!m) return 0; const d = new Uint8Array(256); m.getByteTimeDomainData(d); return Math.min(1, Math.max(...d.map(v => Math.abs(v - 128))) / 80); },
       volume(v) { loud = v; if (ctx) near(fx.out.gain, v, ctx, .08); },
       pad(name) { const c = ready(); PADS[name][1](c, fx.pads, c.currentTime + .01); },
       // One key or drum, straight away. Returns a way to let go of it.
@@ -456,5 +463,5 @@ const PokemonBand = (() => {
       }
     };
   }
-  return { BARS, STEPS, BEATS, KEYS, ROWS, SOUNDS, THEMES, KNOBS, make, create, add, changeTime, changeKey, readNotes, writeNotes, readRow, writeRow, barOf, lengthOf, scale, kit, sound };
+  return { BARS, STEPS, BEATS, KEYS, ROWS, SOUNDS, THEMES, KNOBS, make, create, add, beat, changeTime, changeKey, readNotes, writeNotes, readRow, writeRow, barOf, lengthOf, scale, kit, sound };
 })();
