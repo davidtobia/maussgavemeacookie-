@@ -31,9 +31,7 @@
 
   // Read fresh before each change, so a sorter open in another tab is never overwritten.
   function change(edit) {
-    const fresh = PokemonStore.load();
-    if (memoryOnly) fresh.ratings = state.ratings;
-    state = fresh;
+    state = PokemonStore.load();
     edit(state);
     memoryOnly = !PokemonStore.save(state);
     drawSave();
@@ -287,7 +285,7 @@
     playing = false;
     current = 0;
     clearTimeout(arriveTimer);
-    state = memoryOnly ? state : PokemonStore.load();
+    state = PokemonStore.load();
     $('arrival').hidden = $('finish').hidden = $('play').hidden = true;
     $('start').hidden = false;
     drawStart();
@@ -306,16 +304,16 @@
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { nudgedAt = 0; drawSave(); });
   ['save', 'start-save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
-  const loaded = incoming => {
-    openStart();
-    if (incoming) { state = incoming; drawStart(); }
-  };
+  const loaded = () => openStart();
+  // Changes from another device arrive quietly, without interrupting a trip.
+  const updated = () => { if (playing) state = PokemonStore.load(); else openStart(); };
   addEventListener('pageshow', e => { if (e.persisted) openStart(); });
   addEventListener('hashchange', () => PokemonStore.receive(loaded));
 
   fit();
   resetMotes();
   requestAnimationFrame(drawMotes);
+  memoryOnly = !PokemonStore.canKeep();
   drawStart();
-  PokemonStore.receive(loaded);
+  PokemonStore.start(updated, drawSave);
 })();

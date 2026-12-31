@@ -7,6 +7,9 @@
   let state = PokemonStore.load();
   function save() {
     $('notice').hidden = PokemonStore.save(state);
+    drawSave();
+  }
+  function drawSave() {
     $('save').classList.toggle('due', PokemonStore.unsaved(state) >= 20);
   }
 
@@ -124,7 +127,7 @@
     POKEMON.forEach((_, i) => paint(i + 1));
     refreshBars();
     refreshGrid();
-    save();
+    drawSave();
   }
 
   /* ---------- sorting ---------- */
@@ -270,6 +273,7 @@
     if (!history.length) return;
     [state.ratings, state.groups] = JSON.parse(history.pop());
     refreshAll();
+    save();
   });
   $('views').addEventListener('click', e => {
     const b = e.target.closest('button');
@@ -356,6 +360,7 @@
     }
     $('group-dialog').close();
     refreshAll();
+    save();
     $('tools').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
   });
   $('rename-group').addEventListener('click', () => openGroup(groupOf(view)));
@@ -363,6 +368,7 @@
     remember();
     state.groups = state.groups.filter(g => g.id !== view);
     refreshAll();
+    save();
   });
 
   const say = text => { $('more-status').textContent = text; };
@@ -386,6 +392,7 @@
     remember();
     pool().forEach(id => { state.ratings[id] ||= 'meh'; });
     refreshAll();
+    save();
     say('Done. Undo is at the top of the page.');
   });
   $('copy-list').addEventListener('click', () => {
@@ -399,6 +406,7 @@
     state.ratings = {};
     state.groups = [];
     refreshAll();
+    save();
     say('Cleared. Undo is at the top of the page until you close it.');
   });
 
@@ -408,12 +416,13 @@
     history.length = 0;
     refreshAll();
   };
-  $('save').addEventListener('click', () => PokemonStore.openSave(state, save));
+  $('save').addEventListener('click', () => PokemonStore.openSave(state, drawSave));
   // The game may have sorted more while this page sat in another tab or behind the Back button.
   addEventListener('storage', e => { if (e.key === PokemonStore.KEY) reload(); });
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
   addEventListener('hashchange', () => PokemonStore.receive(reload));
 
   refreshAll();
-  PokemonStore.receive(reload);
+  $('notice').hidden = PokemonStore.canKeep();
+  PokemonStore.start(reload, drawSave);
 })();

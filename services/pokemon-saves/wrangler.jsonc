@@ -1,0 +1,12 @@
+{
+  // Separate from the website itself: this Worker only answers /api/pokemon-saves.
+  "name": "pokemon-saves",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "maussgavemeacookie.com/api/pokemon-saves*", "zone_name": "maussgavemeacookie.com" },
+    { "pattern": "www.maussgavemeacookie.com/api/pokemon-saves*", "zone_name": "maussgavemeacookie.com" }
+  ],
+  "d1_databases": [{ "binding": "DB", "database_name": "pokemon-saves", "database_id": "local" }]
+}

@@ -1,8 +1,10 @@
 /* Progress shared by the Pokemon sorter and its game.
-   Saves to this browser as you go. A save link carries the same progress in the
-   part of the address after #, which browsers never send to any server. */
+   Saves to this browser as you go. Tapping Save makes a permanent link (#s=...), kept
+   up to date by services/pokemon-saves. If that service can't be reached, the link
+   carries a copy of the progress inside itself instead (#p=...). */
 const PokemonStore = (() => {
-  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link';
+  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud';
+  const SERVICE = '/api/pokemon-saves';
   const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
   const CODES = [undefined, 'up', 'meh', 'down'];   // two bits each in a link: never reorder
   const REGIONS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
@@ -57,17 +59,31 @@ const PokemonStore = (() => {
     return s;
   }
 
-  const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
+  // Memory stands in when the browser refuses to store anything.
+  const memory = {};
+  const read = key => {
+    if (key in memory) return memory[key];
+    try { return localStorage.getItem(key); } catch { return null; }
+  };
+  const write = (key, value) => {
+    try { localStorage.setItem(key, value); delete memory[key]; return true; } catch { memory[key] = value; return false; }
+  };
   function load() {
     try { return clean(JSON.parse(read(KEY))); } catch { return clean(null); }
   }
+  function canKeep() {
+    try { localStorage.setItem(KEY + '-test', '1'); localStorage.removeItem(KEY + '-test'); return true; } catch { return false; }
+  }
   let asked = false;
+  // Returns false when the browser isn't storing it.
   function save(state) {
     if (!asked && Object.keys(state.ratings).length) {
       asked = true;
       navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear this page's data
     }
-    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; }
+    const kept = write(KEY, JSON.stringify(state));
+    if (cloud()) syncSoon();
+    return kept;
   }
 
   /* ---------- links: "1." + ratings + "." + groups and chosen sets ---------- */
@@ -105,12 +121,121 @@ const PokemonStore = (() => {
   }
   // How many choices the last link made or opened here does not hold.
   function unsaved(state) {
+    const c = cloud();
+    if (c && !failing) return 0;
     let last;
-    try { last = decode(read(LINK_KEY) || ''); } catch { last = clean(null); }
+    try { last = decode((c ? c.base : read(LINK_KEY)) || ''); } catch { last = clean(null); }
     return differences(state, last);
   }
-  const markSaved = state => { try { localStorage.setItem(LINK_KEY, encode(state)); } catch { /* nothing to mark */ } };
+  const markSaved = state => write(LINK_KEY, encode(state));
   const linkFor = state => location.href.split('#')[0] + '#p=' + encode(state);
+
+  /* ---------- the permanent link ----------
+     cloud() is {id, version, base}: base is the last progress this browser and the
+     service agreed on, which is what lets two devices' changes be merged. */
+  function cloud() {
+    try { const c = JSON.parse(read(CLOUD_KEY)); return c && /^[\w-]{22}$/.test(c.id) && c.base ? c : null; } catch { return null; }
+  }
+  const setCloud = (id, version, base) => write(CLOUD_KEY, JSON.stringify({ id, version, base }));
+  const cloudLink = id => location.href.split('#')[0] + '#s=' + id;
+  let failing = false, changed = () => {}, status = () => {};
+
+  async function call(method, id, body) {
+    const res = await fetch(SERVICE + (id ? '/' + id : ''), {
+      method, keepalive: method !== 'GET', cache: 'no-store', body: body && JSON.stringify(body),
+      headers: body ? { 'Content-Type': 'application/json' } : {}, signal: AbortSignal.timeout?.(10000)
+    });
+    const json = await res.json();   // a missing service answers with a web page, which throws here
+    if (!res.ok && res.status !== 409) throw Object.assign(new Error(json.error), { status: res.status });
+    return { conflict: res.status === 409, ...json };
+  }
+
+  // Keep every change made on either side since base. If both changed one thing, this browser wins.
+  function merge(base, mine, theirs) {
+    const pick = (b, m, t) => JSON.stringify(m) === JSON.stringify(b) ? t : m;
+    const ratings = {};
+    new Set([...Object.keys(mine.ratings), ...Object.keys(theirs.ratings)]).forEach(id => {
+      const r = pick(base.ratings[id], mine.ratings[id], theirs.ratings[id]);
+      if (r) ratings[id] = r;
+    });
+    const find = (s, name) => s.groups.find(g => g.name === name);
+    const same = (a, b) => !!a === !!b && (!a || groupKey({ groups: [a] }) === groupKey({ groups: [b] }));
+    const groups = [];
+    new Set([...mine.groups, ...theirs.groups].map(g => g.name)).forEach(name => {
+      const b = find(base, name), m = find(mine, name), t = find(theirs, name);
+      if (same(m, b)) { if (t) groups.push(t); }
+      else if (same(t, b) || !t || !m) { if (m) groups.push(m); else if (!same(t, b)) groups.push(t); }
+      else groups.push({ ...m, members: [...new Set([...m.members, ...t.members])].filter(n => {
+        const was = !!b?.members.includes(n);
+        return pick(was, m.members.includes(n), t.members.includes(n));
+      }) });
+    });
+    const sets = s => [s.by, s.gens, s.games];
+    const [by, gens, games] = pick(sets(base), sets(mine), sets(theirs));
+    return clean({ ratings, groups, by, gens, games, names: mine.names });
+  }
+  // Fold what the service has into this browser.
+  function takeIn(id, theirs) {
+    const c = cloud(), before = encode(load());
+    const merged = merge(decode(c.base), load(), decode(theirs.data));
+    setCloud(id, theirs.version, theirs.data);
+    if (encode(merged) !== before) { write(KEY, JSON.stringify(merged)); changed(merged); }
+  }
+
+  let timer, busy = false, again = false, lastPull = 0;
+  function syncSoon() { clearTimeout(timer); timer = setTimeout(sync, 2500); }
+  async function sync({ pull = false } = {}) {
+    clearTimeout(timer);
+    if (!cloud()) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    const { id } = cloud();
+    const here = () => cloud()?.id === id;
+    try {
+      if (pull) {
+        lastPull = Date.now();
+        const theirs = await call('GET', id);
+        if (here() && theirs.version !== cloud().version) takeIn(id, theirs);
+      }
+      for (let tries = 0; tries < 4 && here(); tries++) {
+        const data = encode(load()), c = cloud();
+        if (data === c.base) break;
+        const answer = await call('PUT', id, { data, version: c.version });
+        if (!here()) break;
+        if (answer.conflict) takeIn(id, answer);
+        else setCloud(id, answer.version, data);
+      }
+      failing = false;
+    } catch (e) {
+      failing = true;
+      if (e.status === 404 && here()) { delete memory[CLOUD_KEY]; try { localStorage.removeItem(CLOUD_KEY); } catch { /* memory only */ } }
+      else timer = setTimeout(sync, 30000);
+    }
+    busy = false;
+    status();
+    if (again) { again = false; syncSoon(); }
+  }
+  // Leaving the page: send what's left without waiting for an answer.
+  function flush() {
+    const c = cloud();
+    if (!c || busy) return;
+    const data = encode(load());
+    if (data !== c.base) call('PUT', c.id, { data, version: c.version }).then(a => { if (!a.conflict && cloud()?.id === c.id) setCloud(c.id, a.version, data); }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flush();
+    else if (Date.now() - lastPull > 5000) sync({ pull: true });
+  });
+  addEventListener('pagehide', flush);
+  addEventListener('online', () => sync({ pull: true }));
+
+  // Pages call this once: onChange(state) when another device's changes arrive, onStatus() after each sync.
+  function start(onChange, onStatus) {
+    changed = onChange;
+    status = onStatus;
+    receive(onChange);
+    if (cloud() && !arriving) sync({ pull: true });
+  }
 
   /* ---------- dialogs ---------- */
   function dialog(title, ...kids) {
@@ -138,14 +263,28 @@ const PokemonStore = (() => {
     return `${n.toLocaleString('en-US')} sorted` + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'group' : 'groups'}` : '');
   };
 
-  function openSave(state, done = () => {}) {
-    const link = linkFor(state);
+  async function openSave(state, done = () => {}) {
+    if (openSave.busy) return;
+    openSave.busy = true;
+    try {
+      if (!cloud()) {
+        const data = encode(state);
+        const { id, version } = await call('POST', '', { data });
+        setCloud(id, version, data);
+        failing = false;
+      } else await sync({ pull: true });
+    } catch { /* offer a link that carries the progress itself */ }
+    openSave.busy = false;
+    const c = cloud(), link = c ? cloudLink(c.id) : linkFor(state);
+    done();
+
     const box = make('input', { value: link, readOnly: true });
     box.setAttribute('aria-label', 'Your save link');
     box.addEventListener('focus', () => box.select());
-    const status = make('p', { className: 'small' });
-    status.setAttribute('role', 'status');
-    const saved = message => { markSaved(state); status.textContent = message; done(); };
+    const note = make('p', { className: 'small' });
+    note.setAttribute('role', 'status');
+    if (c && failing) note.textContent = 'Can\u2019t reach the save service right now. Your newest choices are safe in this browser and will be sent when it\u2019s back.';
+    const saved = message => { markSaved(state); note.textContent = message; done(); };
     const copy = button('Copy my link', 'main-button', async () => {
       try { await navigator.clipboard.writeText(link); saved('Copied. Paste it somewhere you\u2019ll find it, like a note or a message to yourself.'); }
       catch { box.focus(); box.select(); saved('Your link is selected above. Copy it from there.'); }
@@ -154,10 +293,12 @@ const PokemonStore = (() => {
     if (navigator.share) actions.append(button('Send it to myself', 'wide-button', async () => {
       try { await navigator.share({ title: 'My Pok\u00e9mon progress', url: link }); saved('Your link is saved.'); } catch { /* cancelled */ }
     }));
-    const d = dialog('Save your progress',
-      text(`This link holds everything so far: ${sorted(state)}. Open it on any phone or computer to pick up where you left off.`),
-      box, actions, status,
-      make('p', { className: 'small', textContent: 'Sorted more since? Come back here for a fresh link, because an old one keeps the progress from when you made it. Anyone with the link can see your choices.' }),
+    const d = dialog(c ? 'Your save link' : 'Save your progress',
+      text(c ? `You have ${sorted(load())}. This link updates itself as you go, so you only need to keep it once. Open it on any phone or computer to carry on.`
+        : `This link holds everything so far: ${sorted(state)}. Open it on any phone or computer to pick up where you left off.`),
+      box, actions, note,
+      make('p', { className: 'small', textContent: c ? 'Keep it to yourself. Anyone who has it can see and change your choices.'
+        : 'The save service can\u2019t be reached, so this link won\u2019t update itself. Come back for a fresh one after sorting more.' }),
       button('Done', 'plain wide', () => d.close()));
     copy.focus();
   }
@@ -172,19 +313,33 @@ const PokemonStore = (() => {
     return both;
   }
   // If this page was opened from a save link, bring that progress in. Never replaces anything silently.
-  function receive(loaded) {
-    if (!location.hash.startsWith('#p=')) return;
-    const code = location.hash.slice(3);
-    history.replaceState(null, '', location.href.split('#')[0]);
-    let theirs;
-    try { theirs = decode(decodeURIComponent(code)); }
-    catch {
-      const d = dialog('That link didn\u2019t work', text('It looks incomplete, so part of it may have been cut off. Nothing here has changed.'), button('OK', 'main-button', () => d.close()));
-      return;
+  let arriving = false;
+  async function receive(loaded) {
+    const [, kind, code] = location.hash.match(/^#([ps])=(.+)$/) || [];
+    if (!kind) return;
+    const forget = () => history.replaceState(null, '', location.href.split('#')[0]);
+    const problem = (title, message) => { const d = dialog(title, text(message), button('OK', 'main-button', () => d.close())); };
+    if (kind === 's' && cloud()?.id === code) return sync({ pull: true });
+    let theirs, found;
+    if (kind === 's') {
+      // The address keeps this link, so reloading or bookmarking the page still works.
+      arriving = true;
+      try { found = await call('GET', code); theirs = decode(found.data); }
+      catch (e) {
+        arriving = false;
+        return e.status === 404 ? problem('That link didn\u2019t work', 'No saved progress was found for it, so part of it may have been cut off. Nothing here has changed.')
+          : problem('Can\u2019t reach your progress', 'Check your connection, then reload this page. Your progress is still saved, and nothing here has changed.');
+      }
+      arriving = false;
+    } else {
+      forget();
+      try { theirs = decode(decodeURIComponent(code)); }
+      catch { return problem('That link didn\u2019t work', 'It looks incomplete, so part of it may have been cut off. Nothing here has changed.'); }
     }
     const mine = load();
     const use = (state, message) => {
       state.names = mine.names;
+      if (found) setCloud(code, found.version, found.data);
       if (!save(state)) message = 'This browser isn\u2019t keeping your choices, so hold on to your link.';
       markSaved(theirs);
       loaded(state);
@@ -192,14 +347,14 @@ const PokemonStore = (() => {
     };
     const nothingLost = Object.keys(mine.ratings).every(id => mine.ratings[id] === theirs.ratings[id])
       && mine.groups.every(g => { const t = theirs.groups.find(x => x.name === g.name); return t && g.members.every(n => t.members.includes(n)); });
-    if (nothingLost) return use(theirs, `Welcome back. ${sorted(theirs)}.`);
+    if (nothingLost && (found || !cloud())) return use(theirs, `Welcome back. ${sorted(theirs)}.`);
     const d = dialog('Which progress do you want?',
       text(`Your link has ${sorted(theirs)}. This browser already has ${sorted(mine)}, and they don\u2019t match.`),
       button('Combine them', 'main-button', () => { d.close(); use(combine(mine, theirs), 'Combined.'); }),
       make('p', { className: 'small', textContent: 'Keeps both. Where they disagree, the link wins.' }),
       button('Use the link only', 'wide-button', () => { d.close(); use(theirs, 'Loaded from your link.'); }),
-      button('Keep what\u2019s here', 'wide-button', () => d.close()));
+      button('Keep what\u2019s here', 'wide-button', () => { d.close(); forget(); }));
   }
 
-  return { KEY, RATINGS, REGIONS, COLORS, TYPES, make, icon, load, save, unsaved, openSave, receive, linkFor };
+  return { KEY, RATINGS, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
 })();
