@@ -1,6 +1,6 @@
 /* Plays the music. Like PokemonSound, this lives in play.html, and the pages inside use that one. */
 const PokemonPlayer = PokemonOuter?.pokemonPlayer || (() => {
-  let ctx = null, now = null, turn = 0, wanted = null;
+  let ctx = null, now = null, turn = 0, wanted = null, hushed = false;
   // Everything goes through here. In the opening it first sounds like the DS's own little speakers.
   let low, high, out;
   function wake() {
@@ -60,14 +60,14 @@ const PokemonPlayer = PokemonOuter?.pokemonPlayer || (() => {
     source.loopStart = EDGE;
     source.loopEnd = EDGE + SECONDS[style];
     gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(LOUD[style], ctx.currentTime + .3);
+    gain.gain.linearRampToValueAtTime(hushed ? 0 : LOUD[style], ctx.currentTime + .3);
     source.connect(gain).connect(out);
     source.start(0, EDGE);
     now = { style, source, gain };
   }
   // A short run of notes over the music when a set is finished.
   function fanfare() {
-    if (!now || ctx.state !== 'running') return;
+    if (!now || hushed || ctx.state !== 'running') return;
     const t = ctx.currentTime + .03, level = now.gain.gain, key = now.style === 'theme' ? 466.16 / 392 : 349.23 / 392;   // to match the music
     level.setTargetAtTime(.16, t, .05);
     level.setTargetAtTime(LOUD[now.style], t + 1.5, .4);
@@ -82,8 +82,13 @@ const PokemonPlayer = PokemonOuter?.pokemonPlayer || (() => {
       o.stop(t + at + long);
     });
   }
+  // Other music is playing, like in the club: this goes silent, and comes back afterwards where it would have been.
+  function hush(on) {
+    hushed = on;
+    if (now) now.gain.gain.setTargetAtTime(on ? 0 : LOUD[now.style], ctx.currentTime, .15);
+  }
   function off() { turn++; wanted = null; stop(); PokemonSound.rest(); }
   // It got stuck and was replaced: start again.
   PokemonSound.lost(() => { ctx = now = null; if (wanted) play(wanted).catch(() => {}); });
-  return window.pokemonPlayer = { wake, play, off, small, grow, full, fanfare, fetch: style => fetch(`music/${style}.mp3?v=1`).catch(() => {}), get playing() { return now?.style || null; } };
+  return window.pokemonPlayer = { wake, play, off, hush, small, grow, full, fanfare, fetch: style => fetch(`music/${style}.mp3?v=1`).catch(() => {}), get playing() { return now?.style || null; }, get volume() { return now ? now.gain.gain.value : 0; } };
 })();

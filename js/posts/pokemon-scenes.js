@@ -328,7 +328,7 @@ const PokemonScenes = (() => {
   ];
 
   return {
-    SCENES,
+    SCENES, kit,
     paint(canvas, index, W, H) {
       const ratio = Math.min(2, devicePixelRatio || 1);
       canvas.width = Math.round(W * ratio);

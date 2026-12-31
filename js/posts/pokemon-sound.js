@@ -6,7 +6,8 @@ const PokemonSound = (() => {
   const TAPS = ['touchend', 'click', 'keydown'], listen = tapped => TAPS.forEach(kind => document.addEventListener(kind, tapped, true));
   if (PokemonOuter) {
     listen(PokemonOuter.pokemonSound.tapped);
-    return PokemonOuter.pokemonSound;
+    // This page's part in it ends with the page.
+    return { ...PokemonOuter.pokemonSound, lost: again => addEventListener('pagehide', PokemonOuter.pokemonSound.lost(again)) };
   }
   let ctx = null, wanted = false, stuck = false, watch;
   const lost = [];
@@ -57,5 +58,5 @@ const PokemonSound = (() => {
     watch = setTimeout(() => { if (mine === ctx && !document.hidden) stuck = ctx.currentTime === from; }, 1200);
   }
   listen(tapped);
-  return window.pokemonSound = { wake, rest, tapped, lost: again => lost.push(again) };
+  return window.pokemonSound = { wake, rest, tapped, lost: again => { lost.push(again); return () => lost.splice(lost.indexOf(again), 1); } };
 })();
