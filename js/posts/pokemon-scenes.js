@@ -336,6 +336,12 @@ const PokemonScenes = (() => {
       const c = canvas.getContext('2d');
       c.scale(ratio, ratio);
       SCENES[index].paint(kit(c, W, H, 11 + index * 97));
+    },
+    // One at an exact size, for the photo booth.
+    still(index, W, H) {
+      const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
+      SCENES[index].paint(kit(canvas.getContext('2d'), W, H, 11 + index * 97));
+      return canvas;
     }
   };
 })();

@@ -351,7 +351,7 @@
   function drawGo() {
     const n = waiting().length;
     $('go').disabled = !n;
-    $('go').textContent = n ? `Start (${n.toLocaleString('en-US')})` : 'Start';
+    $('go').textContent = n ? `Start (${n.toLocaleString('en-US')})` : picked().length ? 'Everything here is sorted' : 'Start';
   }
   ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
   // The first time, ask. After that it can be switched on the packs screen or while playing.
@@ -396,6 +396,7 @@
     playing = true;
     stay(true);
     undoList.length = 0;
+    PokemonFinale.hide();
     $('start').hidden = $('finish').hidden = $('scale-pick').hidden = true;
     $('play').hidden = false;
     drawChoices();
@@ -431,6 +432,7 @@
     PokemonProgress.close();
     current = 0;
     state = PokemonStore.load();
+    PokemonFinale.hide();
     $('finish').hidden = $('play').hidden = true;
     skipped.clear();
     trip.next = [];
@@ -442,23 +444,49 @@
     drawStart();
   }
   $('leave').addEventListener('click', () => { fresh(false); openStart(); });
-  $('finish-more').addEventListener('click', () => { fresh(false); openStart(); });
+  $('finish-more').addEventListener('click', () => {
+    const next = PokemonProgress.nextGen(state);
+    if (state.by === 'gen' && !waiting().length && next) change(s => { s.gens = [next]; });   // start on one with someone left to sort
+    fresh(false);
+    openStart();
+  });
   function finish() {
     playing = false;
     stay(false);
     trip.next = [];
+    if (trip.again) trip.met = [];
     keepTrip();
-    if (trip.again) { trip.met = []; keepTrip(); }
-    const ids = pool(), count = r => ids.filter(id => marks(state)[id] === r).length;
-    $('finish-line').textContent = Object.entries(labels(state)).map(([r, label]) => `${count(r)} ${tiered() ? label : label.toLowerCase()}`).join(', ')
-      + (skipped.size ? `, ${skipped.size} passed` : '');
-    // Wait for the last one to leave, and so the same tap can't land on a button that appears under it.
     $('mon').classList.remove('ready');
-    setTimeout(() => {
-      if (playing || !$('start').hidden) return;
-      $('play').hidden = true;
-      $('finish').hidden = false;
-    }, 450);
+    setTimeout(() => { if (!playing && $('start').hidden) celebrate(state); }, 450);
+  }
+  let shown = null;   // whose ratings the ending is about
+  function celebrate(what) {
+    shown = what;
+    const ids = pool().filter(id => marks(shown)[id]), next = PokemonProgress.nextGen(state);
+    $('play').hidden = $('start').hidden = $('scale-pick').hidden = true;
+    $('finish-line').hidden = !skipped.size;
+    $('finish-line').textContent = `${skipped.size} passed`;
+    $('finish-booth').hidden = !ids.length;
+    $('finish-next').hidden = !next;
+    $('finish-next').textContent = `Next: Generation ${next}`;
+    $('finish').hidden = false;
+    if (ids.length) PokemonFinale.play({ state: shown, ids, title: PokemonStore.packName(shown), note: `${ids.length.toLocaleString('en-US')} of ${pool().length.toLocaleString('en-US')}` });
+  }
+  $('finish-booth').addEventListener('click', () => PokemonBooth.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
+  $('finish-next').addEventListener('click', () => playGen(PokemonProgress.nextGen(state)));
+  // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.
+  function preview() {
+    const sample = structuredClone(state), ids = pool(), keys = Object.keys(labels(state));
+    if (ids.filter(id => marks(state)[id]).length < 12) ids.forEach(id => { marks(sample)[id] = keys[Math.floor(Math.random() * keys.length)]; });
+    celebrate(sample);
+  }
+  function playGen(n) {
+    change(s => { s.by = 'gen'; s.gens = [n]; });
+    trip.met = [];
+    skipped.clear();
+    if (!waiting().length) return openStart();
+    openPlay();
+    travel(true);
   }
 
   /* ---------- see progress ---------- */
@@ -472,14 +500,7 @@
   }
   $('see').addEventListener('click', () => {
     state = PokemonStore.load();
-    PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: n => {
-      change(s => { s.by = 'gen'; s.gens = [n]; });
-      trip.met = [];
-      skipped.clear();
-      if (!waiting().length) return openStart();
-      openPlay();
-      travel(true);
-    } });
+    PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: playGen });
   });
 
   /* ---------- keeping progress ---------- */
@@ -503,7 +524,8 @@
   requestAnimationFrame(drawMotes);
   memoryOnly = !PokemonStore.canKeep();
   drawStart();
-  if (location.hash === '#play') {
+  if (location.hash === '#finish') preview();
+  else if (location.hash === '#play') {
     history.replaceState(null, '', location.pathname);
     resume();
   } else if (!location.hash && stayed()) resume();

@@ -25,6 +25,12 @@ const PokemonProgress = (() => {
     });
   }
 
+  // The next generation with someone left to sort.
+  function nextGen(state) {
+    const from = state.by === 'gen' ? Math.max(0, ...state.gens) : 0, left = gens(state);
+    return REGIONS.map((_, i) => (from + i) % 9 + 1).find(n => left[n - 1].done < left[n - 1].total);
+  }
+
   /* ---------- stats ----------
      Every scale reads as good, middle and bad, so thumbs and tiers share one chart. */
   const SIDES = {
@@ -79,6 +85,7 @@ const PokemonProgress = (() => {
     PokemonPicture.button(save, () => done > 0 && (tab === 'stats' ? [PokemonPicture.stats(pack, count, sides(state).map(([name]) => name), stats(state, pool)), pack + ' stats']
       : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
         .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
+    const booth = button('Photo booth', 'wide-button', () => PokemonBooth.open({ state, ids: pool, title: pack }));
     const tabs = make('div', { className: 'switch three' }, ...TABS.map(([value, label]) => {
       const b = button(label, '', () => { tab = value; draw(); });
       b.dataset.tab = value;
@@ -94,19 +101,18 @@ const PokemonProgress = (() => {
       title.textContent = tab === 'gens' ? `${number(all.filter(id => marks(state)[id]).length)} of ${number(all.length)}` : pack ? `${pack}: ${count}` : 'Nothing sorted yet.';
       panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : [...(done ? [help] : []), ...PokemonPicture.rows(state, pool), add]));
       save.hidden = tab === 'gens' || !done;
+      booth.hidden = tab !== 'sorted' || !done;
       just = 0;
       drawFoot();
       mover.reset();
       d.scrollTop = stay ? at : 0;
     }
-    // The next generation with someone left to sort, offered once these packs are finished.
     function drawFoot() {
-      const from = state.by === 'gen' ? Math.max(0, ...state.gens) : 0, left = gens(state);
-      const next = pool.length && done === pool.length && REGIONS.map((_, i) => (from + i) % 9 + 1).find(n => left[n - 1].done < left[n - 1].total);
+      const next = pool.length && done === pool.length && nextGen(state);
       foot.replaceChildren(...(next ? [button(main, 'wide-button', () => d.close()), button(`Next: Generation ${next}`, 'main-button', () => go(next))]
         : [button(main, 'main-button', () => d.close())]));
     }
-    d.append(tabs, title, panel, save, foot);
+    d.append(tabs, title, panel, booth, save, foot);
 
     /* Categories: naming, and moving Pokemon between them. */
     function name(id) {
@@ -151,5 +157,5 @@ const PokemonProgress = (() => {
     d.showModal();
     return d;
   }
-  return { open, close: () => screen?.close() };
+  return { open, nextGen, close: () => screen?.close() };
 })();

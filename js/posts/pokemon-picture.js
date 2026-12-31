@@ -207,5 +207,5 @@ const PokemonPicture = (() => {
     });
     return [...ratings, ...groups];
   }
-  return { board, stats, rows, top, button };
+  return { board, stats, rows, top, button, fonts, write, image, COLORS, CELL };
 })();

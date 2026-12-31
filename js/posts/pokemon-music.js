@@ -40,6 +40,23 @@ const PokemonMusic = (() => {
     source.start(0, EDGE);
     now = { style, source, gain };
   }
+  // A short run of notes over the music when a set is finished.
+  function fanfare() {
+    if (!now || ctx.state !== 'running') return;
+    const t = ctx.currentTime + .03, level = now.gain.gain;
+    level.setTargetAtTime(.16, t, .05);
+    level.setTargetAtTime(.55, t + 1.5, .4);
+    [[0, 392], [.11, 494], [.22, 587], [.33, 784], [.55, 659], [.66, 784], [.77, 988], [.77, 784], [.77, 587]].forEach(([at, pitch], i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), long = i > 5 ? .8 : .14;
+      o.type = 'square';
+      o.frequency.value = pitch;
+      g.gain.setValueAtTime(i > 5 ? .07 : .12, t + at);
+      g.gain.exponentialRampToValueAtTime(.001, t + at + long);
+      o.connect(g).connect(ctx.destination);
+      o.start(t + at);
+      o.stop(t + at + long);
+    });
+  }
   document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
 
   /* ---------- the button ---------- */
@@ -70,5 +87,5 @@ const PokemonMusic = (() => {
     play().catch(() => {});
   }
   document.addEventListener('click', first);
-  return { choose, get playing() { return now?.style || null; } };
+  return { choose, fanfare, get playing() { return now?.style || null; } };
 })();
