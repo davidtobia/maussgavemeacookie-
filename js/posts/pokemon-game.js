@@ -216,7 +216,7 @@
     copy.style.cssText += `;width:${wide}px;height:${tall}px;left:${box.x + (box.width - wide) / 2}px;top:${box.y + (box.height - tall) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
     $('field').append(copy);
     void copy.offsetWidth;
-    const slot = tiered() && rating !== 'skip' && document.querySelector(`[data-rate=${rating}]`).getBoundingClientRect();
+    const slot = tiered() && rating !== 'skip' && $('choices').querySelector(`[data-rate=${rating}]`).getBoundingClientRect();
     if (slot) copy.style.transform = `translate(${slot.x + slot.width / 2 - box.x - box.width / 2}px, ${slot.y + slot.height / 2 - box.y - box.height / 2}px) scale(.1)`;
     else copy.style.transform = rating === 'up' ? 'translateX(110vw) rotate(24deg)' : rating === 'down' ? 'translateX(-110vw) rotate(-24deg)' : 'translateY(-18%) scale(.45)';
     copy.style.opacity = rating === 'up' || rating === 'down' ? 0.9 : slot ? 0.4 : 0;
@@ -352,7 +352,7 @@
   document.querySelectorAll('[data-pick]').forEach(b => {
     b.querySelector('.marks').append(...(b.dataset.pick === 'tiers' ? [...'SABCDF'] : ['down', 'meh', 'up']).map(r => {
       const mark = make('i', {}, icon(r));
-      mark.dataset.rate = r;
+      mark.dataset.rating = r;
       return mark;
     }));
     b.addEventListener('click', () => {
