@@ -1,15 +1,15 @@
-/* The menu along the bottom: the same places, in the same order, on every page and on the Progress screen. */
+/* The menu along the bottom: the same places, in the same order, on every page, on the Progress screen and in the journal. */
 const PokemonDock = (() => {
   const ICONS = {
     game: ['............', '............', '..########..', '.##########.', '##.####.##.#', '#...###.####', '##.####.##.#', '############', '###.####.###', '##........##', '............', '............'],
     sorter: ['............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............', '............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............'],
     table: ['............', '############', '############', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............'],
-    progress: ['............', '.........##.', '.........##.', '.........##.', '.....##..##.', '.....##..##.', '.....##..##.', '.##..##..##.', '.##..##..##.', '.##..##..##.', '............', '############'],
+    journal: ['............', '..#########.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#########.', '............', '............'],
     out: ['.....##.....', '.....##.....', '...######...', '..##.##.##..', '.##########.', '.#.##.##.##.', '.##########.', '.##.##.##.#.', '..########..', '...##.###...', '....####....', '............'],
     minis: ['............', '.##########.', '.#.######.#.', '.##########.', '.####..####.', '.###....###.', '.###....###.', '.####..####.', '.##########.', '.#.######.#.', '.##########.', '............'],
     top: ['............', '..########..', '############', '#.########.#', '#.########.#', '############', '...######...', '....####....', '.....##.....', '.....##.....', '...######...', '...######...']
   };
-  const ITEMS = [['game', 'Game', 'game.html#play'], ['sorter', 'Sorter', './#boxes'], ['table', 'Table', './#table'], ['progress', 'Progress', ''], ['top', 'Top fives', 'top.html'], ['out', 'Go out', 'out.html'], ['minis', 'Minis', 'minis.html']];
+  const ITEMS = [['game', 'Game', 'game.html#play'], ['sorter', 'Sorter', './#boxes'], ['table', 'Table', './#table'], ['journal', 'Journal', ''], ['top', 'Top fives', 'top.html'], ['out', 'Go out', 'out.html'], ['minis', 'Minis', 'minis.html']];
   const picture = rows => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')}"/></svg>`;
   const docks = [];
   let here = '', go = () => false;
@@ -28,7 +28,8 @@ const PokemonDock = (() => {
     nav.addEventListener('click', e => {
       const el = e.target.closest('[data-to]'), to = el?.dataset.to;
       if (!to || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      if (to === 'progress') return on === 'progress' || document.querySelector('#see, #see-progress').click();
+      // The journal opens over the page. In the story it takes the place of the story's menu.
+      if (to === 'journal') { if (on !== 'journal') { el.closest('dialog')?.close(); PokemonJournal.open(); } return; }
       if (!go(to) && to !== here) return;   // another page: the link takes it from here
       e.preventDefault();
       el.closest('dialog')?.close();

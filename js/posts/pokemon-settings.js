@@ -48,7 +48,7 @@ const PokemonSettings = (() => {
     const d = PokemonStore.dialog('Settings',
       title('Rating system'), pick('Rating system', 'scale', [['thumbs', 'Thumbs'], ['tiers', 'Tiers']]),
       ...(game ? [title('Show as'), pick('Show as', 'card', [[false, 'Character'], [true, 'Card']])] : []),
-      button('Music', 'wide-button', PokemonMusic.open),
+      button('Music', 'wide-button', PokemonMusic.open), button('Journal', 'wide-button', () => { d.close(); PokemonJournal.open(); }),
       title('Pok\u00e9mon included'), pick('Choose by', 'by', [['gen', 'By generation'], ['game', 'By game']]),
       make('div', { className: 'include-top' }, count, every), list,
       ...(game ? [make('label', { className: 'check' }, again, ' Include already sorted')] : []),

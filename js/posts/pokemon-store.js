@@ -153,7 +153,8 @@ const PokemonStore = (() => {
 
   /* The mini games: decks someone made, and what they've done with them.
      A deck: { id, name, who: [ids], slots: [54 ids or 0] }. A slot is a playing card: 13 each of hearts, clubs, diamonds and spades from ace to king, then two jokers.
-     Play: { stats: { game: [played, won, best] }, mons: { id: [played, won, coins] }, story: { hero, step, money, flags } }.
+     Play: { stats: { game: [played, won, best] }, mons: { id: [played, won, coins] }, story: { hero, step, money, flags }, quest }.
+     quest is the one picked as the primary quest in the journal, and is only there once someone has picked. Everything else in the journal is worked out from the rest.
      Like songs, both are null until there are some, so a save from before them isn't taken to mean they were deleted. */
   const FULL_DECK = 54, MOST_DECKS = 8, MOST_MONS = 150;
   const known = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
@@ -178,32 +179,36 @@ const PokemonStore = (() => {
     Object.entries(raw.mons || {}).filter(([id, v]) => known(+id) && three(v)).sort((a, b) => b[1][0] - a[1][0]).slice(0, MOST_MONS).forEach(([id, v]) => { play.mons[+id] = [...v]; });
     const t = raw.story;
     if (t && known(t.hero)) play.story = { hero: t.hero, step: between(t.step, 0, 99, 0), money: between(t.money, 0, 999999, 0), flags: Array.isArray(t.flags) ? [...new Set(t.flags.filter(f => /^[a-z0-9]{1,12}$/.test(f)))].slice(0, 120) : [] };
+    if (typeof raw.quest === 'string' && /^[a-z]{2,12}$/.test(raw.quest)) play.quest = raw.quest;
     return play;
   }
   const packDecks = decks => decks ? decks.map(d => [d.id, d.name, d.who.map(TWO).join(''), d.slots.map(id => TWO(id ? d.who.indexOf(id) + 1 : 0)).join('').replace(/0+$/, '')]) : 0;
   const pairs = text => (text.match(/../g) || []).map(n => parseInt(n, 36));
   const unpackDecks = packed => packed ? packed.map(([id, name, who, slots]) => { const ids = pairs(who); return { id, name, who: ids, slots: pairs(slots.length % 2 ? slots + '0' : slots).map(n => ids[n - 1] || 0) }; }) : null;
-  const packPlay = p => p ? [p.stats, Object.entries(p.mons).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join(), p.story ? [p.story.hero, p.story.step, p.story.money, p.story.flags.join(' ')] : 0, ...(Object.keys(p.cards || {}).length ? [Object.entries(p.cards).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join()] : [])] : 0;
+  const packPlay = p => p ? [p.stats, Object.entries(p.mons).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join(), p.story ? [p.story.hero, p.story.step, p.story.money, p.story.flags.join(' ')] : 0, ...(Object.keys(p.cards || {}).length || p.quest ? [Object.entries(p.cards).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join()] : []), ...(p.quest ? [p.quest] : [])] : 0;
   const unpackPlay = packed => packed ? { stats: packed[0], mons: Object.fromEntries((packed[1] ? packed[1].split(',') : []).map(line => { const [id, ...v] = line.split(' ').map(n => parseInt(n, 36)); return [id, v]; })),
-    story: packed[2] ? { hero: packed[2][0], step: packed[2][1], money: packed[2][2], flags: packed[2][3].split(' ').filter(Boolean) } : null, cards: Object.fromEntries((packed[3] ? packed[3].split(',') : []).map(line => { const [id, ...v] = line.split(' ').map(n => parseInt(n, 36)); return [id, v]; })) } : null;
+    story: packed[2] ? { hero: packed[2][0], step: packed[2][1], money: packed[2][2], flags: packed[2][3].split(' ').filter(Boolean) } : null, cards: Object.fromEntries((packed[3] ? packed[3].split(',') : []).map(line => { const [id, ...v] = line.split(' ').map(n => parseInt(n, 36)); return [id, v]; })), ...(packed[4] ? { quest: packed[4] } : {}) } : null;
   // Two copies of one deck: the first one's, with anyone only in the other added while there's room.
   const joinDeck = (a, b) => !a || !b ? a || b : { ...a, who: [...new Set([...a.who, ...b.who])].slice(0, FULL_DECK), slots: a.slots.map((id, i) => id || (b.slots[i] && !a.slots.includes(b.slots[i]) ? b.slots[i] : 0)) };
   const joinDecks = (a, b) => a || b ? cleanDecks([...(a || []).map(d => joinDeck(d, b?.find(x => x.id === d.id))), ...(b || []).filter(d => !a?.some(x => x.id === d.id))]) : null;
   const further = (a, b) => !a || b && b.step > a.step ? b : a;
   // Every card either one has. The style in use is the first one's, unless only the other picked one.
   const joinCards = (a = {}, b = {}) => Object.fromEntries(Object.keys({ ...a, ...b }).map(id => [id, [(a[id]?.[0] || 0) | (b[id]?.[0] || 0), a[id] ? a[id][1] : b[id][1]]]));
+  // The primary quest: the first one's, or whichever there is.
+  const oneQuest = (...picks) => { const quest = picks.find(Boolean); return quest ? { quest } : {}; };
   // Counts from two places that may or may not have the same games in them: the larger of each, so nothing is lost or counted twice.
   function joinPlay(a, b) {
     if (!a || !b) return a || b;
     const most = (x, y) => Object.fromEntries(Object.keys({ ...x, ...y }).map(k => [k, [0, 1, 2].map(i => Math.max(x[k]?.[i] || 0, y[k]?.[i] || 0))]));
-    return { stats: most(a.stats, b.stats), mons: most(a.mons, b.mons), story: further(a.story, b.story), cards: joinCards(a.cards, b.cards) };
+    return { stats: most(a.stats, b.stats), mons: most(a.mons, b.mons), story: further(a.story, b.story), cards: joinCards(a.cards, b.cards), ...oneQuest(a.quest, b.quest) };
   }
   // Two phones that went on from the same save: what each one added is added up.
   function mergePlay(base, mine, theirs) {
     if (!base || !mine || !theirs) return joinPlay(mine, theirs);
     const sum = (b, m, t, best) => Object.fromEntries(Object.keys({ ...m, ...t }).map(k => [k, [0, 1, 2].map(i => { const [x, y, z] = [b, m, t].map(s => s[k]?.[i] || 0); return best && i === 2 ? Math.max(y, z) : Math.max(y, z, y + z - x); })]));
     const same = JSON.stringify(mine.story) === JSON.stringify(base.story);
-    return { stats: sum(base.stats, mine.stats, theirs.stats, true), mons: sum(base.mons, mine.mons, theirs.mons), story: same ? theirs.story : JSON.stringify(theirs.story) === JSON.stringify(base.story) ? mine.story : further(mine.story, theirs.story), cards: joinCards(mine.cards, theirs.cards) };
+    return { stats: sum(base.stats, mine.stats, theirs.stats, true), mons: sum(base.mons, mine.mons, theirs.mons), story: same ? theirs.story : JSON.stringify(theirs.story) === JSON.stringify(base.story) ? mine.story : further(mine.story, theirs.story), cards: joinCards(mine.cards, theirs.cards),
+      ...(mine.quest === base.quest ? oneQuest(theirs.quest, mine.quest) : oneQuest(mine.quest, theirs.quest)) };
   }
   const outside = s => s.party.who.length > 0 || Object.keys(s.party.songs).length > 0 || !!s.songs || !!s.decks || !!s.play;
 
@@ -373,6 +378,8 @@ const PokemonStore = (() => {
     try { last = decode((c ? c.base : read(LINK_KEY)) || ''); } catch { last = clean(null); }
     return differences(state, last);
   }
+  // Whether this browser's progress has ever been put in a link.
+  const linked = () => !!cloud() || !!read(LINK_KEY);
   const markSaved = state => write(LINK_KEY, encode(state));
   const linkFor = state => location.href.split('#')[0] + '#p=' + encode(state);
 
@@ -701,7 +708,7 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, DECKS_KEY, PLAY_KEY, FULL_DECK, MOST_DECKS, saveDecks, savePlay, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
+  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, DECKS_KEY, PLAY_KEY, FULL_DECK, MOST_DECKS, saveDecks, savePlay, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, linked, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();
 
 /* Phones keep a copy of a page for a while. When a newer one is out, get it right away instead of showing the old one. */

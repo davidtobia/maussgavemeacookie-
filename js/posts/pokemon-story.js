@@ -227,7 +227,7 @@ const PokemonStory = (() => {
       // Words that are only instructions, across the middle for a moment.
       async flash(text, ms = 1400) { const el = make('div', { className: 'flash', textContent: text }); layer.append(el); await g.wait(ms); el.remove(); },
       panel(...kids) { const p = make('div', { className: 'story-panel' }, ...kids); layer.append(p); return p; },
-      // Someone from the deck joins. They're there in later chapters.
+      // Someone joins. They're there in later chapters.
       async join(id) {
         if (g.has('u' + id)) return;
         g.flag('u' + id);
@@ -415,10 +415,10 @@ const PokemonStory = (() => {
     addEventListener('keydown', keys);
     function begin() {
       let me = 0;
-      const start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^pnt\d+$/.test(f)) }; save(); g.go('home'); }), tiles = make('div', { className: 'race-pick' }, ...deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.addEventListener('click', () => { me = id; start.disabled = false; [...tiles.children].forEach(x => x.setAttribute('aria-pressed', x === b)); M.sound('tap'); }); return b; }));
+      const who = make('div', { className: 'who-now' }), start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^pnt\d+$/.test(f)) }; save(); g.go('home'); });
       start.disabled = true;
       head();
-      root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), tiles, make('div', { className: 'panel' }, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
+      root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), PokemonStory.whoPicker(0, id => { me = id; start.disabled = false; PokemonStory.whoNow(who, id); }), make('div', { className: 'panel who-foot' }, who, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
     }
     // Every part, in order, to go straight to.
     const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
@@ -431,6 +431,8 @@ const PokemonStory = (() => {
       const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...parts(ch).map(([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));
       d.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' });
     }
+    // The furthest part reached.
+    const latest = () => Object.entries(scenes).filter(([, s]) => s.step <= story.step).sort((a, b) => b[1].step - a[1].step)[0][0];
     function menu() {
       token++;
       document.body.classList.remove('campaign');
@@ -440,7 +442,7 @@ const PokemonStory = (() => {
       drawing = null;
       story = PokemonStore.load().play?.story || null;
       if (!story) return begin();
-      const last = Object.entries(scenes).filter(([, s]) => s.step <= story.step).sort((a, b) => b[1].step - a[1].step)[0][0];
+      const last = latest();
       head();
       root.replaceChildren(make('div', { className: 'story-menu' }, make('div', { className: 'window story-who' }, art(story.hero), make('div', {}, make('strong', { textContent: nameOf(story.hero) }), make('small', { textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), make('div', { className: 'faces-row' }, ...g.friends().slice(0, 8).map(id => art(id))))),
         button('Continue', 'main-button', () => g.go(last)), button(`Points: ${g.num('pnt').toLocaleString('en-US')}`, 'wide-button', () => g.shop().then(menu)), button('Write the dialogue', 'wide-button', allWords),
@@ -457,13 +459,14 @@ const PokemonStory = (() => {
     // Straight to one part, from a link.
     // floors7 is the seventh of the floors.
     const level = +(/^floors([1-7])$/.exec(part) || [])[1];
+    if (part === 'now' && story) g.go(latest());
     if (part === 'points' && story) g.shop().then(menu);
     if (level) part = 'floors';
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
     return () => { live = false; token++; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
-  M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
+  M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
     icon: ['............', '.....##.....', '....####....', '...######...', '..########..', '.##########.', '..########..', '..##.##.##..', '..##.##.##..', '..######.#..', '..######.#..', '............'] });
   return { slots, items, FUNDS, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
 })();

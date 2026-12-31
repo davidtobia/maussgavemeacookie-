@@ -6,12 +6,12 @@
     who: ['............', '...######...', '..########..', '.##########.', '.####..####.', '.###....###.', '.....##.....', '.###....###.', '.####..####.', '..########..', '...######...', '............'],
     deck: ['............', '...#######..', '...#######..', '.#.#######..', '.#.#######..', '.#.#######..', '.#.#######..', '.#.#######..', '.#.#######..', '.#..........', '.#######....', '............'],
     points: ['.....##.....', '.....##.....', '....####....', '....####....', '############', '.##########.', '..########..', '...######...', '..########..', '..###..###..', '.##......##.', '............'],
-    music: ['............', '....#######.', '....#######.', '....##...##.', '....##...##.', '....##...##.', '....##...##.', '..####.####.', '.#####.####.', '.#####.###..', '..###.......', '............'],
+    journal: ['............', '..#########.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#.##...##.', '.##.#######.', '..#########.', '............', '............'],
     jump: ['............', '.##.#######.', '.##.#######.', '............', '.##.#######.', '.##.#######.', '............', '.##.#######.', '.##.#######.', '............', '.##.#######.', '............'],
     skip: ['............', '.#....#...#.', '.##...##..#.', '.###..###.#.', '.####.#####.', '.##########.', '.##########.', '.####.#####.', '.###..###.#.', '.##...##..#.', '.#....#...#.', '............'],
     chapters: ['............', '.####..####.', '.#####.####.', '.#####.####.', '.#####.####.', '.#####.####.', '.#####.####.', '.#####.####.', '.#####.####.', '.####..####.', '......#.....', '............']
   };
-  const COLORS = { save: '#38a060', who: '#e04848', deck: '#3f78d0', points: '#e0a020', music: '#8a5ad0', jump: '#2c98b0', skip: '#d8702c', chapters: '#c0508c' };
+  const COLORS = { save: '#38a060', who: '#e04848', deck: '#3f78d0', points: '#e0a020', journal: '#8a5ad0', jump: '#2c98b0', skip: '#d8702c', chapters: '#c0508c' };
   const WARM = ['#d84040', '#e878a0', '#8a5ad0', '#3f88d8', '#48a060', '#e8b020', '#a87040', '#98a8c0', '#7c8698', '#4c5270']; // behind whoever is being played, by their color
   let n = 0;
   const picture = rows => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')}"/></svg>`;
@@ -28,16 +28,16 @@
     const who = make('div', { className: 'menu-who' }, art(g.hero), make('div', {}, make('strong', { textContent: nameOf(g.hero) }), make('small', { textContent: `\u00a5${g.story.money.toLocaleString('en-US')}` })), button('Continue', 'main-button', () => d.close()));
     who.style.setProperty('--who', WARM[PokemonStore.colorOf(g.hero)]);
     const d = dialog('Menu', who,
-      make('div', { className: 'menu-tiles' }, tile('save', 'Save', press('save')), tile('who', 'Change Pok\u00e9mon', () => choose(g, act.hero)), tile('deck', 'Edit deck', act.deck), tile('points', 'Points', () => g.shop(), g.num('pnt').toLocaleString('en-US')), tile('jump', 'Jump to', act.jump), tile('skip', 'Skip this part', act.skip), tile('music', 'Music', PokemonMusic.open), tile('chapters', 'Chapters', act.chapters)),
-      make('div', { className: 'menu-more' }, link('Write the dialogue', act.words), link('Create graphic', press('create-graphic')), link('Settings', press('settings'))),
+      make('div', { className: 'menu-tiles' }, tile('save', 'Save', press('save')), tile('who', 'Change Pok\u00e9mon', () => choose(g, act.hero)), tile('journal', 'Journal', () => PokemonJournal.open()), tile('points', 'Points', () => g.shop(), g.num('pnt').toLocaleString('en-US')), tile('deck', M.current() ? 'Edit deck' : 'Make a deck', act.deck), tile('jump', 'Jump to', act.jump), tile('skip', 'Skip this part', act.skip), tile('chapters', 'Chapters', act.chapters)),
+      make('div', { className: 'menu-more' }, link('Write the dialogue', act.words), link('Music', PokemonMusic.open), link('Create graphic', press('create-graphic')), link('Settings', press('settings'))),
       make('h3', { textContent: 'Go to' }), dock);
     d.classList.add('story-pause');
     return d;
   };
 
-  // Play as someone else from the deck.
+  // Play as someone else.
   function choose(g, done) {
-    const d = dialog('Change Pok\u00e9mon', make('div', { className: 'race-pick' }, ...g.deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.setAttribute('aria-pressed', id === g.hero); b.addEventListener('click', () => { d.close(); M.sound('good'); if (id !== g.hero) done(id); }); return b; })), button('Cancel', 'plain wide', () => d.close()));
-    d.classList.add('story-pause');
+    const d = dialog('Change Pok\u00e9mon', S.whoPicker(g.hero, id => { d.close(); M.sound('good'); if (id !== g.hero) done(id); }), button('Cancel', 'plain wide', () => d.close()));
+    d.classList.add('story-pause', 'who-box');
   }
 })();

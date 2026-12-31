@@ -498,3 +498,16 @@ dialog .pack.pack, dialog .pack.pack:is(:hover, :active, :focus) { background: n
 @media (max-width: 350px), (max-height: 600px) { .how-card { padding: .7rem .8rem .8rem; } .how-card h2 { font-size: 1.35rem; } .how-card > p, .how-card li { font-size: .95rem; } .how-card > p { margin-bottom: .5rem; } .how-tile { width: 62px; height: 50px; } .how-tile svg { left: 18px; top: 9px; } .how-tile i { left: 15px; top: 2px; } .how-tile b, .how-tile canvas { width: 42px; height: 42px; } .how-tile b { font-size: .7rem; } .how-card ul { gap: .35rem; margin-bottom: .6rem; } }
 @media (max-height: 460px) { .how-card { width: min(100%, 42rem); } .how-card ul { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .how-page, .how-tile * { animation: none !important; } }
+/* ---------- who to play as ---------- */
+.who-picker { flex: 1; min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 46rem; margin: 0 auto; }
+.who-tabs { flex: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 .5rem .5rem; }
+.who-tabs button { flex: 1 1 auto; min-height: 46px; padding: 0 .6rem; border: 3px solid var(--edge); border-radius: 11px; background: var(--tile); box-shadow: var(--tile-lip); color: var(--color-text); font-size: 1rem; white-space: nowrap; }
+.who-tabs [aria-pressed=true] { background: var(--gloss), #e04848; box-shadow: var(--raise); color: #fff; text-shadow: var(--under-dark); } .who-tabs .random { background: var(--gloss), #38a060; box-shadow: var(--raise); color: #fff; text-shadow: var(--under-dark); }
+.who-picker .find { flex: none; width: calc(100% - 1rem); margin: 0 .5rem .5rem; }
+.who-none { grid-column: 1 / -1; margin: 0; padding: 1.4rem 1rem; color: #fff; font-size: 1.1rem; text-align: center; } .who-box .who-none { color: inherit; }
+.race-pick .who { content-visibility: auto; contain-intrinsic-size: 76px 96px; }
+.who-now { display: flex; align-items: center; gap: .6rem; min-height: 64px; color: #fff; font-size: 1.35rem; } .who-now:empty { display: none; } .who-now img { width: 64px; height: 64px; }
+.who-now strong { text-shadow: var(--under-dark); }
+.who-box .race-pick { flex: none; height: min(52dvh, 28rem); } .who-box .who-tabs, .who-box .race-pick { padding-inline: 2px; } .who-box .who-picker .find { width: 100%; margin-inline: 0; }
+@media (max-height: 520px) and (orientation: landscape) { .game-story > .ask { display: none; } .who-tabs { padding-top: .4rem; } .who-now { min-height: 48px; } .who-now img { width: 48px; height: 48px; } }
+.who-foot .plain { color: #f8d038; }

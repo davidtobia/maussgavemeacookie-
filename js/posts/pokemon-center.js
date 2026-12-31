@@ -70,6 +70,8 @@
     if (view !== 'deck' && view !== 'suits') making = null;
     const game = games[key];
     let deck = deckNow();
+    // The story needs no deck. With fewer than 8 in it, others stand in, and aren't kept.
+    if (view === 'play' && key === 'story' && !(deck?.who.length >= 8)) deck = PokemonStory.standIn(deck);
     // A link to one part works without a deck that's big enough: a made-up one stands in, and isn't kept.
     if (view === 'play' && game && part && (!deck || deck.who.length < game.need || game.suits && M.suited(deck) < 52)) deck = M.sortSuits({ id: 'trying', name: 'My deck', who: M.mix(POKEMON.slice(0, 151).map((_, i) => i + 1)).slice(0, 54), slots: Array(54).fill(0) });
     const playing = view === 'play' && game && deck?.who.length >= game.need && !(game.suits && M.suited(deck) < 52);

@@ -558,17 +558,32 @@
     if (state.scale !== scale) openStart();   // another device switched scales
   };
   addEventListener('pageshow', e => { if (e.persisted) { if (playing) resume(); else openStart(); } });
-  addEventListener('hashchange', () => { if (location.hash === '#home') location.reload(); else PokemonStore.receive(loaded); });
+  addEventListener('hashchange', () => { if (location.hash === '#home') location.reload(); else if (!askedGen()) PokemonStore.receive(loaded); });
+  // The journal links straight to sorting one generation: #gen=3.
+  function askedGen() {
+    const [, n] = location.hash.match(/^#gen=([1-9])$/) || [];
+    if (!n) return false;
+    history.replaceState(null, '', location.pathname);
+    leaveWelcome();
+    state = PokemonStore.load();
+    // Someone new picks how to rate first.
+    if (trip.system || Object.keys(state.ratings).length || state.scale === 'tiers') { trip.system = true; playGen(+n); }
+    else { change(s => { s.by = 'gen'; s.gens = [+n]; }); openStart(); }
+    return true;
+  }
+  const leaveWelcome = () => { const on = document.documentElement.classList.contains('welcome'); if (on) PokemonWelcome.leave(); return on; };
 
   $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); fresh(true); });
 
-  PokemonDock.start('game');
+  // Game, from the journal on the welcome page.
+  PokemonDock.start('game', to => { if (to !== 'game') return false; if (leaveWelcome()) resume(); return true; });
   fit();
   resetMotes();
   requestAnimationFrame(drawMotes);
   memoryOnly = !PokemonStore.canKeep();
   drawStart();
   if (location.hash === '#finish') preview();
+  else if (askedGen()) { /* sorting */ }
   else if (location.hash === '#play') {
     history.replaceState(null, '', location.pathname);
     resume();
