@@ -445,7 +445,7 @@ const PokemonBand = (() => {
     // The phone's audio got stuck and was replaced: build everything again and carry on.
     PokemonSound.lost(() => { const was = decks.map(d => d.on); if (!ctx) return; build(); decks.forEach((d, i) => { d.on = false; if (was[i]) start(i); }); });
     return {
-      decks, knobs, PADS, load, start, stop, position, beat, cross, mix, hold, scratch,
+      decks, knobs, PADS, load, start, stop, end: () => { decks.forEach((_, i) => stop(i)); fx?.squash.disconnect(); }, position, beat, cross, mix, hold, scratch,
       get fade() { return fade; },
       get tempo() { return tempo(); },
       turn(name, v) { knobs[name] = v; turn(name); },

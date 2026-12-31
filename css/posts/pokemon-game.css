@@ -53,7 +53,6 @@ header { position: absolute; inset: 0 0 auto; padding: calc(7rem + env(safe-area
 .music .slash { display: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .music.off .slash { display: block; }
 .music.off path:first-child { opacity: .45; }
-.songs [aria-pressed=true] { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
 .pack .track, .pack .track div { display: block; }
 .pack .track { height: 6px; border-radius: 6px; overflow: hidden; }
 .pack .track div { height: 100%; width: 0; }

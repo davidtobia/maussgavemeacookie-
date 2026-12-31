@@ -26,9 +26,12 @@
   const songOf = where => state.party.songs[where] || PokemonBand.create(PLACES[where].theme);
   const quiet = () => { try { return localStorage.getItem('pokemon-song') === 'off'; } catch { return false; } };
   let playing = false, loadedFor = null;
+  // The game's own music goes silent in a place, and carries on after it.
+  const rest = () => { if (!PokemonPlayer.playing) PokemonSound.rest(); };
+  addEventListener('pagehide', () => { band.end(); PokemonPlayer.hush(false); });
   function music(on) {
     playing = on;
-    if (on) { band.volume(.85); band.start(0); } else { band.stop(); PokemonSound.rest(); }
+    if (on) { band.volume(.85); band.start(0); } else { band.stop(); rest(); }
     if (place && !$('place').hidden) drawPanel();
   }
 
@@ -228,7 +231,7 @@
     const [, view, where] = location.hash.match(/^#(place|studio)=(club|rave|camp)$/) || [];
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     if (!view) {
-      if (place) { band.stop(); PokemonSound.rest(); playing = false; }
+      if (place) { band.stop(); rest(); playing = false; }
       place = null;
       stage.run(false);
     } else {
@@ -237,6 +240,7 @@
       if (other) { chosen = 0; loadedFor = null; }
       if (loadedFor !== where) { band.load(0, songOf(where)); loadedFor = where; }
     }
+    PokemonPlayer.hush(!!view);
     $('choose').hidden = !!view;
     $('place').hidden = view !== 'place';
     $('studio').hidden = view !== 'studio';

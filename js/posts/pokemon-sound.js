@@ -1,5 +1,14 @@
-/* The page's one audio clock, and keeping it going on phones. The game's music and the music maker both play through it. */
+/* The one audio clock, and keeping it going on phones. All music plays through it.
+   It lives in play.html, which every page is shown inside, so going from one page to another doesn't stop it.
+   A page opened without play.html around it gets its own. */
+const PokemonOuter = (() => { try { return parent !== self && parent.pokemonSound ? parent : null; } catch { return null; } })();
 const PokemonSound = (() => {
+  const TAPS = ['touchend', 'click', 'keydown'], listen = tapped => TAPS.forEach(kind => document.addEventListener(kind, tapped, true));
+  if (PokemonOuter) {
+    listen(PokemonOuter.pokemonSound.tapped);
+    // This page's part in it ends with the page.
+    return { ...PokemonOuter.pokemonSound, lost: again => addEventListener('pagehide', PokemonOuter.pokemonSound.lost(again)) };
+  }
   let ctx = null, wanted = false, stuck = false, watch;
   const lost = [];
   // An iPhone treats a web page's sounds like a ringtone, so its silent switch mutes them. Asking to be treated
@@ -48,6 +57,6 @@ const PokemonSound = (() => {
     clearTimeout(watch);
     watch = setTimeout(() => { if (mine === ctx && !document.hidden) stuck = ctx.currentTime === from; }, 1200);
   }
-  ['touchend', 'click', 'keydown'].forEach(kind => document.addEventListener(kind, tapped, true));
-  return { wake, rest, lost: again => lost.push(again) };
+  listen(tapped);
+  return window.pokemonSound = { wake, rest, tapped, lost: again => { lost.push(again); return () => lost.splice(lost.indexOf(again), 1); } };
 })();
