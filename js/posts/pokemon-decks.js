@@ -3,6 +3,13 @@ const PokemonDecks = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, SUITS, RANKS } = M;
   const { ranks, marks } = PokemonStore, FULL = PokemonStore.FULL_DECK;
   const all = POKEMON.map((_, i) => i + 1);
+  const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const { TYPES, REGIONS } = PokemonStore;
+  // What someone can be found by: every word has to match their name, a type, their number or their region.
+  const words = POKEMON.map((p, i) => ({ name: plain(p[0]), other: [...p[3].map(t => TYPES[t][0].toLowerCase()), String(i + 1), ...REGIONS[p[1] - 1].toLowerCase().split(' & ')] }));
+  const fits = (id, text) => { const w = words[id - 1]; return w.name.includes(text) || text.split(/\s+/).every(q => w.name.includes(q) || w.other.some(o => /^\d/.test(q) ? o === q : o.startsWith(q))); };
+  // 0 when their name starts that way, 1 when it's in the name, 2 for a type and the rest.
+  const rank = (id, text) => { const at = words[id - 1].name.indexOf(text); return at === 0 ? 0 : at > 0 ? 1 : 2; };
   // What each size opens. The starter deck is the first.
   const SIZES = [[8, 'Memory, Higher or Lower and Party'], [24, 'Guess Who'], [52, 'Solitaire, Hearts and Crazy Eights'], [54, 'Jokers in Crazy Eights']];
   const nextSize = n => SIZES.find(([size]) => size > n);
@@ -30,16 +37,21 @@ const PokemonDecks = (() => {
       ...state.lists.filter(l => l.picks.length).map(l => ({ key: 'top-' + l.key, label: l.name || PokemonStore.listName(l.key), ids: l.picks })),
       { key: 'all', label: 'All', ids: all }].filter(l => l.ids.length);
     const name = make('input', { type: 'text', value: deck.name, maxLength: 24, className: 'deck-name' }), chips = make('div', { className: 'chips lists' }), tiles = make('div', { className: 'tiles' }), top = make('div', { className: 'deck-count' }), foot = make('div', { className: 'send deck-foot' }), tabs = make('div', { className: 'switch deck-tabs' }), says = make('p', { className: 'deck-says' });
-    const search = make('input', { type: 'search', placeholder: 'Find by name', autocomplete: 'off', className: 'find' });
+    const search = make('input', { type: 'search', placeholder: 'Name or type', autocomplete: 'off', className: 'find', enterKeyHint: 'search' });
+    const pickOne = (first, list, label) => { const el = make('select', {}, make('option', { value: '', textContent: first }), ...list.map(([value, name]) => make('option', { value, textContent: name }))); el.setAttribute('aria-label', label); el.addEventListener('change', () => drawTiles()); return el; };
+    const byType = pickOne('Type', TYPES.map((t, i) => [i, t[0]]).sort((a, b) => a[1].localeCompare(b[1])), 'Type'), byGen = pickOne('Gen', REGIONS.map((n, i) => [i + 1, `${i + 1} ${n}`]), 'Generation');
+    const finder = make('div', { className: 'deck-find' }, search, byType, byGen), found = make('p', { className: 'deck-found' });
     name.setAttribute('aria-label', 'Deck name');
-    search.setAttribute('aria-label', 'Find by name');
+    search.setAttribute('aria-label', 'Find by name, type or number');
+    search.addEventListener('keydown', e => { if (e.key === 'Enter') search.blur(); });
     name.addEventListener('change', () => { deck.name = name.value.trim().slice(0, 24) || deck.name; name.value = deck.name; if (deck.who.length) M.keepDeck(deck); });
-    search.addEventListener('input', () => { text = search.value.trim().toLowerCase(); drawTiles(); });
+    search.addEventListener('input', () => { text = plain(search.value.trim()); drawTiles(); });
     const keep = () => { M.choose(deck.id); M.keepDeck(deck); };
     const remember = () => { undo = { who: [...deck.who], slots: [...deck.slots] }; };
     // Whose tiles are showing: the deck's, or everyone who could come in.
     const mine = () => swap ? !!swap.in : view === 'in';
-    const go = (next, way = null) => { view = next; swap = way; picked = 0; search.value = text = ''; draw(); root.scrollTop = 0; scrollTo(0, 0); };
+    const clear = () => { search.value = text = byType.value = byGen.value = ''; };
+    const go = (next, way = null, keepText = false) => { view = next; swap = way; picked = 0; if (!keepText) clear(); draw(); root.scrollTop = 0; scrollTo(0, 0); };
     function out(id) { remember(); deck.who = deck.who.filter(x => x !== id); deck.slots = deck.slots.map(x => x === id ? 0 : x); keep(); }
     function trade(gone, come) {
       remember();
@@ -103,8 +115,13 @@ const PokemonDecks = (() => {
       }));
     }
     function drawTiles() {
-      const pool = mine() ? deck.who : text ? all : lists().find(l => l.key === from).ids;
-      const ids = pool.filter(id => (!text || nameOf(id).toLowerCase().includes(text)) && !(swap?.out && deck.who.includes(id)));
+      const pool = mine() ? deck.who : text ? all : lists().find(l => l.key === from).ids, looking = text || byType.value || byGen.value;
+      const ids = pool.filter(id => { const p = POKEMON[id - 1]; return (!text || fits(id, text)) && (!byType.value || p[3].includes(+byType.value)) && (!byGen.value || p[1] === +byGen.value) && !(swap?.out && deck.who.includes(id)); });
+      if (text) ids.sort((a, b) => rank(a, text) - rank(b, text) || (mine() ? 0 : a - b));
+      byType.classList.toggle('on', !!byType.value);
+      byGen.classList.toggle('on', !!byGen.value);
+      found.hidden = !looking || !ids.length;
+      found.replaceChildren(`${ids.length.toLocaleString('en-US')} ${mine() ? 'in this deck' : 'found'}`, button('Clear', 'plain', () => { clear(); drawTiles(); }));
       tiles.replaceChildren(...ids.map(id => {
         const b = make('button', { type: 'button', className: 'tile' }, face(id), make('span', { textContent: nameOf(id) }));
         const n = mine() ? deck.slots.indexOf(id) : -1;
@@ -114,14 +131,14 @@ const PokemonDecks = (() => {
         b.setAttribute('aria-pressed', mine() ? id === picked : deck.who.includes(id));
         return b;
       }));
-      if (!ids.length) tiles.append(make('p', { className: 'nobody', textContent: text ? 'No match.' : mine() ? 'Nobody yet.' : 'Everyone here is already in.' }));
+      if (!ids.length) tiles.append(make('p', { className: 'nobody' }, looking ? mine() ? 'Not in this deck.' : 'No match.' : mine() ? 'Nobody yet.' : 'Everyone here is already in.'), ...(looking && view === 'in' && !swap ? [button('Look for them in Add more', 'wide-button', () => { from = 'all'; go('add', null, true); })] : []), ...(looking && !mine() && !text && from !== 'all' ? [button('Look in All', 'wide-button', () => { from = 'all'; drawChips(); drawTiles(); drawFoot(); })] : []));
     }
     function draw() { drawTop(); drawChips(); drawTiles(); drawFoot(); }
     tiles.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) tap(+b.dataset.id); });
     draw();
     root.replaceChildren(make('div', { className: 'deck-head' }, name, button('Delete', 'small-button quiet', () => {
       const d = dialog(`Delete ${deck.name}?`, button('Delete', 'main-button', () => { d.close(); M.dropDeck(deck.id); done(); }), button('Cancel', 'plain wide', () => d.close()));
-    })), top, tabs, says, chips, search, tiles, foot);
+    })), top, tabs, chips, make('div', { className: 'deck-bar' }, says, finder, found), tiles, foot);
   }
 
   /* ---------- the four suits ---------- */

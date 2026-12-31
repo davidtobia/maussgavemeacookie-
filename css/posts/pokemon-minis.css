@@ -331,7 +331,7 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .deck-tabs { margin: .5rem 0 .4rem; }
 .deck-tabs[hidden], .deck-count[hidden], .deck-foot[hidden], .chips.lists[hidden] { display: none; }
 .deck-says { margin: 0 0 .5rem; color: #fff; text-shadow: var(--under-dark); }
-.deck-says.swapping { position: sticky; top: 3.6rem; z-index: 3; display: flex; align-items: center; gap: .5rem; margin: .7rem 0; padding: .2rem .5rem; color: var(--color-text); text-shadow: none; }
+.deck-says.swapping { display: flex; align-items: center; gap: .5rem; margin: .7rem 0; padding: .2rem .5rem; color: var(--color-text); text-shadow: none; }
 .deck-says img { width: 64px; height: 64px; flex: none; } .deck-says span { flex: 1; font-size: 1.15rem; line-height: 1.25; } .deck-says .small-button { flex: none; color: #fff; text-shadow: var(--under-dark); }
 .minis-page .tiles .tile { border: 2.5px solid #2c3658; border-radius: 10px; background: var(--tile); }
 .minis-page .tiles .tile[aria-pressed=true] { border-color: #d02f2f; background: linear-gradient(#fffbe8, #ffe9ae); box-shadow: 0 0 0 2px #e04848; }
@@ -344,3 +344,8 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .story-hud .stock { min-height: 32px; margin: 0; padding: 0 .6rem; border: 0; border-radius: 9px; background: rgb(24 26 34 / .82); color: #7df0a0; font: 1rem var(--font-sans); white-space: nowrap; cursor: pointer; } .story-hud .stock.down { color: #ff8078; }
 .market { position: absolute; left: .5rem; top: 3.1rem; padding: .25rem .65rem; border-radius: 9px; background: rgb(24 28 48 / .82); color: #7df0a0; font-size: .95rem; pointer-events: none !important; animation: appear .3s; } .market.down { color: #ff8078; }
 .story-hud:has(.stock) { flex-wrap: wrap; } .story-hud:has(.stock) .goal { order: 9; } .story-hud:has(.stock) + .story-layer .market { top: 5.6rem; }
+.deck-bar { position: sticky; top: var(--top, 3rem); z-index: 3; margin: 0 -.5rem .4rem; padding: .35rem .5rem; background: linear-gradient(rgb(66 92 142 / .96), rgb(66 92 142 / .9)); border-radius: 0 0 12px 12px; }
+.deck-find { display: flex; gap: .35rem; } .deck-find .find { flex: 1; margin: 0; }
+.deck-find select { flex: 0 0 auto; width: 5.4rem; min-height: 44px; padding: 0 .3rem; border: 3px solid var(--edge); border-radius: 11px; background: #fff padding-box; color: var(--color-text); font: 1rem var(--font-sans); } .deck-find select + select { width: 4.6rem; } .deck-find select.on { background: #fff0c8 padding-box; }
+.deck-found { display: flex; justify-content: space-between; align-items: center; margin: .2rem 0 0; color: #fff; text-shadow: var(--under-dark); } .deck-found[hidden] { display: none; } .deck-found .plain { min-height: 32px; margin: 0; padding: 0 .5rem; color: #f8d038; }
+.tiles > .wide-button, .tiles > .nobody { grid-column: 1 / -1; }
