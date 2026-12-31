@@ -4,7 +4,7 @@
   const M = PokemonMinis, D = PokemonDecks, { make, button, dialog, toast, nameOf, art, games } = M;
   const $ = id => document.getElementById(id);
   const GROUPS = [['Party', ['party']], ['Quick games', ['memory', 'higher', 'guess']], ['Card games', ['solitaire', 'hearts', 'eights']], ['Story mode', ['story']]];
-  let stop = null, making = null;
+  let stop = null, making = null, bring = 0;
   const drawSave = () => $('save').classList.toggle('due', PokemonStore.unsaved(PokemonStore.load()));
   M.onKeep(ok => { $('notice').hidden = ok; drawSave(); });
   const deckNow = () => making || M.current();
@@ -74,8 +74,8 @@
     document.body.classList.toggle('making', view === 'deck');
     if (view === 'play' && !playing) return history.replaceState(null, '', location.pathname + location.search), drawHome();
     if (view === 'stats') drawStats();
-    if (view === 'deck') { const d = making || M.current() || (making = D.fresh()); D.choose($('page'), structuredClone(d), { suits: () => go('suits'), done: () => { making = null; go(''); } }); }
-    if (view === 'suits') { if (!deck) return go(''); D.suits($('suits'), structuredClone(M.decks().find(d => d.id === deck.id) || deck), { back: () => go('deck'), done: () => go('') }); }
+    if (view === 'deck') { const d = making || M.current() || (making = D.fresh()); D.choose($('page'), structuredClone(d), { swapOut: bring, traded: bring ? () => go('suits') : null, suits: () => go('suits'), done: () => { making = null; go(''); } }); bring = 0; }
+    if (view === 'suits') { if (!deck) return go(''); D.suits($('suits'), structuredClone(M.decks().find(d => d.id === deck.id) || deck), { back: () => go('deck'), swap: id => { bring = id; go('deck'); }, done: () => go('') }); }
     if (playing) {
       const actions = make('div', { className: 'mini-actions' }), body = make('div', { className: 'mini-body game-' + key });
       const help = button('?', 'small-button square', () => { const d = dialog(game.name, ...[].concat(game.how).map(text => make('p', { textContent: text })), button('OK', 'main-button', () => d.close())); });

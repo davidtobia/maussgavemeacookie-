@@ -330,3 +330,18 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .story-hud:has(+ .story-layer .lift) .goal { visibility: hidden; }
 @media (max-height: 620px) { .lift .keys-pad .small-button { font-size: 1rem; letter-spacing: -.03em; } }
 .story-panel.closet { top: auto; bottom: .6rem; transform: translateX(-50%); display: grid; gap: .5rem; } .story-panel.closet .main-button { position: static; } .story-panel.closet[hidden] { display: none; } .story-panel.low .wide-button { width: calc(100% - 1rem); margin: 0 .5rem .6rem; } .story-panel.low:has(.wide-button) { background: rgb(24 26 34 / .9); } .story-layer:has(.closet) .moves-bar { visibility: hidden; }
+
+/* ---------- swapping who's in a deck ---------- */
+.deck-tabs { margin: .5rem 0 .4rem; }
+.deck-tabs[hidden], .deck-count[hidden], .deck-foot[hidden], .chips.lists[hidden] { display: none; }
+.deck-says { margin: 0 0 .5rem; color: #fff; text-shadow: var(--under-dark); }
+.deck-says.swapping { position: sticky; top: 3.6rem; z-index: 3; display: flex; align-items: center; gap: .5rem; margin: .7rem 0; padding: .2rem .5rem; color: var(--color-text); text-shadow: none; }
+.deck-says img { width: 64px; height: 64px; flex: none; } .deck-says span { flex: 1; font-size: 1.15rem; line-height: 1.25; } .deck-says .small-button { flex: none; color: #fff; text-shadow: var(--under-dark); }
+.minis-page .tiles .tile { border: 2.5px solid #2c3658; border-radius: 10px; background: var(--tile); }
+.minis-page .tiles .tile[aria-pressed=true] { border-color: #d02f2f; background: linear-gradient(#fffbe8, #ffe9ae); box-shadow: 0 0 0 2px #e04848; }
+.minis-page .tiles .tile .tile-card { position: absolute; left: 4px; top: 3px; right: auto; bottom: auto; width: auto; height: auto; display: flex; align-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #30323e; font-size: .8rem; line-height: 1; } .tile-card .suit svg { width: 12px; height: 12px; }
+.deck-pick { display: flex; align-items: center; gap: .5rem; color: #fff; } .deck-pick img { width: 60px; height: 60px; } .deck-pick strong { flex: 1; font-size: 1.25rem; text-shadow: var(--under-dark); } .deck-pick .small-button { flex: none; }
+.deck-foot .row { display: flex; gap: .4rem; } .deck-foot .row .small-button { flex: 1; min-height: 48px; } .deck-foot .row .quiet { flex: 0 0 4.6rem; }
+.minis-page .tile-card .suit { background: none; }
+.minis-page .tiles .tile-card .suit { position: static; width: auto; height: auto; padding: 0; border: 0; }
+.minis-page.making .toast { bottom: calc(var(--dock) + 10.5rem); pointer-events: none; }

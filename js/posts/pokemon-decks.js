@@ -20,51 +20,82 @@ const PokemonDecks = (() => {
   }
 
   /* ---------- who's in it ---------- */
-  function choose(root, deck, { suits, done }) {
-    let from = null, text = '';
+  // Two tabs: who's in, and who can be added. Tapping someone who's in offers to swap them or take them out, and
+  // whoever comes in gets the same card. swap: { out } while choosing who comes in, or { in } while choosing who goes.
+  function choose(root, deck, { suits, done, swapOut, traded }) {
+    let from = null, text = '', view = deck.who.length ? 'in' : 'add', picked = 0, swap = swapOut ? { out: swapOut } : null, undo = null;
     const state = PokemonStore.load();
-    const lists = () => [...(deck.who.length ? [{ key: 'in', label: 'In this deck', ids: deck.who }] : []),
-      ...Object.entries(ranks(state)).map(([mark, label]) => ({ key: mark, label, ids: all.filter(id => marks(state)[id] === mark) })),
+    const lists = () => [...Object.entries(ranks(state)).map(([mark, label]) => ({ key: mark, label, ids: all.filter(id => marks(state)[id] === mark) })),
       ...state.groups.map(g => ({ key: g.id, label: g.name, ids: g.members })),
       ...state.lists.filter(l => l.picks.length).map(l => ({ key: 'top-' + l.key, label: l.name || PokemonStore.listName(l.key), ids: l.picks })),
       { key: 'all', label: 'All', ids: all }].filter(l => l.ids.length);
-    const name = make('input', { type: 'text', value: deck.name, maxLength: 24, className: 'deck-name' }), chips = make('div', { className: 'chips lists' }), tiles = make('div', { className: 'tiles' }), top = make('div', { className: 'deck-count' }), foot = make('div', { className: 'send deck-foot' });
+    const name = make('input', { type: 'text', value: deck.name, maxLength: 24, className: 'deck-name' }), chips = make('div', { className: 'chips lists' }), tiles = make('div', { className: 'tiles' }), top = make('div', { className: 'deck-count' }), foot = make('div', { className: 'send deck-foot' }), tabs = make('div', { className: 'switch deck-tabs' }), says = make('p', { className: 'deck-says' });
     const search = make('input', { type: 'search', placeholder: 'Find by name', autocomplete: 'off', className: 'find' });
     name.setAttribute('aria-label', 'Deck name');
     search.setAttribute('aria-label', 'Find by name');
     name.addEventListener('change', () => { deck.name = name.value.trim().slice(0, 24) || deck.name; name.value = deck.name; if (deck.who.length) M.keepDeck(deck); });
     search.addEventListener('input', () => { text = search.value.trim().toLowerCase(); drawTiles(); });
-    const keep = () => { M.choose(deck.id); M.keepDeck(deck); drawCount(); };
-    function toggle(id) {
-      if (deck.who.includes(id)) { deck.who = deck.who.filter(x => x !== id); deck.slots = deck.slots.map(x => x === id ? 0 : x); }
-      else if (deck.who.length >= FULL) return toast(`A deck holds ${FULL}.`);
-      else { deck.who.push(id); M.sound('tap'); }
+    const keep = () => { M.choose(deck.id); M.keepDeck(deck); };
+    const remember = () => { undo = { who: [...deck.who], slots: [...deck.slots] }; };
+    // Whose tiles are showing: the deck's, or everyone who could come in.
+    const mine = () => swap ? !!swap.in : view === 'in';
+    const go = (next, way = null) => { view = next; swap = way; picked = 0; search.value = text = ''; draw(); root.scrollTop = 0; scrollTo(0, 0); };
+    function out(id) { remember(); deck.who = deck.who.filter(x => x !== id); deck.slots = deck.slots.map(x => x === id ? 0 : x); keep(); }
+    function trade(gone, come) {
+      remember();
+      deck.who = deck.who.map(x => x === gone ? come : x);
+      deck.slots = deck.slots.map(x => x === gone ? come : x);
       keep();
-      return true;
+      M.sound('flip');
+      if (traded) { toast(`${nameOf(come)} is in. ${nameOf(gone)} is out.`); return traded(); }
+      go('in');
+      toast(`${nameOf(come)} is in. ${nameOf(gone)} is out.`);
+      tiles.querySelector(`[data-id="${come}"]`)?.scrollIntoView({ block: 'center' });
+    }
+    function tap(id) {
+      if (swap?.out) return trade(swap.out, id);
+      if (swap?.in) return trade(id, swap.in);
+      if (view === 'in') { picked = picked === id ? 0 : id; M.sound('tap'); tiles.querySelectorAll('.tile').forEach(b => b.setAttribute('aria-pressed', +b.dataset.id === picked)); return drawFoot(); }
+      if (deck.who.includes(id)) out(id);
+      else if (deck.who.length >= FULL) return go('in', { in: id });
+      else { remember(); deck.who.push(id); keep(); M.sound('tap'); }
+      tiles.querySelector(`[data-id="${id}"]`)?.setAttribute('aria-pressed', deck.who.includes(id));
+      drawTop();
+      drawFoot();
     }
     // Up to the next size that opens something, from the list that's showing.
     function fill() {
-      const next = nextSize(deck.who.length)?.[0], list = lists().find(l => l.key === (from === 'in' ? 'all' : from));
+      const next = nextSize(deck.who.length)?.[0], list = lists().find(l => l.key === from);
       if (!next) return;
       const more = M.mix(list.ids.filter(id => !deck.who.includes(id))).slice(0, next - deck.who.length);
       if (!more.length) return toast(`Everyone in ${list.label} is already in.`);
+      remember();
       deck.who.push(...more);
       keep();
-      drawChips();
-      drawTiles();
+      draw();
       if (deck.who.length < next) toast(`Added all ${more.length} left in ${list.label}.`);
     }
-    function drawCount() {
-      top.replaceChildren(make('strong', { textContent: `${deck.who.length} in this deck` }), meter(deck.who.length));
-      const next = nextSize(deck.who.length), list = lists().find(l => l.key === (from === 'in' ? 'all' : from));
-      foot.replaceChildren(...(next ? [button(`Add ${next[0] - deck.who.length} at random${list ? ` from ${list.label}` : ''}`, 'wide-button', fill)] : []),
-        ...(deck.who.length >= 52 ? [button('Sort into suits', 'main-button', suits)] : []), button('Done', deck.who.length >= 52 ? 'wide-button' : 'main-button', done));
+    function drawTop() {
+      const n = deck.who.length, tab = (key, label) => { const b = button(label, '', () => go(key)); b.setAttribute('aria-pressed', view === key); return b; };
+      top.replaceChildren(meter(n));
+      tabs.replaceChildren(tab('in', `In this deck (${n})`), tab('add', 'Add more'));
+      tabs.hidden = top.hidden = !!swap;
+      says.className = swap ? 'deck-says swapping window' : 'deck-says';
+      says.replaceChildren(...(swap ? [M.art(swap.out || swap.in), make('span', { textContent: swap.out ? `Who comes in for ${nameOf(swap.out)}?` : `Who goes out for ${nameOf(swap.in)}?` }), button('Cancel', 'small-button quiet', () => traded ? traded() : go(swap.out ? 'in' : 'add'))] : [view === 'in' ? 'Tap one to swap it or take it out.' : 'Tap to add. Tap again to take out.']));
+    }
+    function drawFoot() {
+      const n = deck.who.length, next = nextSize(n), list = lists().find(l => l.key === from), back = button('Undo', 'small-button quiet', () => { if (!undo) return; deck.who = undo.who; deck.slots = undo.slots; undo = null; keep(); draw(); });
+      back.disabled = !undo;
+      foot.hidden = !!swap;
+      if (picked) return foot.replaceChildren(make('div', { className: 'deck-pick' }, M.art(picked), make('strong', { textContent: nameOf(picked) }), button('Close', 'small-button quiet', () => tap(picked))), button('Swap for someone else', 'main-button', () => go('in', { out: picked })), button('Take out', 'wide-button', () => { out(picked); picked = 0; draw(); }));
+      foot.replaceChildren(...(view === 'add' && next ? [button(`Add ${next[0] - n} at random from ${list.label}`, 'wide-button', fill)] : []), make('div', { className: 'row' }, back, ...(n >= 52 ? [button('Suits', 'small-button', suits)] : []), button('Done', 'small-button go', done)));
     }
     function drawChips() {
       const have = lists();
-      if (!have.some(l => l.key === from)) from = (have.find(l => l.key !== 'in' && l.key !== 'down' && l.key !== 'F') || have[0]).key;
+      chips.hidden = mine();
+      if (!have.some(l => l.key === from)) from = (have.find(l => l.key !== 'down' && l.key !== 'F') || have[0]).key;
       chips.replaceChildren(...have.map(l => {
-        const b = button('', '', () => { from = l.key; search.value = text = ''; drawChips(); drawTiles(); drawCount(); });
+        const b = button('', '', () => { from = l.key; search.value = text = ''; drawChips(); drawTiles(); drawFoot(); });
         b.append(l.label, make('small', { textContent: l.ids.length.toLocaleString('en-US') }));
         b.dataset.rate = l.key;
         b.setAttribute('aria-pressed', l.key === from);
@@ -72,26 +103,29 @@ const PokemonDecks = (() => {
       }));
     }
     function drawTiles() {
-      const ids = text ? all.filter(id => nameOf(id).toLowerCase().includes(text)) : [...lists().find(l => l.key === from).ids];
+      const pool = mine() ? deck.who : text ? all : lists().find(l => l.key === from).ids;
+      const ids = pool.filter(id => (!text || nameOf(id).toLowerCase().includes(text)) && !(swap?.out && deck.who.includes(id)));
       tiles.replaceChildren(...ids.map(id => {
         const b = make('button', { type: 'button', className: 'tile' }, face(id), make('span', { textContent: nameOf(id) }));
+        const n = mine() ? deck.slots.indexOf(id) : -1;
+        // Which card they are.
+        if (n >= 0) b.append(make('b', { className: 'tile-card' }, n < 52 ? RANKS[n % 13] : '', M.suitMark(M.suitOf(n))));
         b.dataset.id = id;
-        b.setAttribute('aria-pressed', deck.who.includes(id));
+        b.setAttribute('aria-pressed', mine() ? id === picked : deck.who.includes(id));
         return b;
       }));
-      if (!ids.length) tiles.append(make('p', { className: 'nobody', textContent: 'No match.' }));
+      if (!ids.length) tiles.append(make('p', { className: 'nobody', textContent: text ? 'No match.' : mine() ? 'Nobody yet.' : 'Everyone here is already in.' }));
     }
-    tiles.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b && toggle(+b.dataset.id)) { b.setAttribute('aria-pressed', deck.who.includes(+b.dataset.id)); if (chips.querySelector('[data-rate=in]') ? !deck.who.length : deck.who.length === 1) drawChips(); else { const n = chips.querySelector('[data-rate=in] small'); if (n) n.textContent = deck.who.length; } } });
-    drawChips();
-    drawTiles();
-    drawCount();
+    function draw() { drawTop(); drawChips(); drawTiles(); drawFoot(); }
+    tiles.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b) tap(+b.dataset.id); });
+    draw();
     root.replaceChildren(make('div', { className: 'deck-head' }, name, button('Delete', 'small-button quiet', () => {
       const d = dialog(`Delete ${deck.name}?`, button('Delete', 'main-button', () => { d.close(); M.dropDeck(deck.id); done(); }), button('Cancel', 'plain wide', () => d.close()));
-    })), top, chips, search, tiles, foot);
+    })), top, tabs, says, chips, search, tiles, foot);
   }
 
   /* ---------- the four suits ---------- */
-  function suits(root, deck, { back, done }) {
+  function suits(root, deck, { back, done, swap }) {
     let picked = -1, undo = [], showing = deck.who.some(id => !deck.slots.includes(id)) ? 'one' : 'all';
     const keep = () => M.keepDeck(deck);
     const waiting = () => deck.who.filter(id => !deck.slots.includes(id));
@@ -128,7 +162,7 @@ const PokemonDecks = (() => {
         });
         return b;
       };
-      return [make('p', { className: 'hint', textContent: 'Tap two cards to swap them.' }), make('div', { className: 'suit-grid' }, ...Array.from({ length: 13 }, (_, r) => [0, 1, 2, 3].map(s => cell(s * 13 + r))).flat(), ...(deck.who.length > 52 || deck.slots[52] || deck.slots[53] ? [cell(52), cell(53)] : []))];
+      return [make('p', { className: 'hint', textContent: 'Tap a card, then another card to trade places, or bring someone new in.' }), make('div', { className: 'suit-grid' }, ...Array.from({ length: 13 }, (_, r) => [0, 1, 2, 3].map(s => cell(s * 13 + r))).flat(), ...(deck.who.length > 52 || deck.slots[52] || deck.slots[53] ? [cell(52), cell(53)] : []))];
     }
     function draw() {
       const left = waiting().length, tab = (key, label) => { const b = button(label, '', () => { showing = key; picked = -1; draw(); }); b.setAttribute('aria-pressed', showing === key); return b; };
@@ -137,7 +171,7 @@ const PokemonDecks = (() => {
       root.replaceChildren(make('div', { className: 'switch' }, tab('one', 'One by one'), tab('all', 'All cards')),
         ...(short > 0 ? [make('p', { className: 'hint', textContent: `Card games need ${short} more in this deck.` })] : []),
         ...(showing === 'one' ? one() : every()),
-        make('div', { className: 'send deck-foot' }, make('div', { className: 'row' }, button('Undo', 'small-button quiet', () => { if (!undo.length) return; deck.slots = undo.pop(); keep(); draw(); }), left ? button('Sort the rest for me', 'small-button', () => { set(M.sortSuits(deck).slots); showing = 'all'; draw(); }) : button('Sort again for me', 'small-button', () => set(M.sortSuits({ ...deck, slots: Array(FULL).fill(0) }).slots)), button('Edit deck', 'small-button', back)), button('Done', 'main-button', done)));
+        make('div', { className: 'send deck-foot' }, ...(picked >= 0 && deck.slots[picked] ? [button(`Swap ${nameOf(deck.slots[picked])}`, 'main-button', () => swap(deck.slots[picked]))] : []), make('div', { className: 'row' }, button('Undo', 'small-button quiet', () => { if (!undo.length) return; deck.slots = undo.pop(); keep(); draw(); }), left ? button('Sort the rest', 'small-button', () => { set(M.sortSuits(deck).slots); showing = 'all'; draw(); }) : button('Sort again', 'small-button', () => set(M.sortSuits({ ...deck, slots: Array(FULL).fill(0) }).slots)), button('Edit deck', 'small-button', back)), button('Done', 'main-button', done)));
       root.querySelector('.deck-foot .quiet').disabled = !undo.length;
       root.scrollTop = y;
     }
