@@ -121,8 +121,8 @@
 
     $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
     const name = labels(state)[tool] || groupOf(tool)?.name, size = name ? ids.filter(id => inView(id, tool)).length : 0;
-    $('hint').textContent = picked.size ? `${picked.size} selected. Tap where they go, or drag them there.`
-      : tool === 'select' ? (matchMedia('(pointer: coarse)').matches ? 'Drag sideways to select, or tap.' : 'Drag to select, or click.')
+    $('hint').textContent = picked.size ? `${picked.size} selected`
+      : tool === 'select' ? 'Drag or tap'
       : tool === 'look' ? 'Tap to open its card. Hold to drag.' : tool === 'remove' ? `Tap to remove ${groupOf(view) ? 'from ' + groupOf(view).name : 'a rating'}. Hold to drag.`
       : view === tool ? 'Tap to remove. Hold to drag.' : `Tap to ${groupOf(tool) ? 'add to ' + name : state.scale === 'tiers' ? 'put in ' + name : 'mark ' + name.toLowerCase()}. Hold to drag.`;
     // Opens what's in the chosen rating or category, and closes it again.
