@@ -338,7 +338,9 @@
       return b;
     }));
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
+    drawTitle();
     $('again').checked = trip.again;
+    $('again').parentElement.hidden = !trip.again && !all.some(id => marks(state)[id]);
     drawGo();
     drawSave();
   }
@@ -359,6 +361,7 @@
       trip.system = true;
       setScale(b.dataset.pick);
       openStart();
+      fresh(true);
     });
   });
   function setScale(scale) {
@@ -411,6 +414,11 @@
     show(next[0]);
     drawSave();
   }
+  // Straight after choosing to play, the packs screen only asks for the packs: no page links, no rating switch.
+  function fresh(on) { $('start').classList.toggle('fresh', on); drawTitle(); }
+  function drawTitle() {
+    $('start-title').textContent = !$('start').classList.contains('fresh') ? 'Sort Pokemon' : state.by === 'gen' ? 'Choose Your Generation' : 'Choose Your Game';
+  }
   function openStart() {
     playing = false;
     stay(false);
@@ -425,8 +433,8 @@
     $('start').hidden = !trip.system;
     drawStart();
   }
-  $('leave').addEventListener('click', openStart);
-  $('finish-more').addEventListener('click', openStart);
+  $('leave').addEventListener('click', () => { fresh(false); openStart(); });
+  $('finish-more').addEventListener('click', () => { fresh(false); openStart(); });
   function finish() {
     playing = false;
     stay(false);
@@ -469,7 +477,7 @@
   addEventListener('pageshow', e => { if (e.persisted) { if (playing) resume(); else openStart(); } });
   addEventListener('hashchange', () => PokemonStore.receive(loaded));
 
-  $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); });
+  $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); fresh(true); });
 
   fit();
   resetMotes();

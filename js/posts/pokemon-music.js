@@ -1,0 +1,74 @@
+/* Music for the Pokemon game: one original tune, three ways. The files are made by services/pokemon-music. */
+const PokemonMusic = (() => {
+  const KEY = 'pokemon-music';
+  const STYLES = { chip: 'Chiptune', trap: 'Trap', dub: 'Dubstep' };
+
+  /* ---------- playing it ---------- */
+  let choice = 'chip', ctx, now = null, turn = 0;
+  try { const kept = localStorage.getItem(KEY); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
+  function stop() {
+    if (!now) return;
+    const { source, gain } = now;
+    now = null;
+    gain.gain.setTargetAtTime(0, ctx.currentTime, .08);
+    source.stop(ctx.currentTime + .5);
+  }
+  // The files hold a little extra at each end, so looping between these points has no seam whatever the decoder adds.
+  const EDGE = .15, SECONDS = { chip: 16 * 4 * 60 / 112, trap: 24 * 4 * 60 / 140, dub: 24 * 4 * 60 / 140 };
+  const loaded = {};
+  const load = style => loaded[style] ||= fetch(`music/${style}.mp3?v=1`)
+    .then(r => { if (!r.ok) throw new Error('no music'); return r.arrayBuffer(); })
+    .then(bytes => new Promise((done, fail) => ctx.decodeAudioData(bytes, done, fail)))
+    .catch(error => { delete loaded[style]; throw error; });
+  // Must begin inside a tap: phones don't allow sound before one.
+  async function play() {
+    if (choice === 'off' || now?.style === choice) return;
+    const mine = ++turn, style = choice;
+    ctx ||= new AudioContext();
+    ctx.resume();
+    const buffer = await load(style);
+    if (mine !== turn) return;
+    stop();
+    const source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = EDGE;
+    source.loopEnd = EDGE + SECONDS[style];
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(.55, ctx.currentTime + .3);
+    source.connect(gain).connect(ctx.destination);
+    source.start(0, EDGE);
+    now = { style, source, gain };
+  }
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+
+  /* ---------- the button ---------- */
+  const buttons = document.querySelectorAll('.music');
+  const drawButtons = () => buttons.forEach(b => b.classList.toggle('off', choice === 'off'));
+  function choose(style) {
+    choice = style;
+    try { localStorage.setItem(KEY, style); } catch { /* lasts until the page closes */ }
+    drawButtons();
+    if (style === 'off') { turn++; stop(); } else play().catch(() => {});
+  }
+  function open() {
+    const list = PokemonStore.make('div', { className: 'songs' }, ...Object.entries({ ...STYLES, off: 'Off' }).map(([style, label]) => {
+      const b = PokemonStore.button(label, 'wide-button', () => { choose(style); mark(); });
+      b.dataset.song = style;
+      return b;
+    }));
+    const mark = () => [...list.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.song === choice));
+    mark();
+    const d = PokemonStore.dialog('Music', list, PokemonStore.button('Done', 'main-button', () => d.close()));
+  }
+  buttons.forEach(b => b.addEventListener('click', open));
+  drawButtons();
+  // Starts with the first tap in the game itself, not on the welcome page.
+  function first(e) {
+    if (document.documentElement.matches('.welcome, .intro') || e.target.closest?.('a')) return;
+    document.removeEventListener('click', first);
+    play().catch(() => {});
+  }
+  document.addEventListener('click', first);
+  return { choose, get playing() { return now?.style || null; } };
+})();

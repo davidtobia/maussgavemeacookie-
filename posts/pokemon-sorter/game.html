@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=14">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=14">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=15">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=15">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
@@ -74,11 +74,14 @@
       <div class="stamp" id="stamp-up" aria-hidden="true"></div>
     </div>
     <header>
+      <div class="top-bar">
       <nav class="pages" aria-label="Pages">
         <a href="./">Sorter</a>
         <a aria-current="page">Game</a>
         <a href="top.html">Top lists</a>
       </nav>
+      <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+      </div>
       <div class="bar">
         <button type="button" id="leave">Packs</button>
         <button type="button" class="progress" id="see"><span id="progress-text"></span><span class="see">See progress</span><span class="track"><span id="progress-fill"></span></span></button>
@@ -115,12 +118,15 @@
   </section>
 
   <section id="start" class="sheet">
+    <div class="top-bar">
     <nav class="pages" aria-label="Pages">
       <a href="./">Sorter</a>
       <a aria-current="page">Game</a>
       <a href="top.html">Top lists</a>
     </nav>
-    <h1>Sort Pokemon</h1>
+    <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+    </div>
+    <h1 id="start-title"></h1>
     <div class="switch rate-with" role="group" aria-label="Rate with">
       <button type="button" data-scale="thumbs">Thumbs <small>Simple</small></button>
       <button type="button" data-scale="tiers">Tiers <small>More precise</small></button>
@@ -138,11 +144,14 @@
   </section>
 
   <section id="finish" class="sheet" hidden>
+    <div class="top-bar">
     <nav class="pages" aria-label="Pages">
       <a href="./">Sorter</a>
       <a aria-current="page">Game</a>
       <a href="top.html">Top lists</a>
     </nav>
+    <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
+    </div>
     <h1>Done</h1>
     <p id="finish-line"></p>
     <button type="button" class="main-button" id="finish-save">Save</button>
@@ -162,13 +171,14 @@
     </section>
   </div>
 
-  <script src="data.js?v=14"></script>
-  <script src="../../js/posts/pokemon-store.js?v=14"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=14"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=14"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=14"></script>
-  <script src="../../js/posts/pokemon-game.js?v=14"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=14"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=14"></script>
+  <script src="data.js?v=15"></script>
+  <script src="../../js/posts/pokemon-store.js?v=15"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=15"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=15"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=15"></script>
+  <script src="../../js/posts/pokemon-music.js?v=15"></script>
+  <script src="../../js/posts/pokemon-game.js?v=15"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=15"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=15"></script>
 </body>
 </html>
