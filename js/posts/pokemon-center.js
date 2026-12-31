@@ -59,8 +59,11 @@
   }
 
   /* ---------- moving around ---------- */
+  // Editing the deck from the middle of the story goes back to it.
+  const fromStory = () => { try { return !!sessionStorage.getItem('pokemon-story-back'); } catch { return false; } };
   function route() {
     const [, view = '', key, part] = location.hash.match(/^#(deck|suits|stats|play)(?:=(\w+)(?:\.(\w+))?)?$/) || [];
+    if (!/^#(deck|suits|play=story$)/.test(location.hash)) try { sessionStorage.removeItem('pokemon-story-back'); } catch { /* nothing kept */ }
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     stop?.();
     stop = null;
@@ -78,7 +81,7 @@
     document.body.classList.toggle('making', view === 'deck');
     if (view === 'play' && !playing) return history.replaceState(null, '', location.pathname + location.search), drawHome();
     if (view === 'stats') drawStats();
-    if (view === 'deck') { const d = making || M.current() || (making = D.fresh()); D.choose($('page'), structuredClone(d), { swapOut: bring, traded: bring ? () => go('suits') : null, suits: () => go('suits'), done: () => { making = null; go(''); } }); bring = 0; }
+    if (view === 'deck') { const d = making || M.current() || (making = D.fresh()); D.choose($('page'), structuredClone(d), { swapOut: bring, traded: bring ? () => go('suits') : null, suits: () => go('suits'), done: () => { making = null; go(fromStory() ? 'play=story' : ''); } }); bring = 0; }
     if (view === 'suits') { if (!deck) return go(''); D.suits($('suits'), structuredClone(M.decks().find(d => d.id === deck.id) || deck), { back: () => go('deck'), swap: id => { bring = id; go('deck'); }, done: () => go('') }); }
     if (playing) {
       const actions = make('div', { className: 'mini-actions' }), body = make('div', { className: 'mini-body game-' + key });

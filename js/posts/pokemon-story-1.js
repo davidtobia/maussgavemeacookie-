@@ -18,7 +18,7 @@
     'choice.moment': 'The moment before you decide', 'choice.coffee': 'After throwing the coffee', 'choice.restraint': 'After showing restraint', 'choice.move': 'Before the new move', 'choice.after': 'The interviewer is gone and the window is broken'
   });
   // Where to go and who to ask for. The message on the phone says so.
-  const floorOf = g => 21 + g.hero % 24;
+  const floorOf = g => g.num('flr') || 21 + g.hero % 24;
   const HERO = g => ({ outfit: g.has('fitted') ? 'suit' : g.has('dressed') ? 'suit' : g.has('ironed') ? 'polo' : 'pajamas', color: g.has('dressed') || g.has('fitted') ? 'gray' : g.has('ironed') ? 'white' : 'blue' });
   const BOSS = g => ({ id: g.cast('i'), outfit: 'tux', extra: 'round', extraColor: 'gray' });
   Object.assign(S, { floorOf, HERO, BOSS });

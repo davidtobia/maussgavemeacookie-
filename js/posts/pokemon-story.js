@@ -5,7 +5,7 @@
 const PokemonStory = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, art, any, mix } = M;
   const WORDS = {};
-  const DRAFT = 'pokemon-story-words';
+  const DRAFT = 'pokemon-story-words', BACK = 'pokemon-story-back';
   const slots = new Map(), scenes = {}, chapters = [], items = {};
   const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { return {}; } };
   const written = key => { const d = draft(); return d[key]?.length ? d[key] : WORDS[key] || null; };
@@ -50,7 +50,8 @@ const PokemonStory = (() => {
     let rise = 0, tools = [], live = true, token = 0, frame = 0, drawing = null, last = 0, W = 600, H = 600, ratio = 1, k, story = null, hands = {};
     const el = make('canvas', { className: 'race' }), layer = make('div', { className: 'story-layer' }), hud = make('div', { className: 'story-hud' });
     const c = el.getContext('2d'), looks = new Map(), backs = new Map();
-    const view = () => W / H * HIGH;
+    const view = () => W / H * HIGH, held = [], open_ = PokemonStory.menuButton(pause);
+    let halted = false;
     function size() {
       const b = root.getBoundingClientRect();
       if (!b.width || !b.height || !el.isConnected) return;
@@ -66,6 +67,8 @@ const PokemonStory = (() => {
     function loop(t) {
       if (!live) return;
       frame = requestAnimationFrame(loop);
+      // Everything waits while the menu, or something opened from it, is up.
+      if (halted) { last = t; if (document.querySelector('dialog[open]')) return; halted = false; held.splice(0).forEach(f => f()); open_.classList.toggle('due', document.getElementById('save').classList.contains('due')); }
       const dt = Math.min(.05, (t - last) / 1000 || 0);
       last = t;
       if (!drawing || !k) return;
@@ -131,7 +134,7 @@ const PokemonStory = (() => {
       },
       pay(n) { story.money = Math.max(0, Math.min(999999, story.money - n)); save(); g.hud(); },
       // Never finishes once the scene it was asked in is over.
-      wait(ms) { const mine = token; return new Promise(done => setTimeout(() => { if (live && mine === token) done(); }, ms)); },
+      wait(ms) { const mine = token; return new Promise(done => { const end = () => { if (halted) return held.push(end); if (live && mine === token) done(); }; setTimeout(end, ms); }); },
       async look(w) { const key = JSON.stringify(w); if (!looks.has(key)) looks.set(key, PokemonPlaces.dress(w).catch(() => null)); const l = await looks.get(key); looks.get(key).now = l; return l; },
       // The look if it's ready, for drawing every frame.
       ready(w) { const key = JSON.stringify(w); if (!looks.has(key)) g.look(w); return looks.get(key).now; },
@@ -171,13 +174,14 @@ const PokemonStory = (() => {
         layer.replaceChildren();
         layer.classList.remove('held');
         rise = 0;
-        root.replaceChildren(el, hud, layer);
+        root.replaceChildren(el, hud, layer, open_);
+        document.body.classList.add('campaign');
         size();
         const later = scene.step > story.step;
         if (later) { story.step = scene.step; save(); }
-        story.now = name;
+        story.now = PokemonStory.now = name;
         g.skip = null;
-        head(button('Jump to', 'small-button', jumpTo), button('Skip', 'small-button quiet', () => (g.skip || scene.skip || onward)(g)), button('Menu', 'small-button', menu));
+        head();
         g.hud();
         if (later) market();
         Promise.resolve(scene.run(g)).catch(e => { if (live) console.error(e); });
@@ -392,6 +396,23 @@ const PokemonStory = (() => {
     }
 
     /* ---------- the menu ---------- */
+    // While a part is played, all of this is behind one button.
+    function pause() {
+      if (halted || document.querySelector('dialog[open]')) return;
+      halted = true;
+      PokemonStory.openMenu(g, { jump: jumpTo, chapters: menu, words: allWords, skip: () => (g.skip || scenes[story.now].skip || onward)(g), hero: become, deck() { try { sessionStorage.setItem(BACK, story.now); } catch { /* then it comes back to the chapters */ } location.hash = 'deck'; } });
+    }
+    // Someone else takes over. The floor stays the same, and if they already had a part, the one before them takes it.
+    function become(id) {
+      const floor = PokemonStory.floorOf(g), was = story.hero;
+      if (!g.num('flr')) g.num('flr', floor);
+      story.flags = story.flags.map(f => /^[nirc]\d+$/.test(f) && +f.slice(1) === id ? f[0] + was : f);
+      story.hero = id;
+      save();
+      if (CALM.includes(story.now)) g.hud(); else g.go(story.now);
+    }
+    const keys = e => { if (e.key === 'Escape' && document.body.classList.contains('campaign') && !document.querySelector('dialog[open]')) { e.preventDefault(); pause(); } };
+    addEventListener('keydown', keys);
     function begin() {
       let me = 0;
       const start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^pnt\d+$/.test(f)) }; save(); g.go('home'); }), tiles = make('div', { className: 'race-pick' }, ...deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.addEventListener('click', () => { me = id; start.disabled = false; [...tiles.children].forEach(x => x.setAttribute('aria-pressed', x === b)); M.sound('tap'); }); return b; }));
@@ -412,6 +433,7 @@ const PokemonStory = (() => {
     }
     function menu() {
       token++;
+      document.body.classList.remove('campaign');
       PokemonMusic.scene('home');
       g.leave?.();
       g.leave = null;
@@ -428,13 +450,17 @@ const PokemonStory = (() => {
     }
     frame = requestAnimationFrame(loop);
     menu();
+    // Back from the deck, to the part that was being played.
+    let back = null;
+    try { back = sessionStorage.getItem(BACK); sessionStorage.removeItem(BACK); } catch { /* nothing kept */ }
+    if (!part && story && scenes[back]) g.go(back);
     // Straight to one part, from a link.
     // floors7 is the seventh of the floors.
     const level = +(/^floors([1-7])$/.exec(part) || [])[1];
     if (part === 'points' && story) g.shop().then(menu);
     if (level) part = 'floors';
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
-    return () => { live = false; token++; g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
