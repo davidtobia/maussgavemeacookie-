@@ -99,7 +99,16 @@ const PokemonStory = (() => {
       has: f => story.flags.includes(f),
       flag(...list) { list.forEach(f => { if (!story.flags.includes(f)) story.flags.push(f); }); save(); },
       unflag(...list) { story.flags = story.flags.filter(f => !list.includes(f)); save(); },
-      pay(n) { story.money = Math.max(0, story.money - n); save(); g.hud(); },
+      // A number kept as a flag, like want3. 0 until it's set.
+      num(name, n) {
+        const at = story.flags.findIndex(f => f.startsWith(name) && /^\d+$/.test(f.slice(name.length)));
+        if (n === undefined) return at < 0 ? 0 : +story.flags[at].slice(name.length);
+        if (at >= 0) story.flags.splice(at, 1);
+        if (n > 0) story.flags.push(name + Math.round(n));
+        save();
+        return n;
+      },
+      pay(n) { story.money = Math.max(0, Math.min(999999, story.money - n)); save(); g.hud(); },
       // Never finishes once the scene it was asked in is over.
       wait(ms) { const mine = token; return new Promise(done => setTimeout(() => { if (live && mine === token) done(); }, ms)); },
       async look(w) { const key = JSON.stringify(w); if (!looks.has(key)) looks.set(key, PokemonPlaces.dress(w).catch(() => null)); const l = await looks.get(key); looks.get(key).now = l; return l; },
