@@ -4,6 +4,11 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding
 .top { position: sticky; top: 0; z-index: 2; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: calc(.5rem + env(safe-area-inset-top)) .75rem 0; }
 .top-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; }
 .top .pages { max-width: 36rem; }
+.top .pages { grid-template-columns: auto auto; }
+.top .pages a { padding: 0 .3rem; font-size: clamp(.78rem, 3.7vw, 1rem); }
+.to-game { flex: none; display: flex; align-items: center; gap: .3rem; margin-bottom: 3px; padding: 0 clamp(.5rem, 2.6vw, 1.2rem) 0 clamp(.4rem, 2vw, .9rem); border-radius: 12px; background: var(--up); color: #fff; font-size: clamp(.82rem, 3.9vw, 1.05rem); font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 3px 0 #1a4526; }
+.to-game svg { width: 1.1em; fill: currentColor; }
+.to-game:active { transform: translateY(3px); box-shadow: none; }
 .filter-button, #search { flex: 1 1 0; min-width: 0; min-height: 44px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; padding: 0 .75rem; }
 .top .plain { padding: 0 .4rem; }
 .filter-button { text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
