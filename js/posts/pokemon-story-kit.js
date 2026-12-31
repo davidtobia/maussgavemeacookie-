@@ -21,7 +21,7 @@
       if (b.kind === 'rock') { s.ball(x, y + .5 * k, z, 1.5 * k, hex('#9a94a4'), { flat: .75, seed: b.d }); return; }
       s.cone(x, y, z, .34 * k, 2.6 * k, C.wood2, { sides: 5, top: .24 * k });
       if (b.kind === 'pine') { const snow = b.snow, c = snow ? hex('#5d8a94') : hex('#3f7f58'); [[2.1, 1.5, 2.8], [1.7, 3.2, 2.5], [1.2, 4.8, 2.4]].forEach(([r, h, t], i) => { s.cone(x, y + h * k, z, r * k, t * k, c.map(v => v + i * .04), { sides: 7, a: i }); if (snow) s.cone(x, y + (h + t * .45) * k, z, r * .58 * k, t * .57 * k, C.snow, { sides: 7, a: i }); }); }
-      else { const c = b.kind === 'pink' ? [hex('#f4a6c4'), hex('#fbc6da')] : [hex('#6fae52'), hex('#8cc460')]; s.ball(x, y + 3.9 * k, z, 1.9 * k, c[0], { seed: b.z }); s.ball(x + 1.1 * k, y + 3.3 * k, z + .5, 1.35 * k, c[1], { seed: b.d }); s.ball(x - 1.1 * k, y + 3.5 * k, z - .4, 1.4 * k, c[1], { seed: b.d + 1 }); }
+      else { const c = b.kind === 'snowy' ? [hex('#dfe9f6'), hex('#f6faff')] : [hex('#5f9a56'), hex('#79ae60')]; s.ball(x, y + 3.9 * k, z, 1.9 * k, c[0], { seed: b.z }); s.ball(x + 1.1 * k, y + 3.3 * k, z + .5, 1.35 * k, c[1], { seed: b.d }); s.ball(x - 1.1 * k, y + 3.5 * k, z - .4, 1.4 * k, c[1], { seed: b.d + 1 }); }
     }
     // Coins in a row, and along the arc a jump makes from the end of a ramp.
     return { chevrons, windows, torii, tree };
@@ -91,13 +91,13 @@
   const SHOTS = { spark: 'zap', fire: 'blaze', water: 'gush', ice: 'chime' };
   // The bike goes by itself. One thumb anywhere on the picture steers. The other one has buttons: attack, change gear, use an item.
   const AUTO = 'pokemon-gears';
-  S.pad = (g, out, { gears = false, bag = null, all = false, jump = false } = {}) => {
+  S.pad = (g, out, { gears = false, bag = null, all = false, jump = false, fire: hits = true } = {}) => {
     const { make } = M, list = S.moves(g), pad = { steer: 0, pull: 0, lift: 0, jump: 0, firing: false, from: null, still: 9, now: list[0], shift: 0, auto: true, rev: 0, gear: 1 }, el = make('div', { className: 'ride-pad' });
     const press = (b, down, up) => { b.type = 'button'; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* fine without */ } b.classList.add('down'); down(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { b.classList.remove('down'); up?.(); })); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
     out.bar = pad;
     const name = make('small'), fire = press(make('button', { className: 'ride-fire' }, 'Attack', name), () => { pad.firing = true; }, () => { pad.firing = false; }), swap = press(make('button', { className: 'ride-swap', textContent: 'Switch' }), () => { pad.now = list[(list.indexOf(pad.now) + 1) % list.length]; M.sound('tap'); paint(); });
     const paint = () => { name.textContent = KINDS[pad.now].name; fire.style.setProperty('--k', KINDS[pad.now].color); };
-    paint(); el.append(fire); if (list.length > 1) el.append(swap);
+    paint(); if (hits) { el.append(fire); if (list.length > 1) el.append(swap); }
     if (gears) {
       try { pad.auto = localStorage.getItem(AUTO) === 'auto'; } catch { pad.auto = false; }
       const num = make('b'), word = make('small'), gear = press(make('button', { className: 'ride-gear' }, word, num), () => { if (!pad.auto) pad.shift = .3; }), way = press(make('button', { className: 'ride-swap ride-auto' }), () => { pad.auto = !pad.auto; try { localStorage.setItem(AUTO, pad.auto ? 'auto' : 'tap'); } catch { /* only for now */ } M.sound('tap'); set(); }), set = () => { way.textContent = pad.auto ? 'Automatic' : 'Manual'; word.textContent = pad.auto ? 'Auto' : 'Gear'; gear.classList.toggle('auto', pad.auto); };

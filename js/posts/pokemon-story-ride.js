@@ -64,7 +64,7 @@
     // The mountain: snow, and one last jump.
     ramp(-6, 6, 1930, 1950, 4); ramp(6, 6, 1996, 2018, 4.6); gates.push({ d: 0, z: 2076 }, { d: 0, z: 2090 }); ramp(0, 11, 2102, 2143, 10, { ...arrows, color: C.ice, side: hex('#8fb4dc') }); add(26, 8, 2134, 2196, .2, .2, { under: 2.4, color: C.ice, side: hex('#8fb4dc') }); row(26, 2140, 2190, 1.2, 9); row(0, 2230, 2290);
     // Trees and rocks to go around.
-    for (let i = 0; i < 520; i++) { const z = 480 + hash(i, 11) * (LONG - 440), p = parts(z), s = hash(i, 12) < .5 ? -1 : 1, d = s * (12 + hash(i, 13) ** 1.6 * 95); if (solids.some(o => z > o.z0 - 4 && z < o.z1 + 26 && Math.abs(d - o.d) < o.w / 2 + 3)) continue; if (ground(d, z) + high(z) < 1.2 || p[1] > .5 && hash(i, 14) < .72 || p[3] > .5 && hash(i, 14) < .55 || p[1] > .5 && Math.abs(d) > 60) continue; bumps.push({ d, z, r: .7, h: 6, kind: p[4] > .5 ? 'pine' : p[2] > .5 ? hash(i, 15) < .45 ? 'pink' : hash(i, 15) < .8 ? 'round' : 'pine' : hash(i, 15) < .5 ? 'round' : 'rock', s: .8 + hash(i, 16) * .7, snow: p[4] > .5 }); }
+    for (let i = 0; i < 520; i++) { const z = 480 + hash(i, 11) * (LONG - 440), p = parts(z), s = hash(i, 12) < .5 ? -1 : 1, d = s * (12 + hash(i, 13) ** 1.6 * 95); if (solids.some(o => z > o.z0 - 4 && z < o.z1 + 26 && Math.abs(d - o.d) < o.w / 2 + 3)) continue; if (ground(d, z) + high(z) < 1.2 || p[1] > .5 && hash(i, 14) < .72 || p[3] > .5 && hash(i, 14) < .55 || p[1] > .5 && Math.abs(d) > 60) continue; bumps.push({ d, z, r: .7, h: 6, kind: p[4] > .5 ? 'pine' : p[2] > .5 ? hash(i, 15) < .45 ? 'snowy' : hash(i, 15) < .8 ? 'round' : 'pine' : hash(i, 15) < .5 ? 'round' : 'rock', s: .8 + hash(i, 16) * .7, snow: p[4] > .5 }); }
     for (const o of solids) if (o.flat) o.y1 = o.y0;
     return { solids, bumps, coins, gates };
   }

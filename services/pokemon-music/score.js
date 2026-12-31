@@ -5,7 +5,7 @@
      in    the old Japanese scale with its two dark half steps: home, and the way to work
      minor for the office, the interview and the fight
      blues with a flat seventh, for the escape
-     yo    the bright one, first heard in the air, and whole at the dojo
+     yo    the bright one, first heard in the air, whole at the dojo, and alone when the dojo is attacked
    Under all of it is the sound of an old handheld: two pulse voices, a triangle bass and noise.
    build.cjs draws each piece in a browser and saves it to posts/pokemon-sorter/music. */
 const PokemonScore = (() => {
@@ -341,6 +341,38 @@ const PokemonScore = (() => {
         }
         // And quiet again.
         const k = i - 24, [r, c] = [[31, [59, 62, 67]], [33, [57, 62, 64]], [38, [57, 62, 66]], [38, [57, 62, 66]]][k]; if (k < 3) b.bows(at(i), e * 7.8, c, .7 - k * .15, pad, { a: .6, r: 1.4, cut: 1700 }); b.tri(at(i), e * 7, r, .8, low); [["6 - - 5 - 3 5 -"], ["3 - 2 - 1 - 6, -"], ["1 - - - - - - -"], [". . . . . . . ."]][k].forEach(s => read(s, D, 'yo').forEach(([x, l, n]) => b.flute(at(i, x), l * e * 1.04, n, .9, flute))); [[0, c[0]], [1.5, c[1]], [3, c[2]], [5, c[1] + 12]].forEach(([x, n]) => b.koto(at(i, x), n, .5, koto));
+      }
+    } },
+
+    // 12. The attack. The dojo's tune, alone, and then feet on the stairs. They march to the same tune in minor, out of step with the koto that's still trying to play it.
+    attack: { bpm: 100, bars: 32, loud: -15.5, wet: .4, write(b, { at, e, end }) {
+      const flute = b.spot(.2, .15, { room: .6, echo: .2 }), koto = b.spot(.5, -.35, { room: .3, echo: .18 }), drum = b.spot(.95, 0, { room: .32, to: b.master }), feet = b.spot(.5, .1, { room: .3, to: b.master }), low = b.spot(.26, 0, { room: .05, cut: 700 }), bass = b.spot(.1, 0, { room: .04, cut: 1500 }), brass = b.spot(.085, .12, { room: .3 }), horn = b.spot(.07, -.3, { room: .4 }), pad = b.spot(.05, 0, { room: .45 }), voice = b.spot(.26, 0, { room: .6 }), old = b.spot(.07, .4, { room: .15, echo: .2 }), kit = b.spot(.8, 0, { room: .16, to: b.master }), bell = b.spot(.2, -.2, { room: .6 }), wind = b.spot(1, .3, { room: .2 });
+      const A = [[38, [62, 65, 69]], [34, [62, 65, 70]], [38, [62, 65, 69]], [33, [61, 64, 69]], [34, [62, 65, 70]], [31, [62, 67, 70]], [33, [61, 64, 67]], [38, [62, 65, 69]]], B = [[34, [62, 65, 70]], [36, [64, 67, 72]], [38, [62, 65, 69]], [33, [61, 64, 69]], [34, [62, 65, 70]], [36, [64, 67, 72]], [37, [64, 67, 70]], [33, [61, 64, 67]]];
+      const march = (i, v) => { for (let x = 0; x < 8; x += 2) { b.noise(at(i, x), .09, v * .7, 'lowpass', 900, .7, feet); b.noise(at(i, x) + .02, .05, v * .35, 'bandpass', 2400, 1, feet); } [0, 2, 3, 4, 6, 6.5, 7, 7.5].forEach((x, j) => b.snare(at(i, x), v * [.5, .3, .22, .5, .34, .16, .24, .3][j], feet, { d: .1 })); };
+      const engine = (i, r, v) => { [0, 1.5, 3, 4, 5.5, 7].forEach((x, j) => { b.tri(at(i, x), e * 1.2, r + (j === 5 ? 1 : 0), v, low); b.pulse(at(i, x), e * .9, r + 12 + (j === 5 ? 1 : 0), v, bass, { wave: 'p25' }); }); };
+      b.bed(0, end, .007, 'bandpass', 600, .5, wind); [0, 28].forEach(i => b.bell(at(i), 38, 1, bell, 7)); b.bell(at(4), 37, .7, bell, 6);
+      for (let i = 0; i < 32; i++) {
+        if (i < 4) { // evening
+          tune('A', i, D, i < 3 ? 'yo' : 'in').forEach(([x, l, n]) => { b.flute(at(i, x), l * e, n, .8, flute); b.koto(at(i, x), n - 12, .45, koto); }); b.tri(at(i), e * 7.6, i === 3 ? 37 : 38, .55, low); if (i === 3) { b.bows(at(i), e * 7.8, [50, 51], .7, pad, { a: 2, r: .4, cut: 900 }); [4, 6].forEach(x => b.taiko(at(i, x), .3, drum, 52)); } continue;
+        }
+        if (i < 8) { // far down the stairs
+          const k = i - 4; march(i, .25 + k * .17); engine(i, 38, .3 + k * .16); b.bows(at(i), e * 7.8, k % 2 ? [50, 56, 57] : [50, 53, 57], .55 + k * .12, pad, { a: .8, r: .4, cut: 1000 + k * 450 }); b.taiko(at(i), .45 + k * .1, drum, 54); b.taiko(at(i, 4), .3 + k * .08, drum, 58); if (k % 2 === 0) [[1, 74], [2.5, 75], [5, 69]].forEach(([x, n]) => b.koto(at(i, x), n, .7, koto, { push: 1 })); if (k === 3) { b.rise(at(i, 4), e * 4, .06, wind); for (let x = 0; x < 8; x++) b.snare(at(i, 4 + x / 2), .12 + x * .06, feet); } continue;
+        }
+        if (i < 16) { // here they are
+          const k = i - 8, [r, c] = A[k], mel = tune('A', k, D, 'minor'); march(i, .9); engine(i, r, .95); if (k === 0) b.crash(at(i), .24, kit); b.kick(at(i), .95, kit, { f: 44 }); b.kick(at(i, 4), .85, kit, { f: 44 }); [2, 6].forEach(x => b.snare(at(i, x), .5, kit)); [0, 3, 6].forEach((x, j) => b.taiko(at(i, x), .8 - j * .16, drum, 58 + j * 7));
+          mel.forEach(([x, l, n]) => { b.brass(at(i, x), l * e * .86, [n - 12, n], 1.05, brass); b.brass(at(i, x), l * e * .86, [under(n, c) - 12], .8, horn); if (k > 3) b.pulse(at(i, x), l * e * .8, n + 12, .8, old, { shake: 12 }); }); b.bows(at(i), e * 7.7, c, .95, pad, { a: .1, r: .3, cut: 2600 });
+          if (k % 2) [[1, 81], [1.5, 80], [2, 77], [5, 76], [5.5, 74], [7, 73]].forEach(([x, n]) => b.koto(at(i, x), n, .65, koto)); continue;
+        }
+        if (i < 20) { // the gate
+          const k = i - 16, up = k * 2; b.shake(at(i), e * 7.8, [50 + up, 53 + up, 56 + up, 59 + up], .8 + k * .16, pad); engine(i, 38 + k, .9); march(i, .7); [0, 4].forEach(x => { b.taiko(at(i, x), 1, drum, 46); b.kick(at(i, x), .9, kit, { f: 38, d: .6 }); b.noise(at(i, x), .35, .22, 'lowpass', 500, .6, kit); }); for (let x = 0; x < 8; x++) b.brass(at(i, x), e * .4, [50 + up, 56 + up], x % 4 ? .45 : .9, horn); if (k > 1) for (let x = 0; x < 8 * (k - 1); x++) b.snare(at(i, x / (k - 1)), .14 + x * .02, kit); if (k === 3) { b.rise(at(i), e * 7.8, .1, wind); [0, 1, 2, 3].forEach(x => b.shout(at(i, 4 + x), .4 + x * .1, voice, 50 + x)); } continue;
+        }
+        if (i < 28) { // all of it
+          const k = i - 20, [r, c] = B[k]; march(i, .8); engine(i, r, 1); if (k % 4 === 0) b.crash(at(i), .3, kit); [0, 3, 4.5].forEach((x, j) => b.kick(at(i, x), j ? .7 : 1, kit, { f: 44 })); [2, 6].forEach(x => b.snare(at(i, x), .7, kit, { d: .22 })); for (let x = 0; x < 16; x++) b.hat(at(i, x / 2), x % 4 === 2 ? .13 : .06, kit); [0, 3, 5, 6].forEach((x, j) => b.taiko(at(i, x), j ? .5 : .9, drum, 58 + j * 6));
+          tune('B', k, D, 'minor').forEach(([x, l, n]) => { b.brass(at(i, x), l * e * .9, [n - 12, n], 1.15, brass); b.bows(at(i, x), l * e * .95, [n, n + 12], 1.15, pad, { a: .05, r: .12, cut: 4200 }); b.pulse(at(i, x), l * e * .85, under(n, c) + 12, .8, old, { shake: 12 }); }); b.choir(at(i), e * 7.6, [...c, r + 12], 1, voice); b.brass(at(i), e * 3.4, [r + 12, r + 19], .8, horn); b.brass(at(i, 4), e * 3.2, [r + 12, r + 19], .7, horn);
+          if (k > 3) for (let x = 0; x < 16; x++) b.koto(at(i, x / 2), c[x % 3] + 12 + (x % 6 > 2 ? 12 : 0), .32, koto); continue;
+        }
+        // One of them is still standing. The bright tune again, over a heartbeat.
+        const k = i - 28; tune('A', k + 4, D, k < 2 ? 'yo' : 'yo').forEach(([x, l, n]) => { b.flute(at(i, x), l * e, n, 1, flute); b.koto(at(i, x), n, .8, koto); b.koto(at(i, x) + .04, n - 12, .5, koto); }); b.taiko(at(i), .6, drum, 50); b.taiko(at(i, 1), .4, drum, 50); if (k < 3) { b.taiko(at(i, 4), .5, drum, 50); b.taiko(at(i, 5), .34, drum, 50); } b.tri(at(i), e * 7.6, [42, 43, 45, 38][k], .8, low); b.bows(at(i), e * 7.8, [[57, 61, 66], [59, 62, 67], [57, 61, 64], [57, 62, 66]][k], .8, pad, { a: .6, r: .8, cut: 1800 });
       }
     } }
   };

@@ -169,7 +169,8 @@ const PokemonStory = (() => {
         hud.replaceChildren(make('span', { className: 'yen', textContent: yen(story.money) }), ...(g.num('stk') ? [button(`${g.has('dip') ? '\u25bc' : '\u25b2'} ${yen(g.num('stk'))}`, `stock${g.has('dip') ? ' down' : ''}`, sell)] : []), ...(g.num('pnt') && CALM.includes(story.now) ? [pointsButton()] : []), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
       },
       // Someone says the words in a slot, or its note while there are none. who: an id, or nothing for no portrait.
-      say(key, who) {
+      // pic: a drawing to use as the portrait instead.
+      say(key, who, pic) {
         const mine = token, box = make('div', { className: 'talk' });
         if (!slots.has(key)) slots.set(key, '');
         let i = 0;
@@ -177,7 +178,7 @@ const PokemonStory = (() => {
           const draw = () => {
             const lines = written(key), text = lines ? names(lines[i]) : `In progress: ${slots.get(key)}`;
             const edit = button('Write', 'small-button', e => { e.stopPropagation(); author(key, () => { i = 0; draw(); }); });
-            box.replaceChildren(...(who ? [art(who)] : []), make('div', { className: 'talk-box' }, ...(who ? [make('strong', { textContent: nameOf(who) })] : []), make('p', { className: lines ? '' : 'unwritten', textContent: text }), edit, make('span', { className: 'next' })));
+            box.replaceChildren(...(who ? [pic ? make('img', { src: pic, alt: nameOf(who) }) : art(who)] : []), make('div', { className: 'talk-box' }, ...(who ? [make('strong', { textContent: nameOf(who) })] : []), make('p', { className: lines ? '' : 'unwritten', textContent: text }), edit, make('span', { className: 'next' })));
           };
           const go = () => { if (!live || mine !== token) return; if (written(key)?.[i + 1]) { i++; M.sound('tick'); return draw(); } box.remove(); M.sound('tick'); done(); };
           box.addEventListener('click', go);
@@ -300,7 +301,8 @@ const PokemonStory = (() => {
       const layerOf = make('div', { className: 'tags' }), edges = [-1, 1].map(s => { const b = button(s < 0 ? '\u25c0' : '\u25b6', 'edge ' + (s < 0 ? 'to-left' : 'to-right'), () => { if (busy) return; idle = 0; then = null; to = Math.max(low, Math.min(end(), x + s * view() * .62)); }); b.setAttribute('aria-label', s < 0 ? 'Walk left' : 'Walk right'); return b; });
       const holding = handBar(), boxOf = o => o.box || [o.x - 60, (o.y ?? 250) + 44, o.x + 60, floor];
       layer.append(layerOf);
-      const visit = thing => { if (busy) return; idle = 0; to = Math.max(low, Math.min(end(), thing.x)); then = thing; spot = null; };
+      const by = o => o.stand ?? o.x; // where to stand to reach it
+      const visit = thing => { if (busy) return; idle = 0; to = Math.max(low, Math.min(end(), by(thing))); then = thing; spot = null; };
       async function run(thing) { busy++; layerOf.hidden = true; await thing.run(); busy--; layerOf.hidden = busy > 0; idle = 0; fresh(); }
       function fresh() {
         tags = things().map(thing => { const b = button(thing.label, 'tag', () => visit(thing)); b.thing = thing; return b; });
@@ -313,11 +315,11 @@ const PokemonStory = (() => {
       const think = (text, act) => { thought?.remove(); thought = button(text, 'thought', () => { thought?.remove(); thought = null; idle = 0; act?.(); }); layerOf.append(thought); };
       const found = (px, py) => tags.map(b => b.thing).filter(o => { const [a, b, c, d] = boxOf(o); return px > a - 8 && px < c + 8 && py > b - 8 && py < d + 8; }).sort((p, q) => { const [a, b, c, d] = boxOf(p), [e, f, h, i] = boxOf(q); return (c - a) * (d - b) - (h - e) * (i - f); })[0];
       // The one thing close enough to say what it does. The rest only have a small dot.
-      const close = () => over || (busy ? null : then || tags.map(b => b.thing).filter(o => Math.abs(o.x - x) < 95).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0]) || null;
+      const close = () => over || (busy ? null : then || tags.map(b => b.thing).filter(o => Math.abs(by(o) - x) < 95).sort((p, q) => Math.abs(by(p) - x) - Math.abs(by(q) - x))[0]) || null;
       const dot = (k, thing, t) => { const { c } = k, [a, q, d, e] = boxOf(thing), X = (a + d) / 2, Y = Math.max(q + 14, Math.min((q + e) / 2, q + 90)), n = 3.4 + Math.sin(t * 2.6 + a) * .8; c.globalAlpha = thing.small ? .5 : .8; k.oval('rgba(20,24,44,.55)', X, Y, n + 2, n + 2); k.oval(thing.next ? '#ffe28c' : '#fff', X, Y, n, n); c.globalAlpha = 1; };
       g.stage((k, t, dt) => {
         const quick = speed * g.speed();
-        if (Math.abs(to - x) > 4) { const step = Math.sign(to - x) * Math.min(Math.abs(to - x), quick * dt); x += step; face = Math.sign(step) || face; stepping += dt * g.speed(); idle = 0; } else { stepping = 0; spot = null; if (then && !busy) { const thing = then; then = null; run(thing); } }
+        if (Math.abs(to - x) > 4) { const step = Math.sign(to - x) * Math.min(Math.abs(to - x), quick * dt); x += step; face = Math.sign(step) || face; stepping += dt * g.speed(); idle = 0; } else { stepping = 0; spot = null; if (then && !busy) { const thing = then; then = null; if (thing.stand) face = Math.sign(thing.x - x) || face; run(thing); } }
         if (!busy) { living(dt); idle += dt; if (idle > 12 && !thought && hint) { const h = hint(); if (h) think(...[].concat(h)); } }
         const v = view(), room = world();
         cam = Math.max(0, Math.min(room - v, x - v / 2));
@@ -380,8 +382,8 @@ const PokemonStory = (() => {
     const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
     // Skipping goes to the next part in the order they're played.
     // Which piece of music each part has.
-    const SCORE = { home: 'home', hall: 'home', street: 'commute', train: 'commute', shibuya: 'commute', lobby: 'office', wrong: 'office', office: 'office', interview: 'interview', battle: 'battle', choice: 'choice', escape: 'escape', down: 'escape', up: 'escape', floors: 'escape', alley: 'escape', roof: 'escape', fly: 'sky', dive: 'sky', ski: 'sky', boat: 'chase', bike: 'chase', rails: 'chase', away: 'away' };
-    const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly' };
+    const SCORE = { home: 'home', hall: 'home', street: 'commute', train: 'commute', shibuya: 'commute', lobby: 'office', wrong: 'office', office: 'office', interview: 'interview', battle: 'battle', choice: 'choice', escape: 'escape', down: 'escape', up: 'escape', floors: 'escape', alley: 'escape', roof: 'escape', fly: 'sky', dive: 'sky', ski: 'sky', boat: 'chase', bike: 'chase', rails: 'chase', away: 'away', mentor: 'dojo', dojo: 'dojo', attack: 'attack' };
+    const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly', away: 'mentor', mentor: 'dojo', dojo: 'attack' };
     const onward = () => { const key = NEXT[story.now]; if (!key || !scenes[key]) return menu(); const ch = chapters.find(ch => ch.n === scenes[key].chapter); if (scenes[key].chapter !== scenes[story.now].chapter || key === 'street') to(ch, key); else g.go(key); };
     function jumpTo() {
       const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...parts(ch).map(([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));

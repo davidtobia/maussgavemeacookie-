@@ -201,7 +201,7 @@
     // Bridges of ice, then stone arches and towers in the canyon.
     arch(168, 20, 90, C.snow, hex('#a8c8ea'), 5); arch(268, 13, 80, C.snow, hex('#a8c8ea'), 6); post(330, -9, 8, 24, C.snow, hex('#a8c8ea')); post(372, 11, 9, 30, C.snow, hex('#a8c8ea'));
     arch(486, 17); post(546, -8, 7, 34); post(576, 9, 8, 26); arch(632, 11); arch(690, 22); post(736, 3, 8, 21); arch(786, 14); arch(806, 34);
-    for (let i = 0; i < 300; i++) { const z = 300 + hash(i, 31) * 1300, p = parts(z), s = hash(i, 32) < .5 ? -1 : 1; if (p[1] > .3) continue; const d = s * ((p[2] > .5 ? 6 : 15) + hash(i, 33) ** 1.4 * (p[3] > .5 ? 95 : 72)), giant = p[2] > .5 && hash(i, 34) < .3; bumps.push({ d, z, r: giant ? 1.9 : .8, h: giant ? 25 : 7, kind: p[0] > .5 ? 'pine' : hash(i, 35) < .5 ? 'pink' : 'round', giant, snow: p[0] > .5, s: giant ? 4.2 : 1 + hash(i, 36) * .9 }); }
+    for (let i = 0; i < 300; i++) { const z = 300 + hash(i, 31) * 1300, p = parts(z), s = hash(i, 32) < .5 ? -1 : 1; if (p[1] > .3) continue; const d = s * ((p[2] > .5 ? 6 : 15) + hash(i, 33) ** 1.4 * (p[3] > .5 ? 95 : 72)), giant = p[2] > .5 && hash(i, 34) < .3; bumps.push({ d, z, r: giant ? 1.9 : .8, h: giant ? 25 : 7, kind: p[0] > .5 ? 'pine' : hash(i, 35) < .5 ? 'snowy' : 'round', giant, snow: p[0] > .5, s: giant ? 4.2 : 1 + hash(i, 36) * .9 }); }
     const at = (z, d, h) => { rings.push({ z, d, h }); };
     at(70, 0, 34); at(125, 9, 24); at(176, 0, 11); at(232, -12, 12); at(275, 4, 7); at(345, 6, 13); at(430, -6, 12); at(493, 0, 9); at(560, 1, 12); at(639, 3, 6); at(697, -5, 12); at(746, -9, 11); at(793, 0, 7); at(812, 4, 25); at(905, -12, 16); at(985, 13, 12); at(1070, -4, 9); at(1150, 14, 17); at(1236, 0, 12); at(1330, -16, 14); at(1430, 6, 10);
     rings.slice(0, -1).forEach((q, i) => { const n = rings[i + 1]; if (n.z - q.z > 45) curve(coins, q.z + 14, n.z - 12, 8, s => ({ d: q.d + (n.d - q.d) * smooth(0, 1, s), h: q.h + (n.h - q.h) * smooth(0, 1, s) })); });
@@ -251,7 +251,7 @@
     const at = (z, d, h) => rings.push({ z, d, h }); at(80, 0, 16); at(150, 8, 20); at(228, -9, 24); at(296, 7, 15); at(384, 12, 27); at(476, -8, 22); at(560, 0, 14); at(690, 10, 9); at(779, 0, 8); at(860, -14, 16); at(945, 12, 24); at(1030, -8, 12); at(1110, 9, 20); at(1210, 0, 14); at(1300, -12, 22); at(1390, 8, 15);
     rings.slice(0, -1).forEach((q, i) => { const n = rings[i + 1]; curve(coins, q.z + 14, n.z - 12, 8.5, s => ({ d: q.d + (n.d - q.d) * smooth(0, 1, s), h: q.h + (n.h - q.h) * smooth(0, 1, s) + Math.sin(s * 3.14) * 4 })); });
     [112, 250, 350, 432, 600, 730, 826, 905, 990, 1075, 1160, 1255, 1345].forEach((z, i) => [-8, 8].forEach(q => boxes.push({ z, d: q + Math.sin(i * 2) * 5, h: 12 + (i * 7) % 13 })));
-    for (let i = 0; i < 160; i++) { const z = 1200 + hash(i, 41) * 420, d = (hash(i, 42) - .5) * 180, y = ground(d, z) + high(z); if (y > 2.2) bumps.push({ d, z, r: .8, h: 6, kind: hash(i, 43) < .4 ? 'pink' : hash(i, 43) < .75 ? 'round' : 'pine', s: 1 + hash(i, 44) * .8 }); }
+    for (let i = 0; i < 160; i++) { const z = 1200 + hash(i, 41) * 420, d = (hash(i, 42) - .5) * 180, y = ground(d, z) + high(z); if (y > 2.2) bumps.push({ d, z, r: .8, h: 6, kind: hash(i, 43) < .4 ? 'snowy' : hash(i, 43) < .75 ? 'round' : 'pine', s: 1 + hash(i, 44) * .8 }); }
     const things = (z0, z1, s) => {
       bumps.filter(o => o.kind && o.z >= z0 && o.z < z1).forEach(o => tree(s, o));
       const p = parts((z0 + z1) / 2);

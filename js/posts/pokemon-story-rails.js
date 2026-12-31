@@ -29,7 +29,7 @@
   const layout = () => {
     const solids = [], bumps = [], kit = builder({ line, high, ground });
     for (let z = 10; z < 400; z += 26) for (const q of [-1, 1]) { const n = hash(z, q + 3), d = q * (31 + n * 6); solids.push({ d, w: 16 + n * 6, z0: z, z1: z + 23, y0: 11 + hash(z, q + 7) * 26, y1: 0, flat: true, color: hex(['#5c5a80', '#6e6490', '#4e5678', '#7a6a88'][Math.floor(n * 4)]), side: hex(['#706c98', '#8478a4', '#60698e', '#907e9e'][Math.floor(n * 4)]), build: kit.windows }); } solids.forEach(o => { o.y1 = o.y0; });
-    for (let i = 0; i < 420; i++) { const z = 880 + hash(i, 51) * (LONG - 800), p = parts(z), q = hash(i, 52) < .5 ? -1 : 1, d = q * (21 + hash(i, 53) ** 1.4 * 80); if (inside(z) || p[4] > .5 && d > 0 || p[3] > .3) continue; bumps.push({ d, z, r: .7, h: 6, kind: p[4] > .5 ? 'pine' : hash(i, 54) < .4 ? 'pink' : hash(i, 54) < .75 ? 'round' : 'pine', s: 1 + hash(i, 55) * .9, snow: p[4] > .5 }); }
+    for (let i = 0; i < 420; i++) { const z = 880 + hash(i, 51) * (LONG - 800), p = parts(z), q = hash(i, 52) < .5 ? -1 : 1, d = q * (21 + hash(i, 53) ** 1.4 * 80); if (inside(z) || p[4] > .5 && d > 0 || p[3] > .3) continue; bumps.push({ d, z, r: .7, h: 6, kind: p[4] > .5 ? 'pine' : hash(i, 54) < .4 ? 'snowy' : hash(i, 54) < .75 ? 'round' : 'pine', s: 1 + hash(i, 55) * .9, snow: p[4] > .5 }); }
     return { solids, bumps, kit };
   };
   const scenery = map => (z0, z1, s) => {

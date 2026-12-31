@@ -41,7 +41,7 @@ const PokemonPlayer = PokemonOuter?.pokemonPlayer || (() => {
   // The files hold a little extra at each end, so looping between these points has no seam whatever the decoder adds.
   const EDGE = .15, SECONDS = { theme: 28 * 4 * 60 / 144, rap: 16 * 4 * 60 / 100, chip: 16 * 4 * 60 / 112, trap: 24 * 4 * 60 / 140, dub: 24 * 4 * 60 / 140 };
   // The story's score: bars, eighths in a bar, and speed.
-  Object.entries({ home: 20 * 8 * 30 / 62, commute: 24 * 8 * 30 / 94, office: 24 * 8 * 30 / 104, interview: 32 * 7 * 30 / 138, battle: 36 * 8 * 30 / 176, choice: 12 * 8 * 30 / 58, escape: 28 * 8 * 30 / 90, chase: 40 * 8 * 30 / 152, sky: 36 * 8 * 30 / 144, away: 18 * 8 * 30 / 76, dojo: 28 * 8 * 30 / 74 }).forEach(([k, s]) => { SECONDS['story-' + k] = s; });
+  Object.entries({ home: 20 * 8 * 30 / 62, commute: 24 * 8 * 30 / 94, office: 24 * 8 * 30 / 104, interview: 32 * 7 * 30 / 138, battle: 36 * 8 * 30 / 176, choice: 12 * 8 * 30 / 58, escape: 28 * 8 * 30 / 90, chase: 40 * 8 * 30 / 152, sky: 36 * 8 * 30 / 144, away: 18 * 8 * 30 / 76, dojo: 28 * 8 * 30 / 74, attack: 32 * 8 * 30 / 100 }).forEach(([k, s]) => { SECONDS['story-' + k] = s; });
   const LOUD = { theme: .64, rap: .7, chip: .55, trap: .55, dub: .55 }, story = style => style.startsWith('story-'), loud = style => LOUD[style] || .75;
   const loaded = {};
   const load = style => loaded[style] ||= fetch(`music/${style}.mp3?v=1`)
