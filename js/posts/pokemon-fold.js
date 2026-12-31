@@ -4,7 +4,7 @@
 (() => {
   const NOTE = 'pokemon-fold', root = document.documentElement, { body } = document;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const PAGES = ['', 'index.html', 'game.html', 'top.html', 'out.html'], page = url => url.pathname.split('/').pop();
+  const PAGES = ['', 'index.html', 'game.html', 'top.html', 'out.html', 'minis.html'], page = url => url.pathname.split('/').pop();
   let ds = null, busy = false;
 
   function build() {

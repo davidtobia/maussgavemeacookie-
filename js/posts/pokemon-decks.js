@@ -1,0 +1,147 @@
+/* Making a deck: choose who's in it from the sorted lists, then sort them into the four suits. */
+const PokemonDecks = (() => {
+  const M = PokemonMinis, { make, button, dialog, toast, nameOf, SUITS, RANKS } = M;
+  const { ranks, marks } = PokemonStore, FULL = PokemonStore.FULL_DECK;
+  const all = POKEMON.map((_, i) => i + 1);
+  // What each size opens. The starter deck is the first.
+  const SIZES = [[8, 'Memory, Higher or Lower and Party'], [24, 'Guess Who'], [52, 'Solitaire, Hearts and Crazy Eights'], [54, 'Jokers in Crazy Eights']];
+  const nextSize = n => SIZES.find(([size]) => size > n);
+  const face = id => { const i = make('i'); i.style.cssText = `--x:${(id - 1) % 32};--y:${(id - 1) >> 5}`; return i; };
+  const freeName = () => { const used = M.decks().map(d => d.name); for (let i = 1; ; i++) { const name = i === 1 ? 'My deck' : `My deck ${i}`; if (!used.includes(name)) return name; } };
+  const fresh = () => ({ id: M.newId(), name: freeName(), who: [], slots: Array(FULL).fill(0) });
+
+  function meter(n) {
+    const el = make('div', { className: 'deck-meter' }), bar = make('div', { className: 'track' }, make('span'));
+    bar.firstChild.style.width = Math.min(100, n / 54 * 100) + '%';
+    SIZES.slice(0, 3).forEach(([size]) => { const b = make('b', { textContent: size }); b.style.left = size / 54 * 100 + '%'; b.classList.toggle('reached', n >= size); bar.append(b); });
+    const next = nextSize(n);
+    el.append(bar, make('p', { className: 'small', textContent: next ? `${next[0] - n} more for: ${next[1]}` : 'Everything is unlocked.' }));
+    return el;
+  }
+
+  /* ---------- who's in it ---------- */
+  function choose(root, deck, { suits, done }) {
+    let from = null, text = '';
+    const state = PokemonStore.load();
+    const lists = () => [...(deck.who.length ? [{ key: 'in', label: 'In this deck', ids: deck.who }] : []),
+      ...Object.entries(ranks(state)).map(([mark, label]) => ({ key: mark, label, ids: all.filter(id => marks(state)[id] === mark) })),
+      ...state.groups.map(g => ({ key: g.id, label: g.name, ids: g.members })),
+      ...state.lists.filter(l => l.picks.length).map(l => ({ key: 'top-' + l.key, label: l.name || PokemonStore.listName(l.key), ids: l.picks })),
+      { key: 'all', label: 'All', ids: all }].filter(l => l.ids.length);
+    const name = make('input', { type: 'text', value: deck.name, maxLength: 24, className: 'deck-name' }), chips = make('div', { className: 'chips lists' }), tiles = make('div', { className: 'tiles' }), top = make('div', { className: 'deck-count' }), foot = make('div', { className: 'send deck-foot' });
+    const search = make('input', { type: 'search', placeholder: 'Find by name', autocomplete: 'off', className: 'find' });
+    name.setAttribute('aria-label', 'Deck name');
+    search.setAttribute('aria-label', 'Find by name');
+    name.addEventListener('change', () => { deck.name = name.value.trim().slice(0, 24) || deck.name; name.value = deck.name; if (deck.who.length) M.keepDeck(deck); });
+    search.addEventListener('input', () => { text = search.value.trim().toLowerCase(); drawTiles(); });
+    const keep = () => { M.choose(deck.id); M.keepDeck(deck); drawCount(); };
+    function toggle(id) {
+      if (deck.who.includes(id)) { deck.who = deck.who.filter(x => x !== id); deck.slots = deck.slots.map(x => x === id ? 0 : x); }
+      else if (deck.who.length >= FULL) return toast(`A deck holds ${FULL}.`);
+      else { deck.who.push(id); M.sound('tap'); }
+      keep();
+      return true;
+    }
+    // Up to the next size that opens something, from the list that's showing.
+    function fill() {
+      const next = nextSize(deck.who.length)?.[0], list = lists().find(l => l.key === (from === 'in' ? 'all' : from));
+      if (!next) return;
+      const more = M.mix(list.ids.filter(id => !deck.who.includes(id))).slice(0, next - deck.who.length);
+      if (!more.length) return toast(`Everyone in ${list.label} is already in.`);
+      deck.who.push(...more);
+      keep();
+      drawChips();
+      drawTiles();
+      if (deck.who.length < next) toast(`Added all ${more.length} left in ${list.label}.`);
+    }
+    function drawCount() {
+      top.replaceChildren(make('strong', { textContent: `${deck.who.length} in this deck` }), meter(deck.who.length));
+      const next = nextSize(deck.who.length), list = lists().find(l => l.key === (from === 'in' ? 'all' : from));
+      foot.replaceChildren(...(next ? [button(`Add ${next[0] - deck.who.length} at random${list ? ` from ${list.label}` : ''}`, 'wide-button', fill)] : []),
+        ...(deck.who.length >= 52 ? [button('Sort into suits', 'main-button', suits)] : []), button('Done', deck.who.length >= 52 ? 'wide-button' : 'main-button', done));
+    }
+    function drawChips() {
+      const have = lists();
+      if (!have.some(l => l.key === from)) from = (have.find(l => l.key !== 'in' && l.key !== 'down' && l.key !== 'F') || have[0]).key;
+      chips.replaceChildren(...have.map(l => {
+        const b = button('', '', () => { from = l.key; search.value = text = ''; drawChips(); drawTiles(); drawCount(); });
+        b.append(l.label, make('small', { textContent: l.ids.length.toLocaleString('en-US') }));
+        b.dataset.rate = l.key;
+        b.setAttribute('aria-pressed', l.key === from);
+        return b;
+      }));
+    }
+    function drawTiles() {
+      const ids = text ? all.filter(id => nameOf(id).toLowerCase().includes(text)) : [...lists().find(l => l.key === from).ids];
+      tiles.replaceChildren(...ids.map(id => {
+        const b = make('button', { type: 'button', className: 'tile' }, face(id), make('span', { textContent: nameOf(id) }));
+        b.dataset.id = id;
+        b.setAttribute('aria-pressed', deck.who.includes(id));
+        return b;
+      }));
+      if (!ids.length) tiles.append(make('p', { className: 'nobody', textContent: 'No match.' }));
+    }
+    tiles.addEventListener('click', e => { const b = e.target.closest('.tile'); if (b && toggle(+b.dataset.id)) { b.setAttribute('aria-pressed', deck.who.includes(+b.dataset.id)); if (chips.querySelector('[data-rate=in]') ? !deck.who.length : deck.who.length === 1) drawChips(); else { const n = chips.querySelector('[data-rate=in] small'); if (n) n.textContent = deck.who.length; } } });
+    drawChips();
+    drawTiles();
+    drawCount();
+    root.replaceChildren(make('div', { className: 'deck-head' }, name, button('Delete', 'small-button quiet', () => {
+      const d = dialog(`Delete ${deck.name}?`, button('Delete', 'main-button', () => { d.close(); M.dropDeck(deck.id); done(); }), button('Cancel', 'plain wide', () => d.close()));
+    })), top, chips, search, tiles, foot);
+  }
+
+  /* ---------- the four suits ---------- */
+  function suits(root, deck, { back, done }) {
+    let picked = -1, undo = [], showing = deck.who.some(id => !deck.slots.includes(id)) ? 'one' : 'all';
+    const keep = () => M.keepDeck(deck);
+    const waiting = () => deck.who.filter(id => !deck.slots.includes(id));
+    const count = s => deck.slots.slice(s * 13, s < 4 ? s * 13 + 13 : 54).filter(Boolean).length, room = s => s < 4 ? 13 : 2;
+    const set = next => { undo.push([...deck.slots]); deck.slots = next; keep(); draw(); };
+    function put(s) {
+      const id = waiting()[0], next = [...deck.slots], at = next.indexOf(0, s * 13);
+      if (!id || at < 0 || at >= s * 13 + room(s)) return;
+      next[at] = id;
+      M.sound('flip');
+      set(next);
+      if (!waiting().length) { showing = 'all'; draw(); }
+    }
+    function one() {
+      const left = waiting(), id = left[0];
+      if (!id) return [make('p', { className: 'nobody', textContent: 'Everyone is in a suit.' })];
+      return [make('div', { className: 'suit-one' }, M.art(id), make('strong', { textContent: nameOf(id) }), make('small', { textContent: `${left.length} left` })),
+        make('div', { className: 'suit-row' }, ...[0, 1, 2, 3, ...(deck.who.length > 52 ? [4] : [])].map(s => {
+          const b = button('', 'suit-button', () => put(s)), full = count(s) >= room(s);
+          b.append(M.suitMark(s), make('span', { textContent: s < 4 ? SUITS[s][0] : 'Jokers' }), make('small', { textContent: `${count(s)}/${room(s)}` }));
+          b.disabled = full;
+          return b;
+        }))];
+    }
+    function every() {
+      const cell = n => {
+        const id = deck.slots[n], b = id ? M.card(n, id) : make('button', { type: 'button', className: 'pcard empty' }, make('span', { className: 'corner' }, n > 51 ? '' : RANKS[n % 13], M.suitMark(M.suitOf(n))));
+        b.setAttribute('aria-pressed', picked === n);
+        b.addEventListener('click', () => {
+          if (picked === n) picked = -1;
+          else if (picked < 0) { if (!id) return; picked = n; }
+          else { const next = [...deck.slots]; [next[picked], next[n]] = [next[n], next[picked]]; picked = -1; M.sound('flip'); return set(next); }
+          draw();
+        });
+        return b;
+      };
+      return [make('p', { className: 'hint', textContent: 'Tap two cards to swap them.' }), make('div', { className: 'suit-grid' }, ...Array.from({ length: 13 }, (_, r) => [0, 1, 2, 3].map(s => cell(s * 13 + r))).flat(), ...(deck.who.length > 52 || deck.slots[52] || deck.slots[53] ? [cell(52), cell(53)] : []))];
+    }
+    function draw() {
+      const left = waiting().length, tab = (key, label) => { const b = button(label, '', () => { showing = key; picked = -1; draw(); }); b.setAttribute('aria-pressed', showing === key); return b; };
+      const short = 52 - deck.who.length;
+      const y = root.scrollTop;
+      root.replaceChildren(make('div', { className: 'switch' }, tab('one', 'One by one'), tab('all', 'All cards')),
+        ...(short > 0 ? [make('p', { className: 'hint', textContent: `Card games need ${short} more in this deck.` })] : []),
+        ...(showing === 'one' ? one() : every()),
+        make('div', { className: 'send deck-foot' }, make('div', { className: 'row' }, button('Undo', 'small-button quiet', () => { if (!undo.length) return; deck.slots = undo.pop(); keep(); draw(); }), left ? button('Sort the rest for me', 'small-button', () => { set(M.sortSuits(deck).slots); showing = 'all'; draw(); }) : button('Sort again for me', 'small-button', () => set(M.sortSuits({ ...deck, slots: Array(FULL).fill(0) }).slots)), button('Edit deck', 'small-button', back)), button('Done', 'main-button', done)));
+      root.querySelector('.deck-foot .quiet').disabled = !undo.length;
+      root.scrollTop = y;
+    }
+    draw();
+  }
+  return { choose, suits, fresh, SIZES, nextSize, meter, face };
+})();

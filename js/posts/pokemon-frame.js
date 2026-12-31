@@ -1,7 +1,7 @@
 /* play.html: shows one of the pages, and keeps the address bar on whatever page that is, so reloading,
    bookmarking, the Back button and save links all work as if the page were open by itself. */
 (() => {
-  const PAGES = ['', 'index.html', 'game.html', 'top.html', 'out.html'];
+  const PAGES = ['', 'index.html', 'game.html', 'top.html', 'out.html', 'minis.html'];
   const short = url => { const { pathname, search, hash } = new URL(url, location.href); return (pathname.split('/').pop() || './') + search + hash; };
   const asked = location.hash.slice(1), start = PAGES.includes(asked.split(/[?#]/)[0]) ? asked : 'game.html';
   const frame = document.createElement('iframe');

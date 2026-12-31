@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Pokémon Sorter</title>
+  <!-- What shows when someone texts the link. No og:url, because the part after the # has to survive. -->
+  <meta property="og:title" content="Pokemon Sorter">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg?v=43">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    // Shown inside play.html, so the music carries on from page to page. The rest of this copy is left unread.
+    if (self === top) {
+      document.documentElement.style.background = '#14102a';
+      location.replace('play.html#' + location.pathname.split('/').pop() + location.search + location.hash);
+      document.write('<plaintext hidden>');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Fraunces:wght@600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=43">
+  <link rel="stylesheet" href="../../css/posts/pokemon-top.css?v=43">
+  <link rel="stylesheet" href="../../css/posts/pokemon-ds.css?v=43">
+  <link rel="stylesheet" href="../../css/posts/pokemon-out.css?v=43">
+  <link rel="stylesheet" href="../../css/posts/pokemon-minis.css?v=43">
+  <script>
+    // Coming from another page of this: it's still folded shut. pokemon-fold.js opens it.
+    try { if (sessionStorage.getItem('pokemon-fold')) { document.documentElement.classList.add('folding'); setTimeout(() => document.documentElement.classList.remove('folding'), 5000); } } catch { /* storage is off */ }
+  </script>
+</head>
+<body class="pages-page out-page minis-page">
+  <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
+       David approves all wording on this page. Plain instructions are fine; ask before adding anything else. -->
+  <header class="top">
+    <!-- One row, the same on every page. The menu along the bottom is pokemon-dock.js. -->
+    <div class="bar">
+      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 0h4v2h-4zM8 2h8v2h-8zM6 4h12v2h-12zM4 6h16v2h-16zM2 8h20v2h-20zM0 10h24v2h-24zM2 12h20v2h-20zM2 14h6v2h-6zM16 14h6v2h-6zM2 16h6v2h-6zM16 16h6v2h-6zM2 18h6v2h-6zM16 18h6v2h-6zM2 20h6v2h-6zM16 20h6v2h-6z"/></svg></a>
+      <button type="button" class="progress" id="see-progress"><span class="see">See progress</span><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span></button>
+      <button type="button" id="create-graphic" disabled>Create graphic</button>
+      <button type="button" id="save" class="save-button">Save</button>
+      <button type="button" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 0h4v2h-4zM2 2h2v2h-2zM6 2h12v2h-12zM20 2h2v2h-2zM2 4h20v2h-20zM4 6h16v2h-16zM2 8h8v2h-8zM14 8h8v2h-8zM0 10h8v2h-8zM16 10h8v2h-8zM0 12h8v2h-8zM16 12h8v2h-8zM2 14h8v2h-8zM14 14h8v2h-8zM4 16h16v2h-16zM2 18h20v2h-20zM2 20h2v2h-2zM6 20h12v2h-12zM20 20h2v2h-2zM10 22h4v2h-4z"/></svg></button>
+    </div>
+  </header>
+  <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
+
+  <nav id="dock"></nav>
+
+  <main id="home"></main>
+  <!-- A deck, or the lifetime stats: pokemon-decks.js and pokemon-center.js. -->
+  <main id="page" hidden></main>
+  <main id="suits" class="screen" hidden></main>
+  <!-- The game being played. -->
+  <main id="game" class="screen" hidden></main>
+
+  <script src="../../js/posts/pokemon-fold.js?v=43"></script>
+  <script src="../../js/posts/pokemon-count.js?v=43"></script>
+  <script src="data.js?v=43"></script>
+  <script src="data-fit.js?v=43"></script>
+  <script src="data-stats.js?v=43"></script>
+  <script src="../../js/posts/pokemon-pack.js?v=43"></script>
+  <script src="../../js/posts/pokemon-store.js?v=43"></script>
+  <script src="../../js/posts/pokemon-dock.js?v=43"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=43"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=43"></script>
+  <script src="../../js/posts/pokemon-sound.js?v=43"></script>
+  <script src="../../js/posts/pokemon-player.js?v=43"></script>
+  <script src="../../js/posts/pokemon-music.js?v=43"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=43"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=43"></script>
+  <script src="../../js/posts/pokemon-compare.js?v=43"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=43"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=43"></script>
+  <script src="../../js/posts/pokemon-clothes.js?v=43"></script>
+  <script src="../../js/posts/pokemon-band.js?v=43"></script>
+  <script src="../../js/posts/pokemon-places.js?v=43"></script>
+  <script src="../../js/posts/pokemon-minis.js?v=43"></script>
+  <script src="../../js/posts/pokemon-decks.js?v=43"></script>
+  <script src="../../js/posts/pokemon-quick.js?v=43"></script>
+  <script src="../../js/posts/pokemon-tables.js?v=43"></script>
+  <script src="../../js/posts/pokemon-race.js?v=43"></script>
+  <script src="../../js/posts/pokemon-story.js?v=43"></script>
+  <script src="../../js/posts/pokemon-center.js?v=43"></script>
+
+  <!-- GoatCounter Analytics -->
+  <script data-goatcounter="https://maussgavemeacookie.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
