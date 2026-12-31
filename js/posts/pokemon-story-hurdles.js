@@ -39,7 +39,10 @@
   // A tree at the side with one long low branch over some lanes.
   const boughOf = (a, b) => s => { const left = a === 0, q = left ? -1 : 1, x0 = q * 7.6, x1 = left ? laneX(b) + LANE / 2 - .1 : laneX(a) - LANE / 2 + .1, n = Math.max(2, Math.round(Math.abs(x1 - x0) / 1.05)); s.cone(x0, -2, 0, .75, 6, DARK, { sides: 7, top: .5 }); s.ball(x0, 5.2, 0, 2.3, LEAF, { seed: 3 }); s.ball(x0 + q, 6.5, .6, 1.6, LEAF2, { seed: 1 }); stick(s, [x0, 2.5, 0], [x1, 2.75, 0], .36, DARK, .5); for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n - q * .2 * (i === n ? -1 : 0); for (const z of [-1, 1]) { stick(s, [x, 2.65, 0], [x - q * .5, 2.35, z * 1.6], .13, DARK); s.ball(x - q * .4, 2.45, z * 1.45, .52, i % 2 ? LEAF : LEAF2, { flat: .7, seed: i + z }); } s.ball(x, 2.95, 0, .6, i % 2 ? LEAF2 : LEAF, { flat: .7, seed: i }); } };
 
+  // Points: getting to the top, not being hit, and coins (20 of the 30 is enough). Time doesn't count.
+  const SCORE = { top: 50, hits: 30, hit: 3, coins: 20 };
   S.how.hurdles = {
+    score: [['Reach the top', SCORE.top, ''], ['Hits', SCORE.hits, `-${SCORE.hit} each`], ['Coins', SCORE.coins, '+1 each']],
     goal: 'Climb the hill and get past the rolling logs.', line: 'Climb past rolling logs',
     rows: [['slide', 'Slide to walk', '← ↑ ↓ →', 'Walk'], ['up', 'Swipe up to jump', 'Space', 'Jump a log'], [() => {
       const el = M.make('canvas', { width: 160, height: 160 }), c = el.getContext('2d'); c.fillStyle = '#1c2440'; c.beginPath(); c.roundRect(6, 50, 148, 60, 22); c.fill(); c.fillStyle = '#30a060'; c.beginPath(); c.roundRect(58, 56, 44, 48, 14); c.fill(); c.fillStyle = '#fff'; c.fillRect(24, 70, 20, 20); for (const [x, n] of [[74, 1], [110, 2]]) for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x + i * 16, 68); c.lineTo(x + 16 + i * 16, 80); c.lineTo(x + i * 16, 92); c.fill(); } return el;
@@ -74,11 +77,11 @@
       h.walls?.forEach(([u, open, what]) => { const w = { z: z + u, open, what, shut: what !== 'stone', i }; walls.push(w); if (what === 'stone') stones.push({ d: laneX(open), z: z + u - 1.75, roll: 0 }); }); h.coins.forEach(([l, u, up]) => coins.push({ d: laneX(l), z: z + u, y: up ? 2.3 : 1 })); h.who.forEach((id, j) => foes.push({ id, i, d: h.boss ? laneX(j * 2) : 0, lane: j * 2, z: z + LONG + (h.boss ? 1 : 2.2), y: 0, next: 2 + j * 1.5, boss: h.boss }));
     });
     Object.assign(b, { d: 0, z: 0, y: 0, h: 0, vd: 0, vz: 0, vh: 0, air: false, out: 0, kick: 0, want: 0, squash: 0, base: 0 });
-    let hits = 0, got = 0, clock = -3, over = false, shake = 0, cam = 0, end = 0, at = -1, since = 0, count = 0, told = 0, camD = 0;
+    let hits = 0, got = 0, clock = -3, over = false, shake = 0, cam = 0, end = 0, at = -1, since = 0, count = 0, told = 0, camD = 0, kicks = 0;
 
     /* ---------- hands: one finger walks, a fast swipe up with any finger jumps, a tap kicks ---------- */
     const pad = A.pad({ quiet: true }), fingers = new Map(), stickAt = { x: 0, y: 0 }; let lead = null;
-    const px = () => (g.root.clientHeight || 600) / 600, leap = () => { b.jump = .2; }, kick = () => { if (!over && clock > 0) { b.want = .4; if (b.kick <= 0) b.kick = .3; } };
+    const px = () => (g.root.clientHeight || 600) / 600, leap = () => { b.jump = .2; }, kick = () => { if (over || clock <= 0) return; if (T.near) { b.want = 1.7; M.sound('tick'); } else { b.want = .4; if (b.kick <= 0) b.kick = .3; } }; // tapped early: it's kicked when it gets here
     const hands = {
       down(x, y, n) { fingers.set(n, { x, y, t: performance.now(), track: [[x, y, performance.now()]], ready: true, far: 0 }); if (lead === null) { lead = n; stickAt.x = x; stickAt.y = y; pad.at = [x, y]; } },
       move(x, y, n) {
@@ -145,8 +148,8 @@
       b.y = rise(b.z) + b.h; const i = HILL.findIndex((_, j) => b.z > start(j) - REST + 1 && b.z < start(j) + LONG); if (i >= 0) b.base = Math.max(b.base, start(i) - REST + 1.5); if (b.z > TOP) b.base = Math.max(b.base, TOP + .5);
       for (const f of foes) if (!f.boss && !f.gone && b.z > f.z - 3.4) beat(f);
       const mine = o => { const l = o.mask.indexOf('R'); return l >= 0 && !o.up && Math.abs(laneX(l) - b.d) < 1.75 ? l : -1; };
-      if (b.want > 0 && b.out <= 0) for (const o of logs) if (mine(o) >= 0 && o.z - b.z > -.6 && o.z - b.z < 3.3) { b.want = 0; b.kick = .3; o.up = true; b.safe = Math.max(b.safe, .35); M.sound('punch'); shake = Math.max(shake, .45); A.burst(laneX(mine({ ...o, up: false })), rise(o.z) + .8, o.z, 12, hex('#ffd0a0')); break; }
-      const near = logs.some(o => mine(o) >= 0 && o.z - b.z > -.4 && o.z - b.z < 9); if (T.near !== near) { T.near = near; T.on.Kick.el.classList.toggle('ready', near); }
+      if (b.want > 0 && b.out <= 0) for (const o of logs) if (mine(o) >= 0 && o.z - b.z > -.6 && o.z - b.z < 3.3) { b.want = 0; b.kick = .3; o.up = true; kicks++; b.safe = Math.max(b.safe, .35); M.sound('punch'); shake = Math.max(shake, .45); A.burst(laneX(mine({ ...o, up: false })), rise(o.z) + .8, o.z, 12, hex('#ffd0a0')); break; }
+      const red = logs.filter(o => mine(o) >= 0 && o.z - b.z > -.4 && o.z - b.z < 9).sort((p, q) => p.z - q.z)[0], near = !!red; T.red = red; if (!near && b.want > .4) b.want = 0; if (T.near !== near) { T.near = near; T.on.Kick.el.classList.toggle('ready', near); }
       if (b.safe <= 0 && !over) for (const o of logs) { if (o.up || Math.abs(o.z - b.z) > 1.7) continue; const hide = inside(); if (hide) continue; const up = liftAt(o.z); for (let l = 0; l < 5; l++) { const kind = o.mask[l]; if (kind === '.' || Math.abs(laneX(l) - b.d) > LANE / 2 + .18) continue; const tall = kind === 'Y' ? 1.95 : R, deep = kind === 'Y' ? 1.15 : .72; if (Math.abs(o.z - b.z) < deep && b.h < up + R + (kind === 'Y' ? tall : HIGH - R) && b.h + TALL > up + R - tall) { hurt(kind === 'Y' && b.air ? 'Too high to jump' : 'Hit'); break; } } }
       for (const q of coins) if (!q.got && Math.hypot(b.d - q.d, b.z - q.z) < 1.3 && Math.abs(b.h + 1 - q.y) < 1.25) { q.got = true; got++; M.sound('coin'); A.burst(q.d, rise(q.z) + q.y, q.z, 4, C.gold); }
       if (b.z > END - 3) finish();
@@ -170,12 +173,19 @@
       const go = Math.min(1, Math.hypot(b.vd, b.vz) / 6), jab = Math.max(0, b.kick) / .3; A.hero({ lift: b.air ? 0 : Math.abs(Math.sin(t * 14)) * .18 * go, lean: b.out > 0 ? b.out * 12 : b.vd * .02 + Math.sin(t * 14) * .06 * go - jab * .5 * b.face, squash: 1 - b.squash, wide: 1 + b.squash * .5 + jab * .15 }); if (!S.still) world.shadow(b.d, rise(b.z) + .12, b.z, 1.15 - Math.min(.5, b.h * .2)); if (b.out > 0 && say() < dt * 30) A.puff({ r: .9, y: b.y + .4, color: hex('#d8c8a8') });
       A.bits(dt); end = over ? Math.min(3, end + dt * 2) : 0; const base = rise(b.z); cam = cam === 0 ? base : cam + (base + b.h * .15 - cam) * Math.min(1, dt * 7); camD += (b.d * (A.slim() ? .7 : .4) - camD) * Math.min(1, dt * 7); const j = () => (say() - .5) * shake * .5, slim = A.slim();
       world.draw(dt, [camD + j(), cam + (slim ? 7.6 : 6.6) + j(), b.z - (slim ? 11.5 : 10) + end * .6], [camD * .93, cam + (slim ? 3.4 : 2.3), b.z + 7.5], { wide: slim ? 1.2 : 1, z: b.z });
-      A.bar(k, hold(b.z / (END - 3), 0, 1), `${got} / ${coins.length} coins`); if (over) return; since += dt; const h = HILL[told - 1]; if (h && since < 5) lines(k, h.say); A.words(k, dt, clock, []);
+      A.bar(k, hold(b.z / (END - 3), 0, 1), `${got} / ${coins.length} coins`); if (over) return; tapTip(k, t); since += dt; const h = HILL[told - 1]; if (h && since < 5 && !T.near) lines(k, h.say); A.words(k, dt, clock, []);
+    }
+    // A ring around the red log you can kick, with a finger tapping it until you've done it a few times.
+    const HAND = new Path2D('M13 27V8a4 4 0 0 1 8 0v12l10 2.6a5 5 0 0 1 3.7 5.7L33 39a7 7 0 0 1-7 6h-7a9 9 0 0 1-7.400-3.900L4.600 31.500a3.600 3.600 0 0 1 5.600-4.500z'), WORD = matchMedia('(hover: hover) and (pointer: fine)').matches ? 'Click' : 'Tap';
+    function tapTip(k, t) {
+      const o = T.red; if (!o || o.up || o.gone) return; const l = o.mask.indexOf('R'); if (l < 0) return; const s = world.spot(laneX(l), rise(o.z) + R + liftAt(o.z), o.z); if (!s) return;
+      const { c } = k, x = s[0] * g.W, y = s[1] * 600, set = b.want > 0, q = (t * 1.8) % 1, size = hold(900 / s[2], 40, 74); c.save(); c.lineWidth = 6; c.strokeStyle = set ? '#7df0a0' : '#ffe060'; c.beginPath(); c.arc(x, y, size * (set ? 1 : 1.15 - q * .2), 0, 7); c.stroke();
+      if (kicks < 4 && !set) { const push = Math.max(0, Math.sin(q * 6.2832)) * 9; k.text(WORD, x, y - size - 20, 30, '#ffe060'); c.translate(x - 20, y - 6 + 9 - push); c.scale(1.35, 1.35); c.fillStyle = '#fff'; c.strokeStyle = '#1c2440'; c.lineWidth = 2.6; c.lineJoin = 'round'; c.fill(HAND); c.stroke(HAND); } c.restore();
     }
     // What this stretch asks for, on as many lines as it needs.
     const lines = (k, text) => { const size = 25, most = Math.max(12, Math.floor((g.W - 24) / size / .62)), rows = ['']; for (const w of text.split(' ')) { const last = rows.length - 1; if ((rows[last] + ' ' + w).trim().length > most) rows.push(w); else rows[last] = (rows[last] + ' ' + w).trim(); } k.c.font = '24px "DotGothic16", monospace'; const wide = Math.min(g.W - 8, Math.max(...rows.map(r => r.length)) * size * .56 + 30); k.round('rgba(20,24,44,.62)', g.W / 2 - wide / 2, 212, wide, rows.length * 31 + 14, 12); rows.forEach((r, i) => k.text(r, g.W / 2, 243 + i * 31, size, '#fff')); };
     g.stage((k, t, dt) => { clock += dt; if (clock > 0 && !over) { pad.tick(dt); spawn(dt); move(dt); } if (clock > 0) moveLogs(dt); if (over) { b.z = Math.min(END + 2, b.z + 4 * dt); b.h = Math.max(0, b.h - 6 * dt); b.y = rise(b.z) + b.h; } show(k, t, dt); }, hands);
     S.course.now = { kind: 'hurdles', b, pad, logs, stones, walls, rocks, boughs, hollows, foes, coins, world, kick, leap, setPace, get pace() { return pace; }, HILL, start, laneX, laneOf, get hits() { return hits; }, get got() { return got; }, get clock() { return clock; }, set clock(v) { b.z = v; b.d = 0; } };
-    function finish() { if (over) return; over = true; A.end(done, 100 - hits * 5 - Math.max(0, coins.length - 6 - got) * 1); }
+    function finish() { if (over) return; over = true; const safe = Math.max(0, SCORE.hits - hits * SCORE.hit), rich = Math.min(SCORE.coins, got); S.course.now.parts = [['Reach the top', '', SCORE.top, SCORE.top], ['Hits', String(hits), safe, SCORE.hits], ['Coins', `${got} / ${coins.length}`, rich, SCORE.coins]]; A.end(done, SCORE.top + safe + rich); }
   });
 })();
