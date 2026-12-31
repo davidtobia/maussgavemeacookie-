@@ -1,7 +1,7 @@
 /* Pokemon sorter. Pick what a tap does at the bottom, then tap icons.
    Choices are kept by PokemonStore, which the game shares. */
 (() => {
-  const { RATINGS, REGIONS, COLORS, TYPES, make, icon } = PokemonStore;
+  const { labels, marks, REGIONS, COLORS, TYPES, make, icon } = PokemonStore;
   const $ = id => document.getElementById(id);
 
   let state = PokemonStore.load();
@@ -17,7 +17,7 @@
   let view = 'all';
   const history = [];
   const remember = () => {
-    history.push(JSON.stringify([state.ratings, state.groups]));
+    history.push(JSON.stringify([state.ratings, state.groups, state.tiers]));
     if (history.length > 60) history.shift();
   };
   const groupOf = id => state.groups.find(g => g.id === id);
@@ -38,7 +38,10 @@
   const COLOR_AT = [9, 3, 6, 8, 4, 1, 2, 0, 7, 5];   // data color 1-10 to its place in COLOR_NAMES
   const ORDERS = {
     number: { heads: REGIONS.map((r, i) => `Generation ${i + 1}: ${r}`), under: id => POKEMON[id - 1][1] - 1 },
-    rating: { heads: ['Thumbs up', 'Neutral', 'Thumbs down', 'Not sorted yet'], under: id => ({ up: 0, meh: 1, down: 2 })[state.ratings[id]] ?? 3 },
+    rating: {
+      get heads() { return [...Object.values(labels(state)), 'Not sorted yet']; },
+      under: id => { const keys = Object.keys(labels(state)), at = keys.indexOf(marks(state)[id]); return at < 0 ? keys.length : at; }
+    },
     color: { heads: COLOR_NAMES, under: id => COLOR_AT[POKEMON[id - 1][9] - 1] },
     type: { heads: TYPES.map(t => t[0]), under: id => POKEMON[id - 1][3][0] },
     name: { heads: [''], under: () => 0, compare: (a, b) => POKEMON[a - 1][0].localeCompare(POKEMON[b - 1][0]) }
@@ -57,9 +60,9 @@
   }
 
   function paint(id) {
-    const cell = cells[id], rating = state.ratings[id];
+    const cell = cells[id], rating = marks(state)[id];
     const groups = state.groups.filter(g => g.members.includes(id));
-    cell.querySelector('svg')?.remove();
+    cell.querySelector('svg, .tier')?.remove();
     cell.querySelector('.dots')?.remove();
     if (rating) { cell.dataset.rating = rating; cell.append(icon(rating)); } else delete cell.dataset.rating;
     if (groups.length) {
@@ -67,7 +70,7 @@
       groups.slice(0, 5).forEach(g => { const d = make('u'); d.style.background = g.color; dots.append(d); });
       cell.append(dots);
     }
-    cell.setAttribute('aria-label', [POKEMON[id - 1][0], rating ? RATINGS[rating] : 'Not sorted', ...groups.map(g => g.name)].join(', '));
+    cell.setAttribute('aria-label', [POKEMON[id - 1][0], rating ? labels(state)[rating] : 'Not sorted', ...groups.map(g => g.name)].join(', '));
   }
 
   const included = id => {
@@ -75,8 +78,8 @@
     return state.by === 'gen' ? state.gens.includes(gen) : games.some(g => state.games.includes(g));
   };
   const pool = () => POKEMON.map((_, i) => i + 1).filter(included);
-  const inView = (id, v) => v === 'all' || (v === 'none' ? !state.ratings[id]
-    : RATINGS[v] ? state.ratings[id] === v : !!groupOf(v)?.members.includes(id));
+  const inView = (id, v) => v === 'all' || (v === 'none' ? !marks(state)[id]
+    : labels(state)[v] ? marks(state)[id] === v : !!groupOf(v)?.members.includes(id));
 
   // Which icons are on screen. Not re-run on each tap, so icons never jump under a thumb.
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -97,17 +100,18 @@
 
   function refreshBars() {
     const ids = pool();
-    const views = [['all', 'All'], ['none', 'Unsorted'], ...Object.entries(RATINGS), ...state.groups.map(g => [g.id, g.name])];
+    const views = [['all', 'All'], ['none', 'Unsorted'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
     if (!views.some(([v]) => v === view)) view = 'all';
-    if (tool !== 'look' && !RATINGS[tool] && !groupOf(tool)) tool = 'up';
+    if (tool !== 'look' && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
       b.replaceChildren(label + ' ', make('b', { textContent: ids.filter(id => inView(id, v)).length }));
     });
-    sync($('tools'), [['look', 'Look'], ...Object.entries(RATINGS), ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
+    sync($('tools'), [['look', 'Look'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
       const g = groupOf(t);
       if (g) b.style.setProperty('--c', g.color);
-      b.replaceChildren(g ? make('em') : icon(t), make('span', { textContent: label }));
+      b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && !g && t !== 'look' ? [] : [make('span', { textContent: label })]));
+      b.setAttribute('aria-label', label);
     });
     if (!$('add-group')) {
       $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Group' }));
@@ -119,15 +123,17 @@
       : state.by === 'gen' ? (picked.length === 9 ? 'All generations' : only ? `Generation ${picked[0]}` : `${picked.length} generations`)
       : (only ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`);
     $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
-      : `Tap to mark ${RATINGS[tool].toLowerCase()}. Hold to see its card.`;
+      : `Tap to ${state.scale === 'tiers' ? 'put in ' + labels(state)[tool] : 'mark ' + labels(state)[tool].toLowerCase()}. Hold to see its card.`;
     $('order').value = state.order;
     // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
     $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
-    const left = ids.filter(id => !state.ratings[id]).length;
+    const left = ids.filter(id => !marks(state)[id]).length;
     $('rest-meh').textContent = `Mark the ${left} unsorted as neutral`;
     $('rest-meh').disabled = !left;
+    $('rest-meh').hidden = state.scale === 'tiers';
+    document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     $('filter-done').textContent = `Show ${ids.length} Pokémon`;
     document.body.classList.toggle('no-names', !state.names);
   }
@@ -145,6 +151,7 @@
   }
   function refreshAll() {
     POKEMON.forEach((_, i) => paint(i + 1));
+    refreshBars();   // first, because it drops a view or tool that no longer exists
     refreshGrid();
     refreshBars();
     drawSave();
@@ -164,8 +171,8 @@
     if (group) {
       const at = group.members.indexOf(id);
       if (at < 0) group.members.push(id); else group.members.splice(at, 1);
-    } else if (state.ratings[id] === tool) delete state.ratings[id];
-    else state.ratings[id] = tool;
+    } else if (marks(state)[id] === tool) delete marks(state)[id];
+    else marks(state)[id] = tool;
     paint(id);
     refreshBars();
     save();
@@ -229,10 +236,11 @@
     $('card-next').disabled = at < 0 || at === list.length - 1;
   }
   function drawCardMarks() {
-    sync($('card-rate'), Object.entries(RATINGS), 'rate', state.ratings[cardId], (b, label, r) => {
+    sync($('card-rate'), Object.entries(labels(state)), 'rate', marks(state)[cardId], (b, label, r) => {
       b.setAttribute('aria-label', label);
       b.replaceChildren(icon(r));
     });
+    $('card-rate').parentElement.classList.toggle('two-rows', state.scale === 'tiers');
     $('card-groups-box').hidden = !state.groups.length;
     $('card-groups').replaceChildren(...state.groups.map(g => {
       const box = make('input', { type: 'checkbox', checked: g.members.includes(cardId) });
@@ -291,7 +299,7 @@
   document.addEventListener('pointerdown', () => { held = false; }, true);
   $('undo').addEventListener('click', () => {
     if (!history.length) return;
-    [state.ratings, state.groups] = JSON.parse(history.pop());
+    [state.ratings, state.groups, state.tiers] = JSON.parse(history.pop());
     refreshAll();
     save();
   });
@@ -318,6 +326,12 @@
     save();
     scrollTo(0, 0);
   });
+  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => {
+    if (state.scale === b.dataset.scale) return;
+    state.scale = b.dataset.scale;
+    refreshAll();
+    save();
+  }));
   $('tidy').addEventListener('click', () => { refreshGrid(); refreshBars(); scrollTo(0, 0); });
 
   /* ---------- dialogs ---------- */
@@ -424,7 +438,7 @@
     say('Done. Undo is at the top of the page.');
   });
   $('copy-list').addEventListener('click', () => {
-    const lists = [...Object.keys(RATINGS).map(r => [RATINGS[r], Object.keys(state.ratings).filter(id => state.ratings[id] === r)]),
+    const lists = [...Object.entries(labels(state)).map(([r, label]) => [label, Object.keys(marks(state)).filter(id => marks(state)[id] === r)]),
       ...state.groups.map(g => [g.name, g.members])];
     copy(lists.filter(l => l[1].length).map(([title, ids]) =>
       `${title} (${ids.length})\n${ids.map(id => POKEMON[id - 1][0]).join(', ')}`).join('\n\n') || 'Nothing sorted yet.', 'Lists copied.');
@@ -432,6 +446,7 @@
   $('reset').addEventListener('click', () => {
     remember();
     state.ratings = {};
+    state.tiers = {};
     state.groups = [];
     refreshAll();
     save();

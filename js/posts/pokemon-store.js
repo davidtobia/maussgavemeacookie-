@@ -6,6 +6,11 @@ const PokemonStore = (() => {
   const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud';
   const SERVICE = '/api/pokemon-saves';
   const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
+  const TIERS = { S: 'S tier', A: 'A tier', B: 'B tier', C: 'C tier', D: 'D tier', F: 'F tier' };
+  // Two separate scales, so switching between them never loses a choice on either.
+  const labels = state => state.scale === 'tiers' ? TIERS : RATINGS;
+  const marks = state => state.scale === 'tiers' ? state.tiers : state.ratings;
+  const TIER_CODES = ['', 'S', 'A', 'B', 'C', 'D', 'F'];   // four bits each in a link: never reorder
   const CODES = [undefined, 'up', 'meh', 'down'];   // two bits each in a link: never reorder
   const REGIONS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
   const COLORS = ['#2b5fa8', '#8a3f9e', '#0f7580', '#b0511a', '#b03070', '#4b4fb5', '#5f6b18', '#6d5140'];
@@ -24,6 +29,7 @@ const PokemonStore = (() => {
     look: 'M10 2a8 8 0 1 0 4.900 14.300l5.400 5.400 1.400-1.400-5.400-5.400A8 8 0 0 0 10 2zm0 2.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z'
   };
   function icon(name) {
+    if (name in TIERS) return make('b', { className: 'tier', textContent: name });
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -37,12 +43,16 @@ const PokemonStore = (() => {
 
   // Rebuild from untrusted data (storage or a link), keeping only what is valid.
   function clean(raw) {
-    const s = { ratings: {}, groups: [], by: 'gen', gens: [1], games: [], names: true, order: 'number' };
+    const s = { ratings: {}, tiers: {}, scale: 'thumbs', groups: [], by: 'gen', gens: [1], games: [], names: true, order: 'number' };
     if (!raw || typeof raw !== 'object') return s;
     const validId = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
     for (const [id, r] of Object.entries(raw.ratings || {})) {
       if (validId(+id) && Object.hasOwn(RATINGS, r)) s.ratings[+id] = r;
     }
+    for (const [id, t] of Object.entries(raw.tiers || {})) {
+      if (validId(+id) && Object.hasOwn(TIERS, t)) s.tiers[+id] = t;
+    }
+    if (raw.scale === 'tiers') s.scale = 'tiers';
     if (Array.isArray(raw.groups)) raw.groups.forEach(g => {
       if (!g || typeof g.name !== 'string' || !g.name.trim() || !Array.isArray(g.members)) return;
       s.groups.push({
@@ -75,10 +85,11 @@ const PokemonStore = (() => {
   function canKeep() {
     try { localStorage.setItem(KEY + '-test', '1'); localStorage.removeItem(KEY + '-test'); return true; } catch { return false; }
   }
+  const count = state => new Set([...Object.keys(state.ratings), ...Object.keys(state.tiers)]).size;
   let asked = false;
   // Returns false when the browser isn't storing it.
   function save(state) {
-    if (!asked && Object.keys(state.ratings).length) {
+    if (!asked && count(state)) {
       asked = true;
       navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear this page's data
     }
@@ -87,9 +98,22 @@ const PokemonStore = (() => {
     return kept;
   }
 
-  /* ---------- links: "1." + ratings + "." + groups and chosen sets ---------- */
+  /* ---------- links: version + ratings + groups, chosen sets and tiers ----------
+     Version 2 adds tiers. Pages from before tiers refuse it, so they can't drop them. */
   const to64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const from64 = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
+  function packTiers(tiers) {
+    const bytes = new Uint8Array(Math.ceil(POKEMON.length / 2));
+    for (const [id, t] of Object.entries(tiers)) bytes[(id - 1) >> 1] |= TIER_CODES.indexOf(t) << ((id - 1) % 2 * 4);
+    let end = bytes.length;
+    while (end && !bytes[end - 1]) end--;
+    return to64(bytes.subarray(0, end));
+  }
+  function unpackTiers(text) {
+    const tiers = {};
+    from64(text).forEach((byte, i) => [byte & 15, byte >> 4].forEach((code, j) => { if (TIER_CODES[code]) tiers[i * 2 + j + 1] = TIER_CODES[code]; }));
+    return tiers;
+  }
   function encode(state) {
     const bytes = new Uint8Array(Math.ceil(POKEMON.length / 4));
     for (const [id, r] of Object.entries(state.ratings)) bytes[(id - 1) >> 2] |= CODES.indexOf(r) << ((id - 1) % 4 * 2);
@@ -99,26 +123,27 @@ const PokemonStore = (() => {
       let last = 0;
       return [g.name, COLORS.indexOf(g.color), [...g.members].sort((a, b) => a - b).map(n => { const gap = n - last; last = n; return gap; })];
     });
-    const rest = JSON.stringify([groups, state.by, state.gens, state.games]);
-    return `1.${to64(bytes.subarray(0, end))}.${to64(new TextEncoder().encode(rest))}`;
+    const tiered = state.scale === 'tiers' || Object.keys(state.tiers).length > 0;
+    const rest = JSON.stringify([groups, state.by, state.gens, state.games, ...(tiered ? [state.scale, packTiers(state.tiers)] : [])]);
+    return `${tiered ? 2 : 1}.${to64(bytes.subarray(0, end))}.${to64(new TextEncoder().encode(rest))}`;
   }
   function decode(text) {
     const [version, ratingText, restText] = text.split('.');
-    if (version !== '1' || !restText) throw new Error('not a save link');
+    if (!/^[12]$/.test(version) || !restText) throw new Error('not a save link');
     const ratings = {};
     from64(ratingText).forEach((byte, i) => {
       for (let j = 0; j < 4; j++) { const r = CODES[(byte >> (j * 2)) & 3]; if (r) ratings[i * 4 + j + 1] = r; }
     });
-    const [groups, by, gens, games] = JSON.parse(new TextDecoder().decode(from64(restText)));
-    return clean({ ratings, by, gens, games, groups: groups.map(([name, color, gaps]) => {
+    const [groups, by, gens, games, scale, tiers = ''] = JSON.parse(new TextDecoder().decode(from64(restText)));
+    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, groups: groups.map(([name, color, gaps]) => {
       let last = 0;
       return { name, color: COLORS[color], members: gaps.map(gap => last += gap) };
     }) });
   }
   const groupKey = s => JSON.stringify(s.groups.map(g => [g.name, [...g.members].sort((a, b) => a - b)]));
   function differences(a, b) {
-    const ids = new Set([...Object.keys(a.ratings), ...Object.keys(b.ratings)]);
-    return [...ids].filter(id => a.ratings[id] !== b.ratings[id]).length + (groupKey(a) !== groupKey(b) ? 1 : 0);
+    const apart = (x, y) => Object.keys({ ...x, ...y }).filter(id => x[id] !== y[id]).length;
+    return apart(a.ratings, b.ratings) + apart(a.tiers, b.tiers) + (groupKey(a) !== groupKey(b) ? 1 : 0);
   }
   // How many choices the last link made or opened here does not hold.
   function unsaved(state) {
@@ -154,11 +179,8 @@ const PokemonStore = (() => {
   // Keep every change made on either side since base. If both changed one thing, this browser wins.
   function merge(base, mine, theirs) {
     const pick = (b, m, t) => JSON.stringify(m) === JSON.stringify(b) ? t : m;
-    const ratings = {};
-    new Set([...Object.keys(mine.ratings), ...Object.keys(theirs.ratings)]).forEach(id => {
-      const r = pick(base.ratings[id], mine.ratings[id], theirs.ratings[id]);
-      if (r) ratings[id] = r;
-    });
+    const each = key => Object.fromEntries(Object.keys({ ...mine[key], ...theirs[key] })
+      .map(id => [id, pick(base[key][id], mine[key][id], theirs[key][id])]).filter(([, r]) => r));
     const find = (s, name) => s.groups.find(g => g.name === name);
     const same = (a, b) => !!a === !!b && (!a || groupKey({ groups: [a] }) === groupKey({ groups: [b] }));
     const groups = [];
@@ -173,7 +195,7 @@ const PokemonStore = (() => {
     });
     const sets = s => [s.by, s.gens, s.games];
     const [by, gens, games] = pick(sets(base), sets(mine), sets(theirs));
-    return clean({ ratings, groups, by, gens, games, names: mine.names, order: mine.order });
+    return clean({ ratings: each('ratings'), tiers: each('tiers'), scale: pick(base.scale, mine.scale, theirs.scale), groups, by, gens, games, names: mine.names, order: mine.order });
   }
   // Fold what the service has into this browser.
   function takeIn(id, theirs) {
@@ -260,7 +282,7 @@ const PokemonStore = (() => {
     setTimeout(() => t.remove(), 3500);
   }
   const sorted = state => {
-    const n = Object.keys(state.ratings).length;
+    const n = count(state);
     return `${n.toLocaleString('en-US')} sorted` + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'group' : 'groups'}` : '');
   };
 
@@ -284,28 +306,28 @@ const PokemonStore = (() => {
     box.addEventListener('focus', () => box.select());
     const note = make('p', { className: 'small' });
     note.setAttribute('role', 'status');
-    if (c && failing) note.textContent = 'Can\u2019t reach the save service right now. Your newest choices are safe in this browser and will be sent when it\u2019s back.';
+    if (c && failing) note.textContent = 'Offline. Changes will save when you reconnect.';
     const saved = message => { markSaved(state); note.textContent = message; done(); };
-    const copy = button('Copy my link', 'main-button', async () => {
-      try { await navigator.clipboard.writeText(link); saved('Copied. Paste it somewhere you\u2019ll find it, like a note or a message to yourself.'); }
-      catch { box.focus(); box.select(); saved('Your link is selected above. Copy it from there.'); }
+    const copy = button('Copy link', 'main-button', async () => {
+      try { await navigator.clipboard.writeText(link); saved('Copied.'); }
+      catch { box.focus(); box.select(); saved('Copy the link above.'); }
     });
     const actions = make('div', { className: 'actions' }, copy);
-    if (navigator.share) actions.append(button('Send it to myself', 'wide-button', async () => {
-      try { await navigator.share({ title: 'My Pok\u00e9mon progress', url: link }); saved('Your link is saved.'); } catch { /* cancelled */ }
+    if (navigator.share) actions.append(button('Share', 'wide-button', async () => {
+      try { await navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }); saved('Shared.'); } catch { /* cancelled */ }
     }));
-    const d = dialog(c ? 'Your save link' : 'Save your progress',
-      text(c ? `You have ${sorted(load())}. This link updates itself as you go, so you only need to keep it once. Open it on any phone or computer to carry on.`
-        : `This link holds everything so far: ${sorted(state)}. Open it on any phone or computer to pick up where you left off.`),
+    const d = dialog('Save link',
+      text(c ? `${sorted(load())}. This link updates automatically.`
+        : `${sorted(state)}. This link saves your progress up to now.`),
       box, actions, note,
-      make('p', { className: 'small', textContent: c ? 'Keep it to yourself. Anyone who has it can see and change your choices.'
-        : 'The save service can\u2019t be reached, so this link won\u2019t update itself. Come back for a fresh one after sorting more.' }),
+      make('p', { className: 'small', textContent: c ? 'Anyone with this link can change your progress.'
+        : 'Can\u2019t connect, so this link won\u2019t update.' }),
       button('Done', 'plain wide', () => d.close()));
     copy.focus();
   }
 
   function combine(mine, theirs) {
-    const both = clean({ ...mine, ratings: { ...mine.ratings, ...theirs.ratings } });
+    const both = clean({ ...mine, ratings: { ...mine.ratings, ...theirs.ratings }, tiers: { ...mine.tiers, ...theirs.tiers } });
     theirs.groups.forEach(g => {
       const match = both.groups.find(m => m.name === g.name);
       if (match) match.members = [...new Set([...match.members, ...g.members])];
@@ -328,35 +350,35 @@ const PokemonStore = (() => {
       try { found = await call('GET', code); theirs = decode(found.data); }
       catch (e) {
         arriving = false;
-        return e.status === 404 ? problem('That link didn\u2019t work', 'No saved progress was found for it, so part of it may have been cut off. Nothing here has changed.')
-          : problem('Can\u2019t reach your progress', 'Check your connection, then reload this page. Your progress is still saved, and nothing here has changed.');
+        return e.status === 404 ? problem('Link not found', 'Nothing was changed.')
+          : problem('Can\u2019t connect', 'Check your connection and reload. Nothing was changed.');
       }
       arriving = false;
     } else {
       forget();
       try { theirs = decode(decodeURIComponent(code)); }
-      catch { return problem('That link didn\u2019t work', 'It looks incomplete, so part of it may have been cut off. Nothing here has changed.'); }
+      catch { return problem('Link not found', 'Nothing was changed.'); }
     }
     const mine = load();
     const use = (state, message) => {
       state.names = mine.names;
       state.order = mine.order;
       if (found) setCloud(code, found.version, found.data);
-      if (!save(state)) message = 'This browser isn\u2019t keeping your choices, so hold on to your link.';
+      if (!save(state)) message = 'This browser isn\u2019t saving. Keep your link.';
       markSaved(theirs);
       loaded(state);
       toast(message);
     };
-    const nothingLost = Object.keys(mine.ratings).every(id => mine.ratings[id] === theirs.ratings[id])
+    const nothingLost = ['ratings', 'tiers'].every(key => Object.keys(mine[key]).every(id => mine[key][id] === theirs[key][id]))
       && mine.groups.every(g => { const t = theirs.groups.find(x => x.name === g.name); return t && g.members.every(n => t.members.includes(n)); });
-    if (nothingLost && (found || !cloud())) return use(theirs, `Welcome back. ${sorted(theirs)}.`);
-    const d = dialog('Which progress do you want?',
-      text(`Your link has ${sorted(theirs)}. This browser already has ${sorted(mine)}, and they don\u2019t match.`),
-      button('Combine them', 'main-button', () => { d.close(); use(combine(mine, theirs), 'Combined.'); }),
-      make('p', { className: 'small', textContent: 'Keeps both. Where they disagree, the link wins.' }),
-      button('Use the link only', 'wide-button', () => { d.close(); use(theirs, 'Loaded from your link.'); }),
-      button('Keep what\u2019s here', 'wide-button', () => { d.close(); forget(); }));
+    if (nothingLost && (found || !cloud())) return use(theirs, `Loaded. ${sorted(theirs)}.`);
+    const d = dialog('Which progress?',
+      text(`Link: ${sorted(theirs)}. This browser: ${sorted(mine)}.`),
+      button('Combine', 'main-button', () => { d.close(); use(combine(mine, theirs), 'Combined.'); }),
+      make('p', { className: 'small', textContent: 'Where they differ, the link is used.' }),
+      button('Use link', 'wide-button', () => { d.close(); use(theirs, 'Loaded.'); }),
+      button('Use this browser', 'wide-button', () => { d.close(); forget(); }));
   }
 
-  return { KEY, RATINGS, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
+  return { KEY, labels, marks, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
 })();

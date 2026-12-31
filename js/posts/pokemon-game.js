@@ -1,9 +1,9 @@
 /* Pokemon game: meet them one at a time in different settings, and swipe.
    Ratings go straight into PokemonStore, so the sorter always shows the same choices. */
 (() => {
-  const { REGIONS, TYPES, make, icon } = PokemonStore;
+  const { labels, marks, REGIONS, TYPES, make, icon } = PokemonStore;
   const { SCENES } = PokemonScenes;
-  const GAME_KEY = 'pokemon-game-v1', STINT = 8, NUDGE = 25;
+  const GAME_KEY = 'pokemon-game-v1', STINT = 8;
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -17,8 +17,9 @@
   } catch { /* first visit */ }
   const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
 
-  let queue = [], current = 0, playing = false, nudgedAt = 0, hintLeft = 1;
-  const undoList = [];
+  let queue = [], current = 0, playing = false;
+  const undoList = [], skipped = new Set();   // skipped only lasts for this trip
+  const tiered = () => state.scale === 'tiers';
 
   const inPack = (id, by, value) => by === 'gen' ? POKEMON[id - 1][1] === value : POKEMON[id - 1][2].includes(value);
   const picked = () => state.by === 'gen' ? state.gens : state.games;
@@ -26,7 +27,7 @@
   const pool = () => all.filter(id => picked().some(v => inPack(id, state.by, v)));
   const waiting = () => {
     const met = new Set(trip.met);
-    return pool().filter(id => trip.again ? !met.has(id) : !state.ratings[id]);
+    return pool().filter(id => !skipped.has(id) && (trip.again ? !met.has(id) : !marks(state)[id]));
   };
 
   // Read fresh before each change, so a sorter open in another tab is never overwritten.
@@ -100,13 +101,6 @@
     queue = shuffle(next.ids).slice(0, STINT);
     queue.forEach(preload);
 
-    const due = PokemonStore.unsaved(state);
-    if (!first && due >= NUDGE && due - nudgedAt >= NUDGE) {
-      nudgedAt = due;
-      $('hint').textContent = 'Tap Save to get a link that keeps your progress';
-      $('hint').hidden = false;
-      hintLeft = 4;
-    }
     if (trip.scene !== from || first) changeScene();
     show(queue.shift());
   }
@@ -157,6 +151,7 @@
   function place(x, y) {
     $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 22}deg)` : '';
     $('scene').style.setProperty('--pan', `${Math.max(-10, Math.min(10, -x / 14))}px`);
+    if (tiered()) return;
     $('stamp-up').style.opacity = Math.max(0, Math.min(1, (x - 25) / 65));
     $('stamp-down').style.opacity = Math.max(0, Math.min(1, (-x - 25) / 65));
   }
@@ -165,10 +160,10 @@
     const id = current;
     current = 0;
     leaveScreen(rating);
-    undoList.push([id, state.ratings[id]]);
-    change(s => { s.ratings[id] = rating; });
-    if (trip.again) { trip.met.push(id); keepTrip(); }
-    if (--hintLeft <= 0) $('hint').hidden = true;
+    undoList.push([id, marks(state)[id]]);
+    if (rating === 'skip') skipped.add(id);
+    else change(s => { marks(s)[id] = rating; });
+    if (trip.again && rating !== 'skip') { trip.met.push(id); keepTrip(); }
     if (!queue.length) return travel();
     $('scene').classList.remove('walk');
     void $('scene').offsetWidth;
@@ -184,15 +179,17 @@
     copy.style.cssText = `width:${size}px;height:${size}px;left:${box.x + (box.width - size) / 2}px;top:${box.y + (box.height - size) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
     $('field').append(copy);
     void copy.offsetWidth;
-    copy.style.transform = rating === 'up' ? 'translateX(110vw) rotate(24deg)' : rating === 'down' ? 'translateX(-110vw) rotate(-24deg)' : 'translateY(-18%) scale(.45)';
-    copy.style.opacity = rating === 'meh' ? 0 : 0.9;
+    const slot = tiered() && rating !== 'skip' && document.querySelector(`[data-rate=${rating}]`).getBoundingClientRect();
+    if (slot) copy.style.transform = `translate(${slot.x + slot.width / 2 - box.x - box.width / 2}px, ${slot.y + slot.height / 2 - box.y - box.height / 2}px) scale(.1)`;
+    else copy.style.transform = rating === 'up' ? 'translateX(110vw) rotate(24deg)' : rating === 'down' ? 'translateX(-110vw) rotate(-24deg)' : 'translateY(-18%) scale(.45)';
+    copy.style.opacity = rating === 'up' || rating === 'down' ? 0.9 : slot ? 0.4 : 0;
     setTimeout(() => copy.remove(), 420);
   }
   function undo() {
     if (!undoList.length) return;
     const [id, before] = undoList.pop();
     if (current) queue.unshift(current);
-    change(s => { if (before) s.ratings[id] = before; else delete s.ratings[id]; });
+    if (!skipped.delete(id)) change(s => { if (before) marks(s)[id] = before; else delete marks(s)[id]; });
     trip.met = trip.met.filter(n => n !== id);
     keepTrip();
     show(id);
@@ -207,13 +204,17 @@
   });
   $('field').addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id || !current) return;
-    place(e.clientX - drag.x, (e.clientY - drag.y) * 0.35);
+    place(e.clientX - drag.x, (e.clientY - drag.y) * (tiered() ? 0.8 : 0.35));
+    if (tiered()) lightUp(tierUnder(e.clientX, e.clientY));
   });
   $('field').addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, speed = Math.abs(dx) / Math.max(1, e.timeStamp - drag.t);
     drag = null;
-    if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && speed > 0.45))) return choose(dx > 0 ? 'up' : 'down');
+    lightUp(null);
+    const tier = Math.hypot(dx, dy) > 30 && tierUnder(e.clientX, e.clientY);
+    if (tier) return choose(tier.dataset.rate);
+    if (!tiered() && Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && speed > 0.45))) return choose(dx > 0 ? 'up' : 'down');
     place(0, 0);
     if (Math.hypot(dx, dy) < 8) {
       $('mon').classList.remove('hop');
@@ -221,16 +222,34 @@
       $('mon').classList.add('hop');
     }
   });
-  $('field').addEventListener('pointercancel', () => { drag = null; place(0, 0); });
-  document.querySelectorAll('[data-rate]').forEach(b => {
-    if (b.dataset.rate !== 'meh') b.append(icon(b.dataset.rate));
-    b.addEventListener('click', () => choose(b.dataset.rate));
-  });
+  $('field').addEventListener('pointercancel', () => { drag = null; lightUp(null); place(0, 0); });
+  function drawChoices() {
+    const options = tiered() ? [...Object.keys(labels(state)), 'skip'] : ['down', 'meh', 'up'];
+    $('choices').classList.toggle('tiers', tiered());
+    $('choices').replaceChildren(...options.map(r => {
+      const b = make('button', { type: 'button' }, r === 'meh' || r === 'skip' ? 'Pass' : icon(r));
+      b.dataset.rate = r;
+      if (r !== 'meh' && r !== 'skip') b.setAttribute('aria-label', labels(state)[r]);
+      b.addEventListener('click', () => choose(r));
+      return b;
+    }));
+  }
+  // In tiers, the button nearest a finger that has reached the row.
+  function tierUnder(x, y) {
+    const buttons = [...$('choices').children];
+    if (!tiered() || y < buttons[0].getBoundingClientRect().top - 24) return null;
+    const away = b => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x); };
+    return buttons.reduce((a, b) => away(b) < away(a) ? b : a);
+  }
+  const lightUp = target => [...$('choices').children].forEach(b => b.classList.toggle('over', b === target));
   ['up', 'down'].forEach(r => $('stamp-' + r).append(icon(r)));
   $('undo').addEventListener('click', undo);
   addEventListener('keydown', e => {
     if (!playing || document.querySelector('dialog[open]')) return;
-    const rating = { ArrowRight: 'up', ArrowLeft: 'down', ArrowDown: 'meh', ArrowUp: 'meh' }[e.key];
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const letter = e.key.toUpperCase();
+    const rating = tiered() ? (Object.hasOwn(labels(state), letter) ? letter : e.key === 'ArrowDown' && 'skip')
+      : { ArrowRight: 'up', ArrowLeft: 'down', ArrowDown: 'meh', ArrowUp: 'meh' }[e.key];
     if (rating && !e.repeat) { e.preventDefault(); choose(rating); }
   });
 
@@ -242,7 +261,7 @@
     $('by-game').setAttribute('aria-pressed', !byGen);
     const packs = byGen ? REGIONS.map((r, i) => [i + 1, `Generation ${i + 1}`, r]) : POKEMON_GAMES.map(([name], i) => [i, name, '']);
     $('packs').replaceChildren(...packs.map(([value, title, region]) => {
-      const ids = all.filter(id => inPack(id, state.by, value)), done = ids.filter(id => state.ratings[id]).length;
+      const ids = all.filter(id => inPack(id, state.by, value)), done = ids.filter(id => marks(state)[id]).length;
       const fill = make('div');
       fill.style.width = `${done / ids.length * 100}%`;
       const b = make('button', { type: 'button', className: 'pack' });
@@ -251,7 +270,7 @@
         face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
         return face;
       })));
-      b.append(make('strong', { textContent: title }), make('small', { textContent: `${region ? region + ', ' : ''}${done} of ${ids.length} sorted` }), make('div', { className: 'track' }, fill));
+      b.append(make('strong', { textContent: title }), make('small', { textContent: `${region ? region + ', ' : ''}${done} of ${ids.length}` }), make('div', { className: 'track' }, fill));
       b.setAttribute('aria-pressed', picked().includes(value));
       b.addEventListener('click', () => {
         const key = state.by === 'gen' ? 'gens' : 'games';
@@ -262,6 +281,7 @@
       });
       return b;
     }));
+    document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     $('again').checked = trip.again;
     drawGo();
     drawSave();
@@ -269,13 +289,21 @@
   function drawGo() {
     const n = waiting().length;
     $('go').disabled = !n;
-    $('go').textContent = n ? `Head out and meet ${n.toLocaleString('en-US')}` : picked().length ? 'All sorted. Pick another pack.' : 'Pick a pack to start';
+    $('go').textContent = n ? `Start (${n.toLocaleString('en-US')})` : 'Start';
   }
   ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
+  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => {
+    change(s => { s.scale = b.dataset.scale; });
+    trip.met = [];
+    keepTrip();
+    drawStart();
+  }));
   $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
   $('go').addEventListener('click', () => {
     playing = true;
     undoList.length = 0;
+    skipped.clear();
+    drawChoices();
     $('start').hidden = true;
     $('play').hidden = false;
     travel(true);
@@ -285,6 +313,7 @@
     current = 0;
     state = PokemonStore.load();
     $('finish').hidden = $('play').hidden = true;
+    skipped.clear();
     $('start').hidden = false;
     drawStart();
   }
@@ -293,18 +322,24 @@
   function finish() {
     playing = false;
     if (trip.again) { trip.met = []; keepTrip(); }
-    const ids = pool(), count = r => ids.filter(id => state.ratings[id] === r).length;
-    $('finish-line').textContent = `From these packs: ${count('up')} thumbs up, ${count('meh')} neutral and ${count('down')} thumbs down.`;
+    const ids = pool(), count = r => ids.filter(id => marks(state)[id] === r).length;
+    $('finish-line').textContent = Object.entries(labels(state)).map(([r, label]) => `${count(r)} ${tiered() ? label : label.toLowerCase()}`).join(', ')
+      + (skipped.size ? `, ${skipped.size} passed` : '');
     $('play').hidden = true;
     $('finish').hidden = false;
   }
 
   /* ---------- keeping progress ---------- */
-  const openSave = () => PokemonStore.openSave(state, () => { nudgedAt = 0; drawSave(); });
+  const openSave = () => PokemonStore.openSave(state, drawSave);
   ['save', 'start-save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
   // Changes from another device arrive quietly, without interrupting a trip.
-  const updated = () => { if (playing) state = PokemonStore.load(); else openStart(); };
+  const updated = () => {
+    if (!playing) return openStart();
+    const { scale } = state;
+    state = PokemonStore.load();
+    if (state.scale !== scale) openStart();   // another device switched scales
+  };
   addEventListener('pageshow', e => { if (e.persisted) openStart(); });
   addEventListener('hashchange', () => PokemonStore.receive(loaded));
 

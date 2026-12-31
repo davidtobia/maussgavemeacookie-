@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=5">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=5">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=6">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=6">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
@@ -38,11 +38,15 @@
     <select id="order">
       <option value="number">Generation</option>
       <option value="rating">My ratings</option>
-      <option value="color">Pokémon color</option>
+      <option value="color">Color</option>
       <option value="type">Type</option>
       <option value="name">Name</option>
     </select>
     <button type="button" id="tidy" class="plain" hidden>Re-sort</button>
+    <div class="switch small-switch" role="group" aria-label="Rate with">
+      <button type="button" data-scale="thumbs">Thumbs</button>
+      <button type="button" data-scale="tiers">Tiers</button>
+    </div>
   </div>
   <main id="grid"></main>
   <p class="empty" id="empty" hidden></p>
@@ -104,7 +108,7 @@
 
   <dialog id="more-dialog" aria-labelledby="more-title">
     <h2 id="more-title">More</h2>
-    <a class="wide-button link" href="game.html">Play the game</a>
+    <a class="wide-button link" href="game.html">Game</a>
     <label class="check"><input type="checkbox" id="show-names"> Show names under the icons</label>
     <button type="button" class="wide-button" id="rest-meh"></button>
     <button type="button" class="wide-button" id="copy-list">Copy my lists as text</button>
@@ -115,8 +119,8 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="data.js?v=5"></script>
-  <script src="../../js/posts/pokemon-store.js?v=5"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=5"></script>
+  <script src="data.js?v=6"></script>
+  <script src="../../js/posts/pokemon-store.js?v=6"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=6"></script>
 </body>
 </html>

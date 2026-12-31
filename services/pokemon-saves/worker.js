@@ -8,7 +8,7 @@ import { DurableObject } from 'cloudflare:workers';
 const BASE = '/api/pokemon-saves';
 const MAX_DATA = 12000;        // a full save with several big groups is well under this
 const NEW_PER_DAY = 1000;      // stops a script from filling the storage
-const DATA = /^1\.[\w-]*\.[\w-]+$/;
+const DATA = /^[12]\.[\w-]*\.[\w-]+$/;
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const newId = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);

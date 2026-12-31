@@ -41,3 +41,13 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
   dialog { inset: 0; margin: auto; width: 30rem; height: fit-content; border-radius: 16px; }
 }
 .link { display: grid; place-items: center; color: var(--color-text); text-decoration: none; }
+/* Tiers. --c colors a tier's button, badge and tile. */
+[data-tool=S], [data-rate=S], [data-rating=S] { --c: #b3282d; }
+[data-tool=A], [data-rate=A], [data-rating=A] { --c: #b8530f; }
+[data-tool=B], [data-rate=B], [data-rating=B] { --c: #8a6d00; }
+[data-tool=C], [data-rate=C], [data-rating=C] { --c: #2f6b3c; }
+[data-tool=D], [data-rate=D], [data-rating=D] { --c: #2b5fa8; }
+[data-tool=F], [data-rate=F], [data-rating=F] { --c: #6b4a8a; }
+.tier { font-weight: 800; line-height: 1; }
+.small-switch { flex: none; grid-auto-flow: column; }
+.small-switch button { padding: 0 .7rem; font-size: .9rem; }

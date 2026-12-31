@@ -41,12 +41,16 @@ header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-are
 .types span { padding: .1rem .7rem; border-radius: 99px; color: #fff; font-size: .8rem; font-weight: 600; }
 
 footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(safe-area-inset-bottom)); pointer-events: none; }
-#hint { width: fit-content; margin: 0 auto .7rem; padding: .35rem .9rem; border-radius: 99px; background: rgb(20 14 36 / .78); color: #fff; font-size: .85rem; }
 .choices { display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
 .choices button { pointer-events: auto; width: 76px; height: 76px; display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; touch-action: manipulation; }
 .choices button:active { transform: scale(.92); }
 .choices svg { width: 34px; fill: #fff; }
 .choices [data-rate=up] { background: var(--up); } .choices [data-rate=meh] { background: var(--meh); width: 66px; height: 66px; } .choices [data-rate=down] { background: var(--down); }
+.choices.tiers { gap: 5px; margin: 0 -.4rem; }
+.choices.tiers button { flex: 1; min-width: 0; max-width: 72px; width: auto; height: 60px; border-width: 3px; border-radius: 14px; background: var(--c); font-size: 1.5rem; transition: transform .12s; }
+.choices.tiers [data-rate=skip] { --c: rgb(20 14 36 / .85); font-size: .85rem; }
+.choices.tiers .over { transform: translateY(-14px) scale(1.18); }
+.rate-with { display: flex; align-items: center; justify-content: center; margin-top: .75rem; }
 #play :focus-visible { outline: 3px solid #f4c553; outline-offset: 2px; }
 
 .sheet { position: fixed; inset: auto 0 0; z-index: 4; max-height: 86dvh; overflow-y: auto; padding: 1.4rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--color-background); }
@@ -71,8 +75,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
   .sheet { inset: 0; margin: auto; width: 40rem; height: fit-content; border-radius: 18px; }
 }
 @media (max-height: 560px) {
-  .plate h1 { font-size: 1.2rem; } #kind, #hint { display: none; }
-  .choices button, .choices [data-rate=meh] { width: 56px; height: 56px; }
+  .plate h1 { font-size: 1.2rem; } #kind,   .choices button, .choices [data-rate=meh] { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #scene.walk, #mon.ready img, #mon.hop img { animation: none; }
