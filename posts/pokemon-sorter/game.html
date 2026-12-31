@@ -9,7 +9,7 @@
   <!-- What shows when someone texts the link. No og:url, because the part after the # has to survive. -->
   <meta property="og:title" content="Pokemon Sorter">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg?v=36">
+  <meta property="og:image" content="https://maussgavemeacookie.com/posts/pokemon-sorter/preview.jpg?v=37">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -17,9 +17,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Fraunces:wght@600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=36">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=36">
-  <link rel="stylesheet" href="../../css/posts/pokemon-ds.css?v=36">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=37">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=37">
+  <link rel="stylesheet" href="../../css/posts/pokemon-ds.css?v=37">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
@@ -68,23 +68,18 @@
   <canvas id="drift" aria-hidden="true"></canvas>
 
   <div class="top" id="top">
-    <!-- The same two rows at the top of the game, the sorter and the top fives. -->
-    <div class="top-bar">
-      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 0h4v2h-4zM8 2h8v2h-8zM6 4h12v2h-12zM4 6h16v2h-16zM2 8h20v2h-20zM0 10h24v2h-24zM2 12h20v2h-20zM2 14h6v2h-6zM16 14h6v2h-6zM2 16h6v2h-6zM16 16h6v2h-6zM2 18h6v2h-6zM16 18h6v2h-6zM2 20h6v2h-6zM16 20h6v2h-6z"/></svg></a>
-      <nav class="pages" aria-label="Pages">
-        <a class="play" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 0h2v2h-2zM6 2h6v2h-6zM6 4h10v2h-10zM6 6h14v2h-14zM6 8h16v2h-16zM6 10h16v2h-16zM6 12h14v2h-14zM6 14h10v2h-10zM6 16h6v2h-6zM6 18h2v2h-2z"/></svg><span>Game</span></a>
-        <a href="./">Sorter</a>
-        <a href="top.html">Top fives</a>
-      </nav>
-      <button type="button" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 0h4v2h-4zM2 2h2v2h-2zM6 2h12v2h-12zM20 2h2v2h-2zM2 4h20v2h-20zM4 6h16v2h-16zM2 8h8v2h-8zM14 8h8v2h-8zM0 10h8v2h-8zM16 10h8v2h-8zM0 12h8v2h-8zM16 12h8v2h-8zM2 14h8v2h-8zM14 14h8v2h-8zM4 16h16v2h-16zM2 18h20v2h-20zM2 20h2v2h-2zM6 20h12v2h-12zM20 20h2v2h-2zM10 22h4v2h-4z"/></svg></button>
-    </div>
+    <!-- One row, the same on every page. The menu along the bottom is pokemon-dock.js. -->
     <div class="bar">
+      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 0h4v2h-4zM8 2h8v2h-8zM6 4h12v2h-12zM4 6h16v2h-16zM2 8h20v2h-20zM0 10h24v2h-24zM2 12h20v2h-20zM2 14h6v2h-6zM16 14h6v2h-6zM2 16h6v2h-6zM16 16h6v2h-6zM2 18h6v2h-6zM16 18h6v2h-6zM2 20h6v2h-6zM16 20h6v2h-6z"/></svg></a>
       <button type="button" class="progress" id="see"><span class="see">See progress</span><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span></button>
       <button type="button" id="create-graphic" disabled>Create graphic</button>
       <button type="button" id="undo" disabled>Undo</button>
       <button type="button" id="save" class="save-button">Save</button>
+      <button type="button" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 0h4v2h-4zM2 2h2v2h-2zM6 2h12v2h-12zM20 2h2v2h-2zM2 4h20v2h-20zM4 6h16v2h-16zM2 8h8v2h-8zM14 8h8v2h-8zM0 10h8v2h-8zM16 10h8v2h-8zM0 12h8v2h-8zM16 12h8v2h-8zM2 14h8v2h-8zM14 14h8v2h-8zM4 16h16v2h-16zM2 18h20v2h-20zM2 20h2v2h-2zM6 20h12v2h-12zM20 20h2v2h-2zM10 22h4v2h-4z"/></svg></button>
     </div>
   </div>
+
+  <nav id="dock"></nav>
 
   <main id="play" hidden>
     <div id="field">
@@ -116,7 +111,10 @@
       <button type="button" id="how-many">How many more?</button>
       <button type="button" id="pass" data-rate="skip">Pass</button>
       </div>
-      <a class="switch-to" href="./">Change to faster sorting</a>
+      <div class="switches">
+        <a class="switch-to" href="./#boxes">Change to faster sorting</a>
+        <button type="button" class="switch-to" id="see-too">See progress</button>
+      </div>
       <div class="choices" id="choices">
       </div>
     </footer>
@@ -163,31 +161,32 @@
         <h1>POKEMON SORTER</h1>
         <div>
           <button type="button" id="welcome-play">Play Game <small>(sort one by one)</small></button>
-          <a href="./">Sort Pokemon <small>(sort faster)</small></a>
+          <a href="./#boxes">Sort Pokemon <small>(sort faster)</small></a>
           <a href="top.html">Make Top Fives</a>
         </div>
       </div>
     </section>
   </div>
 
-  <script src="../../js/posts/pokemon-fold.js?v=36"></script>
-  <script src="../../js/posts/pokemon-count.js?v=36"></script>
-  <script src="data.js?v=36"></script>
-  <script src="../../js/posts/pokemon-store.js?v=36"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=36"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=36"></script>
-  <script src="../../js/posts/pokemon-settings.js?v=36"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=36"></script>
-  <script src="../../js/posts/pokemon-compare.js?v=36"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=36"></script>
-  <script src="../../js/posts/pokemon-sound.js?v=36"></script>
-  <script src="../../js/posts/pokemon-music.js?v=36"></script>
-  <script src="../../js/posts/pokemon-cards.js?v=36"></script>
-  <script src="../../js/posts/pokemon-finale.js?v=36"></script>
-  <script src="../../js/posts/pokemon-game.js?v=36"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=36"></script>
-  <script src="../../js/posts/pokemon-intro-sound.js?v=36"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=36"></script>
+  <script src="../../js/posts/pokemon-fold.js?v=37"></script>
+  <script src="../../js/posts/pokemon-count.js?v=37"></script>
+  <script src="data.js?v=37"></script>
+  <script src="../../js/posts/pokemon-store.js?v=37"></script>
+  <script src="../../js/posts/pokemon-dock.js?v=37"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=37"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=37"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=37"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=37"></script>
+  <script src="../../js/posts/pokemon-compare.js?v=37"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=37"></script>
+  <script src="../../js/posts/pokemon-sound.js?v=37"></script>
+  <script src="../../js/posts/pokemon-music.js?v=37"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=37"></script>
+  <script src="../../js/posts/pokemon-finale.js?v=37"></script>
+  <script src="../../js/posts/pokemon-game.js?v=37"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=37"></script>
+  <script src="../../js/posts/pokemon-intro-sound.js?v=37"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=37"></script>
 
   <!-- GoatCounter Analytics -->
   <script data-goatcounter="https://maussgavemeacookie.goatcounter.com/count"
