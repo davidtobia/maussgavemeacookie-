@@ -6,7 +6,7 @@ const PokemonStory = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, art, any, mix } = M;
   const WORDS = {};
   const DRAFT = 'pokemon-story-words';
-  const slots = new Map(), scenes = {}, chapters = [];
+  const slots = new Map(), scenes = {}, chapters = [], items = {};
   const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { return {}; } };
   const written = key => { const d = draft(); return d[key]?.length ? d[key] : WORDS[key] || null; };
   function write(key, lines) { const d = draft(); if (lines.length) d[key] = lines; else delete d[key]; try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { toast('This browser isn\u2019t saving. Copy your words before you leave.'); } }
@@ -76,7 +76,7 @@ const PokemonStory = (() => {
     }
     const spot = e => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) / H * HIGH, (e.clientY - b.top) / H * HIGH]; };
     el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ } hands.down?.(...spot(e)); });
-    el.addEventListener('pointermove', e => hands.move?.(...spot(e)));
+    el.addEventListener('pointermove', e => { hands.move?.(...spot(e)); if (e.pointerType === 'mouse') hands.hover?.(...spot(e)); });
     ['pointerup', 'pointercancel'].forEach(kind => el.addEventListener(kind, e => hands.up?.(...spot(e))));
 
     const save = () => M.change(p => { p.story = JSON.parse(JSON.stringify(story)); });
@@ -138,6 +138,8 @@ const PokemonStory = (() => {
         hands = {};
         g.resized = null;
         g.goalText = '';
+        g.handed = g.ironing = g.tryOn = g.lightIt = g.useRope = null;
+        el.style.cursor = '';
         tools = [];
         layer.replaceChildren();
         layer.classList.remove('held');
@@ -203,44 +205,123 @@ const PokemonStory = (() => {
       menu, quit
     };
 
-    /* A place to walk around in. things(): [{ x, label, y, run }], and tapping one walks there first. */
-    g.walk = function ({ wide, start, wear, size: tall = 150, floor = 520, back, draw, front, things, speed = 260, low = 40, high }) {
-      let x = start, to = start, then = null, face = 1, busy = 0, stepping = 0, tags = [], cam = 0;
+    /* ---------- what you're carrying, and what it does to you ---------- */
+    // Things you own are flags like bcoffee6, with how much is left. The one in your hand is xcoffee.
+    const body = { sip: 0, next: 9, rumble: 0, growl: 8, hop: 0, puff: 0, ease: 0 };
+    g.body = body;
+    Object.defineProperty(g, 'hand', { get: () => Object.keys(items).find(key => g.has('x' + key)) || '' });
+    const owned = () => Object.keys(items).filter(key => g.num('b' + key));
+    const holdIt = key => { story.flags = story.flags.filter(f => !(f[0] === 'x' && items[f.slice(1)])); if (key) story.flags.push('x' + key); save(); g.handed?.(); };
+    g.carry = (key, n = 1) => { g.num('b' + key, n); holdIt(key); };
+    g.lose = key => { g.num('b' + key, 0); holdIt(g.hand === key ? owned()[0] : g.hand); };
+    g.useHand = () => { const key = g.hand; if (key && body.sip <= 0) items[key].use?.(g); };
+    // A sip: more coffee means faster, and a stomach that complains.
+    g.sip = key => { const it = items[key], left = g.num('b' + key); if (left < 2) return; body.sip = .8; body.next = 11; M.sound('glug'); g.num('b' + key, left - 1); g.num('buzz', Math.max(0, Math.min(6, g.num('buzz') + (it.buzz || 0)))); g.num('tummy', Math.max(0, Math.min(8, g.num('tummy') + (it.tummy || 0)))); if (it.hop) body.hop = 12; g.handed?.(); };
+    g.speed = () => (1 + g.num('buzz') * .13) * (body.rumble > 0 ? .4 : 1) * (items[g.hand]?.heavy ? .82 : 1);
+    g.live = living;
+    g.words = (key, otherwise) => { const w = written(key); return w ? names(w.join(' ')) : otherwise; };
+    function living(dt) {
+      body.sip -= dt; body.rumble -= dt; body.hop -= dt; body.puff -= dt; body.ease += dt;
+      const key = g.hand;
+      if (items[key]?.drink && g.num('b' + key) > 1 && (body.next -= dt) < 0) g.sip(key);
+      if (body.ease > 24) { body.ease = 0; if (g.num('buzz')) g.num('buzz', g.num('buzz') - 1); }
+      const t = g.num('tummy');
+      if (t >= 3 && (body.growl -= dt) < 0) { body.growl = 15 - t; body.rumble = 1.4; M.sound('grr'); }
+    }
+    // The main character, with what's in their hand, shaking when their stomach does.
+    g.me = (k, look, x, y, size, o = {}) => {
+      const face = o.flip === false ? -1 : 1, key = g.hand, it = items[key], shake = body.rumble > 0 ? Math.sin(g.t * 46) * 3 : 0, drinking = body.sip > 0 && it?.drink;
+      k.mon(look, x + shake, y, size, { ...o, turn: (o.turn || 0) - (drinking ? face * .13 : 0), tall: (o.tall || 1) * (body.rumble > 0 ? .94 : 1) });
+      if (it) { const { c } = k; c.save(); c.translate(x + face * size * (drinking ? .24 : .34) + shake, y - (o.lift || 0) - size * (drinking ? .62 : .36)); c.scale(face * size / 150, size / 150); if (drinking) c.rotate(-1.1); it.draw(k, g, g.t); c.restore(); }
+      if (body.rumble > 0) for (let i = 0; i < 3; i++) { const { c } = k, q = (g.t * 1.4 + i / 3) % 1, X = x + (i - 1) * size * .3, Y = y - size * .35 - q * 34; c.globalAlpha = 1 - q; k.line('#22222b', 7, [X - 9, Y], [X - 3, Y - 7], [X + 3, Y + 5], [X + 9, Y - 3]); k.line('#f8b038', 3.5, [X - 9, Y], [X - 3, Y - 7], [X + 3, Y + 5], [X + 9, Y - 3]); c.globalAlpha = 1; }
+    };
+    // What's in your hand, along the bottom: tap it to use it.
+    function handBar() {
+      const el = make('div', { className: 'in-hand' });
+      const draw = () => {
+        const key = g.hand, it = items[key], bag = owned();
+        el.hidden = !it;
+        if (!it) return;
+        const pic = make('canvas', { width: 88, height: 88 }), x = pic.getContext('2d'), left = g.num('b' + key), verb = typeof it.verb === 'function' ? it.verb(g) : it.verb;
+        x.translate(44, 46); x.scale(1.35, 1.35); it.draw(brush(x, 88), g, 0);
+        const use = button('', 'use', g.useHand);
+        use.append(pic, make('span', {}, make('strong', { textContent: it.name }), make('small', { textContent: verb })), ...(it.full ? [make('i', { className: 'fill' }, make('b', { style: `height:${(left - 1) / (it.full - 1) * 100}%` }))] : []));
+        el.replaceChildren(use, ...(bag.length > 1 ? [button('Change', 'small-button', () => { holdIt(bag[(bag.indexOf(key) + 1) % bag.length]); M.sound('tap'); })] : []));
+      };
+      g.handed = draw;
+      draw();
+      return el;
+    }
+
+    /* A place to walk around in. things(): [{ x, y, label, run, box, exit, next, small }]. Tapping something, or its label,
+       walks there and uses it. box: where it is, x0 y0 x1 y1. exit: it leads somewhere. next: it's what to do now.
+       small: something to try, with no label until you're near. hint(): what they think when nothing's happened for a while. */
+    g.walk = function ({ wide, start, wear, size: tall = 150, floor = 520, back, draw, front, things, speed = 260, low = 40, high, hint }) {
+      let x = start, to = start, then = null, face = 1, busy = 0, stepping = 0, tags = [], cam = 0, over = null, idle = 0, spot = null, slide = 0, thought = null;
       const world = () => Math.max(wide, view()), end = () => high ?? wide - 40;
       const dressed = () => ({ id: story.hero, ...wear() });
-      const layerOf = make('div', { className: 'tags' });
+      const layerOf = make('div', { className: 'tags' }), edges = [-1, 1].map(s => { const b = button(s < 0 ? '\u25c0' : '\u25b6', 'edge ' + (s < 0 ? 'to-left' : 'to-right'), () => { if (busy) return; idle = 0; then = null; to = Math.max(low, Math.min(end(), x + s * view() * .62)); }); b.setAttribute('aria-label', s < 0 ? 'Walk left' : 'Walk right'); return b; });
+      const holding = handBar(), boxOf = o => o.box || [o.x - 60, (o.y ?? 250) + 44, o.x + 60, floor];
       layer.append(layerOf);
-      async function run(thing) { busy++; layerOf.hidden = true; await thing.run(); busy--; layerOf.hidden = busy > 0; fresh(); }
+      const visit = thing => { if (busy) return; idle = 0; to = Math.max(low, Math.min(end(), thing.x)); then = thing; spot = null; };
+      async function run(thing) { busy++; layerOf.hidden = true; await thing.run(); busy--; layerOf.hidden = busy > 0; idle = 0; fresh(); }
       function fresh() {
-        tags = things().map(thing => { const b = button(thing.label, 'tag', () => { if (busy) return; to = Math.max(low, Math.min(end(), thing.x)); then = thing; }); b.thing = thing; return b; });
-        layerOf.replaceChildren(...tags);
+        tags = things().map(thing => { const b = button(thing.label, `tag${thing.exit ? ' exit' : ''}${thing.next ? ' next' : ''}`, () => visit(thing)); b.thing = thing; return b; });
+        thought = null;
+        layerOf.replaceChildren(...tags, ...edges, holding);
+        holding.isConnected && g.handed();
       }
       fresh();
+      // A thought over their head. Tapping it does something about it.
+      const think = (text, act) => { thought?.remove(); thought = button(text, 'thought', () => { thought?.remove(); thought = null; idle = 0; act?.(); }); layerOf.append(thought); };
+      const found = (px, py) => tags.map(b => b.thing).filter(o => { const [a, b, c, d] = boxOf(o); return px > a - 8 && px < c + 8 && py > b - 8 && py < d + 8; }).sort((p, q) => { const [a, b, c, d] = boxOf(p), [e, f, h, i] = boxOf(q); return (c - a) * (d - b) - (h - e) * (i - f); })[0];
+      // Corners around something that can be used.
+      function corners(k, thing, strong, t) {
+        const [a, b, d, e] = boxOf(thing), { c } = k, n = Math.min(26, (d - a) * .28, (e - b) * .28), p = 3 + Math.sin(t * 3.2) * 3, color = thing.next ? '#f8d038' : thing.exit ? '#7df0a0' : '#ffffff';
+        if (strong) { c.fillStyle = thing.next ? 'rgba(248,208,56,.2)' : 'rgba(255,255,255,.2)'; c.fillRect(a, b, d - a, e - b); }
+        c.globalAlpha = strong || thing.next ? 1 : .72;
+        [['#22222b', 9], [color, 4.5]].forEach(([col, w]) => [[a - p, b - p, 1, 1], [d + p, b - p, -1, 1], [a - p, e + p, 1, -1], [d + p, e + p, -1, -1]].forEach(([X, Y, sx, sy]) => k.line(col, w, [X, Y + n * sy], [X, Y], [X + n * sx, Y])));
+        c.globalAlpha = 1;
+      }
       g.stage((k, t, dt) => {
-        if (Math.abs(to - x) > 4) { const step = Math.sign(to - x) * Math.min(Math.abs(to - x), speed * dt); x += step; face = Math.sign(step) || face; stepping += dt; } else { stepping = 0; if (then && !busy) { const thing = then; then = null; run(thing); } }
+        const quick = speed * g.speed();
+        if (Math.abs(to - x) > 4) { const step = Math.sign(to - x) * Math.min(Math.abs(to - x), quick * dt); x += step; face = Math.sign(step) || face; stepping += dt * g.speed(); idle = 0; } else { stepping = 0; spot = null; if (then && !busy) { const thing = then; then = null; run(thing); } }
+        if (!busy) { living(dt); idle += dt; if (idle > 9 && !thought && hint) { const h = hint(); if (h) think(...[].concat(h)); } }
         const v = view(), room = world();
         cam = Math.max(0, Math.min(room - v, x - v / 2));
-        const slide = room > wide ? 0 : cam;
+        slide = room > wide ? 0 : cam;
         g.lay(back.name, -slide, room, back.paint);
         c.save();
         c.translate(-slide, 0);
         draw?.(k, t, dt, x);
-        k.mon(g.ready(dressed()), x, floor, tall, { flip: face > 0, lift: stepping ? Math.abs(Math.sin(stepping * 11)) * 8 : 0, turn: stepping ? Math.sin(stepping * 11) * .04 : 0, tall: 1 + Math.sin(t * 2.4) * .008 });
+        if (!busy) tags.forEach(b => { if (!b.thing.small || over === b.thing || Math.abs(b.thing.x - x) < 130) corners(k, b.thing, over === b.thing || then === b.thing, t); else { const [a, q, d, e] = boxOf(b.thing), s = 5 + Math.sin(t * 4 + a) * 2; k.poly('#fff', [(a + d) / 2, (q + e) / 2 - s * 1.8], [(a + d) / 2 + s, (q + e) / 2], [(a + d) / 2, (q + e) / 2 + s * 1.8], [(a + d) / 2 - s, (q + e) / 2]); } });
+        if (spot !== null) { c.strokeStyle = '#f8d038'; c.lineWidth = 5; c.beginPath(); c.ellipse(spot, floor + 4, 20 + Math.sin(t * 8) * 5, 7, 0, 0, 7); c.stroke(); }
+        const hop = body.hop > 0 ? 3.2 : 1;
+        if (stepping && g.num('buzz') > 1) for (let i = 0; i < 3; i++) k.line('rgba(255,255,255,.75)', 4, [x - face * (70 + i * 10), floor - 34 - i * 28], [x - face * (104 + i * 10 + g.num('buzz') * 7), floor - 34 - i * 28]);
+        g.me(k, g.ready(dressed()), x, floor, tall, { flip: face > 0, lift: stepping ? Math.abs(Math.sin(stepping * 11)) * 8 * hop : 0, turn: stepping ? Math.sin(stepping * 11) * .04 : 0, tall: 1 + Math.sin(t * (2.4 + g.num('buzz'))) * .008 });
         front?.(k, t, dt, x);
         c.restore();
-        // Labels off to the side wait at the edge, and none covers another.
+        // Labels sit over what they name, and none covers another. What's out of sight is behind the arrows at the sides.
         const put = [], scale = H / HIGH;
-        tags.map(b => ({ b, px: (b.thing.x - slide) * scale })).sort((p, q) => Math.abs(p.px - W / 2) - Math.abs(q.px - W / 2)).forEach(({ b, px }) => {
-          const w = b.offsetWidth, h = b.offsetHeight, left = Math.max(4, Math.min(W - w - 4, px - w / 2));
-          let top = Math.max(52, (b.thing.y ?? 250) * scale);
+        tags.map(b => ({ b, px: (b.thing.x - slide) * scale })).sort((p, q) => !!q.b.thing.next - !!p.b.thing.next || Math.abs(p.px - W / 2) - Math.abs(q.px - W / 2)).forEach(({ b, px }) => {
+          const off = px < -10 ? 'left' : px > W + 10 ? 'right' : '', hide = b.thing.small ? Math.abs(b.thing.x - x) > 130 || off : off && !b.thing.next;
+          b.hidden = !!hide;
+          b.classList.toggle('left', off === 'left');
+          b.classList.toggle('right', off === 'right');
+          if (hide) return;
+          const w = b.offsetWidth, h = b.offsetHeight, left = Math.max(6, Math.min(W - w - 6, px - w / 2));
+          let top = Math.max(52, off ? H * .64 - h - 8 : (b.thing.y ?? 250) * scale);
           for (let n = 0; n < 14 && put.some(o => left < o[0] + o[2] + 4 && left + w + 4 > o[0] && top < o[1] + h + 4 && top + h + 4 > o[1]); n++) top += 8 + h * .5;
           put.push([left, top, w]);
           b.style.transform = `translate(${left}px, ${top}px)`;
-          b.classList.toggle('left', px < -10);
-          b.classList.toggle('right', px > W + 10);
         });
-      }, { down(px) { if (busy) return; then = null; const slide = world() > wide ? 0 : cam; to = Math.max(low, Math.min(end(), px + slide)); } });
-      return { fresh, get x() { return x; }, set x(n) { x = to = n; }, limit(n) { high = n; }, async busy(run) { busy++; layerOf.hidden = true; await run(); busy--; layerOf.hidden = busy > 0; fresh(); } };
+        edges[0].hidden = slide < 12 || wide <= v; edges[1].hidden = slide > room - v - 12 || wide <= v;
+        if (thought) { const w = thought.offsetWidth, px = (x - slide) * scale; thought.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, px - w * .3))}px, ${Math.max(50, (floor - tall) * scale - thought.offsetHeight - 26)}px)`; }
+      }, {
+        down(px, py) { if (busy) return; idle = 0; py += rise; const wx = px + slide; if (Math.abs(wx - x) < tall * .34 && py > floor - tall && py < floor + 10 && g.hand) return g.useHand(); const thing = found(wx, py); if (thing) return visit(thing); then = null; to = spot = Math.max(low, Math.min(end(), wx)); },
+        hover(px, py) { over = busy ? null : found(px + slide, py + rise) || null; el.style.cursor = over ? 'pointer' : ''; }
+      });
+      return { fresh, think, get x() { return x; }, set x(n) { x = to = n; }, limit(n) { high = n; }, async busy(run) { busy++; layerOf.hidden = true; await run(); busy--; layerOf.hidden = busy > 0; idle = 0; fresh(); } };
     };
 
     /* ---------- writing ---------- */
@@ -287,5 +368,5 @@ const PokemonStory = (() => {
 
   M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
     icon: ['............', '.....##.....', '....####....', '...######...', '..########..', '.##########.', '..########..', '..##.##.##..', '..##.##.##..', '..######.#..', '..######.#..', '............'] });
-  return { slots, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
+  return { slots, items, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
 })();

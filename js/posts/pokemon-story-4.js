@@ -20,7 +20,7 @@
       k.round('#3f6b52', 470, 392, 150, 96, 5); k.box('#345a45', 470, 392, 150, 18); k.oval('#22222a', 490, 490, 9, 9); k.oval('#22222a', 600, 490, 9, 9); for (let i = 0; i < 4; i++) k.round('#26242c', 640 + i * 14 - (i % 2) * 8, 440 + (i % 2) * 14, 40, 44, 14);
       k.box('#7a6a72', 700, 330, w - 700, 150); S.towers(k, 700, w, 340, 200, false); k.box('#d8d4c8', 990, 200, 260, 280); k.box('#3f6fa8', 990, 200, 260, 40); k.text('\u99c5', 1120, 221, 30, '#fff', ''); k.box('#f0dc98', 1040, 290, 160, 190); for (let i = 0; i < 6; i++) k.box('#b8b4a8', 1030 - i * 3, 470 - i * 8, 180 + i * 6, 6);
       k.wash(480, 600, '#5a5660', '#3e3b46'); for (let i = 0; i < 6; i++) k.oval('rgba(150,170,210,.18)', 60 + i * 230, 530 + (i % 3) * 20, 70, 9);
-    } }, draw(k) { motorbike(k, 850, 520, 1.15); }, things: () => [{ x: 850, y: 260, label: 'Motorcycle', run: bike }, { x: 1120, y: 130, label: 'Train', run: rails }] });
+    } }, draw(k) { motorbike(k, 850, 520, 1.15); }, things: () => [{ x: 850, y: 260, next: true, exit: true, label: 'Motorcycle', run: bike }, { x: 1120, y: 130, next: true, exit: true, label: 'Train', run: rails }] });
     async function bike() { await g.say('alley.bike', g.hero); const a = await g.ask('', [['pay', 'Leave \u00a52,000 for it'], ['take', 'Just take it'], ['no', 'Not that one']]); if (a === 'no') return; if (a === 'pay') g.pay(2000); else { g.flag('stole'); S.wanted(g); } g.go('bike'); }
     async function rails() { await g.say('alley.train', g.hero); if (await g.ask('', [['yes', 'Climb on top of the train'], ['no', 'Not that one']]) === 'yes') g.go('rails'); }
     await place.busy(async () => { await g.wait(400); await g.say('alley.start', g.hero); });
@@ -42,7 +42,7 @@
       k.wash(0, 480, '#2c3a72', '#b0648c', '#f8b478'); k.oval('#ffe0a0', 900, 330, 46, 46); S.towers(k, -20, w, 480, 190, false); k.line('#e85838', 5, [560, 470], [590, 250], [620, 470]); k.line('#f8f0e8', 4, [570, 400], [610, 400]); k.line('#e85838', 4, [590, 250], [590, 200]);
       k.box('#5a5868', 0, 440, w, 12); for (let x = 0; x < w; x += 60) k.box('#5a5868', x, 410, 6, 34); k.box('#5a5868', 0, 406, w, 6); k.box('#8d8a96', 40, 290, 130, 190); k.box('#5b6167', 70, 340, 70, 140);
       k.wash(480, 600, '#8b8794', '#6b6874'); c0(k);
-    } }, draw(k, t) { copter(k, 830, 512, 1.35, t); if (Math.sin(t * 5) > 0) k.oval('#ff6050', 590, 200, 6, 6); }, things: () => [{ x: 830, y: 270, label: 'Helicopter', run: async () => { await g.say('roof.copter', g.hero); g.go('fly'); } }] });
+    } }, draw(k, t) { copter(k, 830, 512, 1.35, t); if (Math.sin(t * 5) > 0) k.oval('#ff6050', 590, 200, 6, 6); }, things: () => [{ x: 830, y: 270, next: true, exit: true, label: 'Helicopter', run: async () => { await g.say('roof.copter', g.hero); g.go('fly'); } }] });
     function c0(k) { k.c.strokeStyle = '#f0ece0'; k.c.lineWidth = 7; k.c.beginPath(); k.c.ellipse(830, 545, 190, 42, 0, 0, 7); k.c.stroke(); k.text('H', 830, 548, 60, '#f0ece0', ''); }
     await place.busy(async () => { await g.wait(400); await g.say('roof.start', g.hero); });
   } });
@@ -175,7 +175,7 @@
           if (o.gone) { o.gone += dt; if (o.gone > 1.5) { list.splice(list.indexOf(o), 1); continue; } c.save(); c.translate(sx, sy - o.gone * 260 * s); c.rotate(o.gone * 9); thing(k, o, 0, 0, s * Math.max(.1, 1 - o.gone * .6), t); c.restore(); continue; }
           if (o.coin) { const w = Math.abs(Math.cos(t * 5 + o.z)) * 20 * s + 2; k.oval('#8a6a18', sx, sy - 40 * s, w + 3 * s, 23 * s); k.oval('#f8d038', sx, sy - 40 * s, w, 20 * s); }
           else thing(k, o, sx, sy, s, t);
-          if (!o.deco && !o.done && o.z < HERO_Z + .28 && o.z > HERO_Z - .3 && !end && Math.abs(o.x - x * .93) < (o.coin ? .34 : .3)) { o.done = true; if (o.coin) { got += 50; g.story.money += 50; M.sound('tick'); list.splice(list.indexOf(o), 1); } else if (h.hit()) { g.hud(); if (h.n <= 0) { end = true; g.wait(700).then(() => over(g, key)); } } }
+          if (!o.deco && !o.done && o.z < HERO_Z + .28 && o.z > HERO_Z - .3 && !end && Math.abs(o.x - x * .93) < (o.coin ? .36 : .26)) { o.done = true; if (o.coin) { got += 50; g.story.money += 50; M.sound('tick'); list.splice(list.indexOf(o), 1); } else if (h.hit()) { g.hud(); if (h.n <= 0) { end = true; g.wait(700).then(() => over(g, key)); } } }
         }
         if (!drawn) me();
         for (const s of [...shots]) { s.q += dt * 3.4; const z = s.o ? Math.max(.8, s.o.z) : 9, x1 = X(s.o ? s.o.x : s.x, z), y1 = Y(z) - 40 / z; shot(k, s.kind, m + s.x * half() * .75 / HERO_Z, Y(HERO_Z) - 90, x1, y1, Math.min(1, s.q), t); if (s.q >= 1) { shots.splice(shots.indexOf(s), 1); if (s.o && !s.o.gone) { s.o.gone = .01; M.sound('good'); if (s.kind === 'spark' || s.kind === 'fire') list.filter(o => o !== s.o && !o.coin && !o.deco && Math.abs(o.z - s.o.z) < 4).forEach(o => { o.gone = .01; }); } } }
@@ -204,7 +204,7 @@
     mark(g, 'train');
     const LONG = 36, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), left = make('span', {}), list = [], gaps = [], shots = [], FLOOR = 430;
     let far = 0, y = 0, vy = 0, duck = 0, time = 0, next = 900, end = false, playing = false, ready = 0, kind = S.moves(g)[0], fall = 0;
-    g.goal('Jump the gaps, duck the signals, and use your move on the police.');
+    g.goal('Jump the gaps. Duck the signals.');
     g.tools = [...g.tools, left];
     const jump = () => { if (y <= 0 && !end && playing && !fall) { vy = 640; M.sound('jump'); } }, low = () => { if (playing) duck = .75; }, use = () => { if (ready > 0 || end || !playing) return; ready = .9; M.sound('flip'); const at = Math.min(130, g.W * .26); shots.push({ q: 0, x: at + 30, o: list.filter(o => o.cop && !o.gone && o.x - far > 0 && o.x - far < g.W).sort((a, b) => a.x - b.x)[0] }); };
     const kinds = S.moves(g), swap = button(KINDS[kind].name, 'move', () => { use(); }), other = kinds.length > 1 ? button('Change', 'move', () => { kind = kinds[(kinds.indexOf(kind) + 1) % kinds.length]; swap.textContent = KINDS[kind].name; swap.style.setProperty('--k', KINDS[kind].color); M.sound('tap'); }) : null;

@@ -5,8 +5,8 @@
   const { HERO } = S;
   S.chapter({ n: 2, name: 'Chapter 2', ready(g, key) {
     g.flag('blast', 'ironed', 'dressed', 'fitted');
-    if (key === 'escape') { g.unflag('rope', 'lighter', 'clips', 'strong', 'stole', 'lit', 'mfire', 'mwater', 'mice', 'mspark', 'mmind', 'hid', 'knows'); ['want', 'hits', 'look'].forEach(n => g.num(n, 0)); }
-    else g.flag('rope', 'clips');
+    if (key === 'escape') { g.unflag('rope', 'lighter', 'clips', 'strong', 'stole', 'lit', 'mfire', 'mwater', 'mice', 'mspark', 'mmind', 'hid', 'knows'); ['rope', 'clips', 'lighter', 'scissors'].forEach(k => g.num('b' + k, 0)); ['want', 'hits', 'look'].forEach(n => g.num(n, 0)); }
+    else { g.flag('rope', 'clips'); g.num('bclips', 1); }
   } });
   S.lines({
     'room.start': 'Alone in the room. Someone will have heard that', 'room.window': 'Looking out of the broken window', 'room.desk': 'Searching the desk', 'room.shelf': 'Looking at the books', 'room.learned': 'After learning a new move', 'room.fire': 'Looking at the full wastebasket', 'room.lit': 'The fire is burning', 'room.closet': 'Looking in the closet', 'room.rope': 'The rope is ready', 'room.door': 'Listening at the door',
@@ -173,7 +173,10 @@
         // Someone outside the door, sooner the more they want you.
         noise += dt; const near = Math.max(0, Math.sin(noise * .9)); if (g.num('want') > 1) k.box(`rgba(20,20,30,${near * .5})`, 1462, 480, 40, 6);
       },
-      things: () => [{ x: 310, y: 60, label: 'Window', run: win }, { x: 775, y: 210, label: 'Desk', run: desk }, { x: 1035, y: 66, label: 'Books', run: books }, { x: 1210, y: 160, label: 'Wastebasket', run: basket }, { x: 1355, y: 84, label: 'Closet', run: closet }, { x: 1500, y: 84, label: 'Door', run: door }] });
+      hint: () => g.has('rope') ? 'I can climb out of the window with the rope, or go out the door.' : 'The curtains in the closet could make a rope. Or I could go out the door.',
+      things: () => [{ x: 310, y: 60, box: [186, 70, 446, 352], exit: true, next: g.has('rope'), label: 'Window', run: win }, { x: 775, y: 230, box: [660, 292, 890, 486], label: g.has('clips') ? 'Desk' : 'Search the desk', run: desk }, { x: 1035, y: 56, box: [940, 110, 1130, 486], label: 'Books', run: books }, { x: 1210, y: 330, box: [1174, 390, 1246, 488], label: g.has('lit') ? 'Fire' : 'Wastebasket', run: basket }, { x: 1355, y: 70, box: [1290, 130, 1420, 486], next: !g.has('rope'), label: 'Closet', run: closet }, { x: 1500, y: 70, box: [1450, 132, 1550, 486], exit: true, label: 'Door', run: door }] });
+    g.useRope = () => place.busy(win);
+    g.lightIt = () => { if (!g.has('lit') && Math.abs(place.x - 1210) < 90) place.busy(basket); };
     async function win() {
       await g.say('room.window', g.hero);
       if (!g.has('rope')) return g.flash('You need a rope.');
@@ -184,6 +187,7 @@
       if (g.has('clips')) return g.flash('Empty.');
       await g.say('room.desk', g.hero);
       g.flag('clips', 'lighter');
+      g.carry('clips'); g.carry('lighter');
       M.sound('coin');
       await g.flash('You found paper clips and a lighter');
       if (await g.ask('Cash, \u00a53,000', [['take', 'Take it'], ['leave', 'Leave it']]) === 'take') { g.pay(-3000); g.flag('stole'); M.sound('coin'); }
@@ -218,7 +222,7 @@
       await g.say('room.closet', g.hero);
       const what = await g.ask('', [...(g.has('rope') ? [] : [['rope', 'Tie the curtains into a rope']]), ['wear', 'Put on a disguise'], ['no', 'Close it']]);
       if (what === 'wear') { const first = !g.num('look'); await S.dressUp(g); if (first) await train(g, 'kh'); }
-      if (what === 'rope') { const good = await knots(g); g.flag('rope'); if (good) g.flag('strong'); await train(g, 'ks'); await g.say('room.rope', g.hero); }
+      if (what === 'rope') { const good = await knots(g); g.flag('rope'); g.carry('rope'); if (good || g.num('bscissors')) g.flag('strong'); await train(g, 'ks'); await g.say('room.rope', g.hero); }
     }
     async function door() { await g.say('room.door', g.hero); if (await g.ask('', [['go', 'Go out the door'], ['no', 'Stay here']]) === 'go') S.scenes.floors ? g.go('floors') : await g.flash('Under construction', 1600); }
     if (!g.has('knows')) await place.busy(async () => { await g.wait(500); await g.say('room.start', g.hero); g.flag('knows'); });

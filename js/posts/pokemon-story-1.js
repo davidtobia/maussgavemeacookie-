@@ -1,7 +1,7 @@
 /* Story, chapter 1: getting ready, the way into Shibuya, and the interview. David writes everything anyone says. */
 (() => {
   const S = PokemonStory, M = PokemonMinis, { make, button, dialog, toast, any, art, nameOf } = M;
-  S.chapter({ n: 1, name: 'Chapter 1', ready(g, key) { if (key === 'home') g.unflag('awake', 'needsiron', 'iron', 'ironed', 'needssuit', 'suit', 'dressed', 'fitted', 'neat', 'crooked', 'baggy', 'read', 'can'); if (S.scenes[key].step > 1) g.flag('iron', 'ironed', 'suit', 'fitted'); } });
+  S.chapter({ n: 1, name: 'Chapter 1', ready(g, key) { if (key === 'home') g.unflag('awake', 'needsiron', 'iron', 'ironed', 'needssuit', 'suit', 'dressed', 'fitted', 'neat', 'crooked', 'baggy', 'read', 'jar', 'tea'); if (key === 'home') { Object.keys(S.items).forEach(k => g.lose(k)); g.num('buzz', 0); g.num('tummy', 0); } if (S.scenes[key].step > 1) { g.flag('iron', 'ironed', 'suit', 'fitted'); g.lose('iron'); g.lose('suit'); } } });
   S.lines({
     'home.wake': 'Waking up. It\u2019s the day of the interview', 'home.window': 'Looking out of the window', 'home.jar': 'Counting the savings', 'home.shirt': 'The shirt is wrinkled. Ask the neighbor for an iron',
     'home.ironed': 'The shirt is ironed', 'home.nosuit': 'Remembering there\u2019s no suit', 'home.toobig': 'The suit doesn\u2019t fit', 'home.pickcut': 'Use scissors to hem it', 'home.pickleave': 'Leave it too big', 'home.cutgood': 'The hem came out straight', 'home.cutbad': 'The hem came out crooked', 'home.left': 'Going in a suit that\u2019s too big', 'home.ready': 'Ready to leave',
@@ -11,6 +11,7 @@
     'shibuya.out': 'Coming out of the station into Shibuya', 'shibuya.tower': 'Looking up at the tower',
     'lobby.desk': 'The front desk asks where you\u2019re going', 'lobby.wrong': 'The wrong floor', 'lobby.lift': 'Alone in the elevator',
     'office.desk': 'The assistant asks who you\u2019re here to see', 'office.wrong': 'That\u2019s the wrong name', 'office.right': 'The assistant shows you in',
+    'think.floor': 'Forgot which floor it is. A hint to check the messages', 'talk.rumble': 'Your stomach rumbles in front of the interviewer',
     'talk.hello': 'The interviewer says hello', 'talk.q1': 'Why do you want this job?', 'talk.q1pick1': 'First answer', 'talk.q1pick2': 'Second answer', 'talk.q1pick3': 'Third answer', 'talk.q2': 'Tell us about your background', 'talk.q2pick1': 'First answer', 'talk.q2pick2': 'Second answer', 'talk.q2pick3': 'Third answer', 'talk.q3': 'One more question', 'talk.q3pick1': 'First answer', 'talk.q3pick2': 'Second answer', 'talk.q3pick3': 'Third answer', 'talk.test': 'Time for the technical assessment',
     'battle.stare': 'A right answer. The interviewer stares back', 'battle.wrong': 'A wrong answer', 'battle.end': 'The assessment is over',
     'choice.moment': 'The moment before you decide', 'choice.coffee': 'After throwing the coffee', 'choice.restraint': 'After showing restraint', 'choice.move': 'Before the new move', 'choice.after': 'The interviewer is gone and the window is broken'
@@ -22,15 +23,19 @@
   Object.assign(S, { floorOf, HERO, BOSS });
 
   /* ---------- the phone ---------- */
+  const messages = g => {
+    g.flag('read');
+    g.tools?.forEach?.(b => b.classList.remove('go'));
+    const row = (from, ...lines) => make('div', { className: 'message' }, make('strong', { textContent: from }), ...lines.map(text => make('p', { textContent: text })));
+    const d = dialog('Messages', row('Money Money Tech and Money Corp.', 'Interview: today, 10:00', `Floor ${floorOf(g)}`, `Ask for ${nameOf(g.cast('i'))}`), button('Close', 'main-button', () => d.close()));
+  };
   function phone(g) {
-    const b = button('Phone', 'small-button', () => {
-      g.flag('read');
-      const row = (from, ...lines) => make('div', { className: 'message' }, make('strong', { textContent: from }), ...lines.map(text => make('p', { textContent: text })));
-      const d = dialog('Messages', row('Money Money Tech and Money Corp.', 'Interview: today, 10:00', `Floor ${floorOf(g)}`, `Ask for ${nameOf(g.cast('i'))}`), button('Close', 'main-button', () => d.close()));
-    });
+    const b = button('Phone', 'small-button phone', () => messages(g));
     if (!g.has('read')) b.classList.add('go');
     return b;
   }
+  // What they think when they can't remember where to go.
+  const forgot = g => [g.words('think.floor', 'The floor number is in my phone messages.'), () => messages(g)];
 
   /* ---------- the flat ---------- */
   const HOME = 1060;
@@ -70,29 +75,53 @@
     g.tools = [phone(g)];
     const goals = () => g.goal(!g.has('ironed') ? g.has('iron') ? 'Iron the shirt' : g.has('needsiron') ? 'Borrow an iron' : 'Get dressed' : !g.has('fitted') ? g.has('suit') ? 'Try on the suit' : 'Borrow a suit' : 'Go to the station');
     goals();
+    let open = 0, sway = 0, dark = false, water = 0, coins = 0, bird = 0;
     const place = g.walk({ wide: HOME, start: g.has('awake') ? 930 : 190, wear: () => HERO(g), back: { name: 'home', paint: home },
-      draw(k, t) {
-        if (g.has('iron') && !g.has('ironed')) { k.line('#7d848e', 6, [640, 520], [716, 446]); k.line('#7d848e', 6, [716, 520], [640, 446]); k.round('#b8c4d8', 618, 434, 128, 14, 7); k.round('#e04848', 700, 414, 36, 20, 6); }
+      hint: () => !g.has('ironed') ? g.has('iron') ? 'Iron the shirt at the board by the closet.' : g.has('needsiron') ? 'Go out the door and knock next door.' : 'Look in the closet for something to wear.' : !g.has('fitted') ? g.has('suit') ? 'Tap the suit in your hand to put it on.' : 'Go out the door and knock next door.' : 'Go out the door to the station.',
+      draw(k, t, dt) {
+        const { c } = k;
+        sway += ((open ? 1 : 0) - sway) * dt * 3; water -= dt; coins -= dt;
+        // The window slides open and the curtains blow.
+        if (open) { k.box('#c4d4e4', 272, 148, 94, 170); c.save(); c.beginPath(); c.rect(272, 148, 94, 170); c.clip(); k.wash(148, 318, '#9cb4d0', '#e8e4d4'); k.box('#6e7683', 288, 262, 60, 60); if ((bird += dt) < 3) { const x = 300 + bird * 40, y = 240 - bird * 60; k.line('#30343e', 4, [x - 12, y - Math.sin(t * 18) * 8], [x, y], [x + 12, y - Math.sin(t * 18) * 8]); } c.restore(); for (let i = 0; i < 3; i++) { const q = (t * .7 + i / 3) % 1; k.line(`rgba(255,255,255,${.7 * (1 - q)})`, 3, [320 + q * 170, 190 + i * 40], [360 + q * 170, 184 + i * 40]); } }
+        const s = sway * (22 + Math.sin(t * 4) * 12); k.fill('#a9b9b0', () => { c.moveTo(248, 130); c.lineTo(292, 130); c.quadraticCurveTo(286 + s, 240, 262 + s * 1.6, 344); c.lineTo(246 + s, 344); }); k.fill('#94a69c', () => { c.moveTo(270, 130); c.lineTo(278, 130); c.quadraticCurveTo(274 + s, 240, 256 + s * 1.5, 344); c.lineTo(251 + s * 1.4, 344); });
+        // Scissors on the table until they're picked up, and a cup of tea.
+        if (!g.num('bscissors')) { k.line('#d8dee8', 5, [452, 460], [480, 452]); k.oval('#e04848', 446, 460, 6, 4); k.oval('#c83838', 450, 454, 6, 4); }
+        if (!g.has('tea')) for (let i = 0; i < 2; i++) { const q = (t * .5 + i / 2) % 1; k.oval(`rgba(255,255,255,${.5 * (1 - q)})`, 394 + Math.sin(t * 2 + i) * 4, 442 - q * 26, 5, 6); }
+        k.box('#d2e8ec', 874, 202, 28, 16); if (!g.has('jar')) { k.oval('#e8c050', 882, 217, 5, 3); k.oval('#e8c050', 892, 215, 5, 3); } else k.box('#d2e8ec', 875, 218, 26, 17);
+        if (coins > 0) for (let i = 0; i < 6; i++) k.oval('#f8d038', 860 + i * 10, 236 + (1 - coins) * (170 + i * 14), 6, 6);
+        if (water > 0) { k.box('rgba(140,200,240,.9)', 869, 326, 5, 26); for (let i = 0; i < 3; i++) k.oval('rgba(200,230,250,.8)', 864 + i * 8, 350 + Math.sin(t * 20 + i) * 2, 5, 3); }
+        if (g.has('iron') && !g.has('ironed')) { k.line('#5d646e', 9, [640, 520], [716, 446]); k.line('#5d646e', 9, [716, 520], [640, 446]); k.round('#22222b', 614, 430, 136, 22, 10); k.round('#b8c4d8', 618, 434, 128, 14, 7); k.poly('#fff', [640, 434], [716, 434], [708, 422], [650, 424]); }
+        if (g.has('ironed')) { k.round('#22222b', 604, 498, 52, 24, 6); k.round('#e04848', 608, 502, 44, 13, 5); }
+        if (dark) { k.box('rgba(16,18,46,.5)', 0, 0, 2400, 600); k.glow(370, 240, 240, '180,200,240', .3); }
       },
       things: () => [
-        { x: 370, label: 'Window', y: 96, run: () => g.say('home.window', g.hero) },
-        { x: 650, y: 96, label: g.has('ironed') && !g.has('fitted') && g.has('suit') ? 'Try on the suit' : g.has('iron') && !g.has('ironed') ? 'Iron the shirt' : 'Closet', run: closet },
-        { x: 888, y: 150, label: 'Savings', run: async () => { await g.say('home.jar', g.hero); } },
-        { x: 1005, y: 96, label: 'Door', run: door }
+        { x: 650, y: 60, box: [562, 152, 742, 482], next: !g.has('fitted') && (g.has('iron') || !g.has('needsiron')) && (!g.has('ironed') || g.has('suit')), label: g.has('ironed') && !g.has('fitted') && g.has('suit') ? 'Try on the suit' : g.has('iron') && !g.has('ironed') ? 'Iron the shirt' : 'Closet', run: closet },
+        { x: 1005, y: 96, box: [960, 140, 1052, 482], exit: true, next: g.has('fitted') || g.has('needsiron') && !g.has('iron') || g.has('ironed') && !g.has('suit'), label: 'Go out', run: door },
+        { x: 370, box: [262, 138, 478, 328], y: 82, small: true, label: open ? 'Close the window' : 'Open the window', run: async () => { open = !open; bird = 0; M.sound('clunk'); if (open) { await g.wait(700); await g.say('home.window', g.hero); } } },
+        { x: 394, y: 390, box: [376, 436, 414, 468], small: true, label: g.has('tea') ? 'Empty cup' : 'Drink the tea', run: async () => { if (g.has('tea')) return; M.sound('glug'); g.flag('tea'); g.num('buzz', Math.min(6, g.num('buzz') + 1)); } },
+        ...(g.num('bscissors') ? [] : [{ x: 470, y: 390, box: [434, 440, 492, 470], small: true, label: 'Scissors', run: async () => { g.carry('scissors'); M.sound('flick'); } }]),
+        { x: 540, y: 110, box: [518, 60, 562, 104], small: true, label: dark ? 'Light on' : 'Light off', run: async () => { dark = !dark; M.sound('tick'); } },
+        { x: 846, y: 270, box: [786, 312, 922, 480], small: true, label: 'Drink some water', run: async () => { water = 1.4; M.sound('glug'); g.num('tummy', Math.max(0, g.num('tummy') - 2)); await g.wait(900); } },
+        { x: 888, y: 140, box: [866, 188, 910, 238], small: true, label: g.has('jar') ? 'Empty jar' : 'Savings jar', run: async () => { if (g.has('jar')) return; await g.say('home.jar', g.hero); if (await g.ask('There\u2019s \u00a5640 in the jar.', [['yes', 'Take it'], ['no', 'Leave it']]) === 'yes') { coins = 1; g.flag('jar'); g.pay(-640); M.sound('coin'); } } },
+        { x: 190, y: 400, box: [62, 466, 288, 530], small: true, label: 'Futon', run: async () => { await g.flash('There\u2019s no time to go back to sleep.'); } }
       ] });
+    g.ironing = () => { if (!g.has('ironed') && place.x > 540 && place.x < 760) place.busy(closet); };
+    g.tryOn = () => place.busy(closet);
     async function closet() {
       if (g.has('fitted')) return g.say('home.ready', g.hero);
       if (g.has('ironed') && g.has('suit')) return fit();
       if (g.has('ironed')) { g.flag('needssuit'); return g.say('home.nosuit', g.hero); }
-      if (g.has('iron')) { await ironing(g); g.flag('ironed'); await g.say('home.ironed', g.hero); g.flag('needssuit'); await g.say('home.nosuit', g.hero); return goals(); }
+      if (g.has('iron')) { await ironing(g); g.flag('ironed'); g.lose('iron'); await g.say('home.ironed', g.hero); g.flag('needssuit'); await g.say('home.nosuit', g.hero); return goals(); }
       g.flag('needsiron');
       await g.say('home.shirt', g.hero);
       goals();
     }
     async function fit() {
       g.flag('dressed');
+      g.lose('suit');
       await g.say('home.toobig', g.hero);
       if (await g.ask('', [['cut', null, 'home.pickcut'], ['leave', null, 'home.pickleave']]) === 'cut') {
+        g.carry('scissors');
         const good = await hem(g);
         g.flag(good ? 'neat' : 'crooked', 'fitted');
         await g.say(good ? 'home.cutgood' : 'home.cutbad', g.hero);
@@ -190,12 +219,13 @@
   const DOOR = g => ({ id: g.cast('n'), outfit: 'sweater', color: 'green' });
   S.scene('hall', { chapter: 1, step: 0, name: 'Next door', async run(g) {
     g.tools = [phone(g)];
-    let out = false;
+    let out = false, shake = 0;
     const goals = () => g.goal(g.has('fitted') ? 'Go to the station' : !g.has('iron') ? 'Borrow an iron' : g.has('ironed') && !g.has('suit') ? 'Borrow a suit' : 'Go back home');
     goals();
     g.walk({ wide: 1120, start: 165, wear: () => HERO(g), back: { name: 'hall', paint: hall },
-      draw(k, t) { if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); k.mon(g.ready(DOOR(g)), 525, 498, 140, { tall: 1 + Math.sin(t * 2) * .01 }); } },
-      things: () => [{ x: 165, y: 130, label: 'Home', run: () => g.go('home') }, { x: 400, y: 130, label: 'Knock next door', run: knock }, { x: 1060, y: 130, label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
+      draw(k, t, dt) { if ((shake -= dt) > 0) { const d = Math.sin(t * 50) * 4; k.round('#e6e8ea', 634 + d, 392, 88, 98, 6); k.oval('#9aa6b0', 678 + d, 446, 28, 28); k.oval('#c8d4dc', 678 + d, 446, 20, 20); k.line('#6888b0', 5, [664 + d, 440 + Math.sin(t * 20) * 8], [692 + d, 452]); } if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); k.mon(g.ready(DOOR(g)), 525, 498, 140, { tall: 1 + Math.sin(t * 2) * .01 }); } },
+      hint: () => g.goalText === 'Go back home' ? 'Go back in through my door, 201.' : g.has('fitted') ? 'The stairs are to the right.' : 'Knock on the door next to mine.',
+      things: () => [{ x: 165, y: 120, box: [110, 178, 220, 490], exit: true, next: g.goalText === 'Go back home', label: 'Go home', run: () => g.go('home') }, { x: 440, y: 120, box: [470, 178, 580, 490], next: g.goalText.startsWith('Borrow'), label: 'Knock next door', run: knock }, { x: 289, y: 190, box: [262, 226, 316, 300], small: true, label: 'Electric meter', run: async () => { M.sound('tick'); await g.flash('The bill is due.'); } }, { x: 678, y: 340, box: [634, 392, 722, 490], small: true, label: 'Washing machine', run: async () => { M.sound('grr'); shake = 1.4; await g.wait(1200); } }, { x: 1060, y: 90, box: [1004, 240, 1118, 490], exit: true, next: g.has('fitted'), label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
     async function knock() {
       const n = g.cast('n');
       if (!g.has('fitted') && (g.has('iron') ? !g.has('ironed') || g.has('suit') : false)) return g.flash(g.goalText);
@@ -205,8 +235,8 @@
       await g.wait(500);
       out = true;
       if (g.has('fitted')) await g.say('hall.bye', n);
-      else if (!g.has('iron')) { await g.say('hall.iron1', n); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n); g.flag('iron', 'needsiron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
-      else { await g.say('hall.suit1', n); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n); g.flag('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
+      else if (!g.has('iron')) { await g.say('hall.iron1', n); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n); g.flag('iron', 'needsiron'); g.carry('iron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
+      else { await g.say('hall.suit1', n); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n); g.flag('suit'); g.carry('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
       out = false;
       goals();
     }
@@ -239,18 +269,28 @@
   S.scene('street', { chapter: 1, step: 2, name: 'The walk', async run(g) {
     g.goal('Walk to the station');
     g.tools = [phone(g)];
+    let drop = 0, falling = 'coffee', dust = 0, scared = false, away = 0;
     const place = g.walk({ wide: STREET, start: 90, speed: 250, wear: () => HERO(g), back: { name: 'street', paint: street },
-      draw(k, t) {
+      hint: () => 'The station is to the right.',
+      draw(k, t, dt) {
         const { c } = k;
         k.round('#d83c3c', 1010, 330, 92, 142, 6); k.box('#f4f4ec', 1020, 340, 72, 62); for (let i = 0; i < 8; i++) k.round(['#8a5a34', '#3f74cc', '#38a060', '#d8a030'][i % 4], 1026 + (i % 4) * 16, 346 + (i >> 2) * 28, 11, 22, 3); k.box('#30323e', 1030, 444, 52, 18); k.glow(1056, 380, 120, '255,240,220', .18 + (Math.sin(t * 23) > .96 ? -.14 : 0));
         const p = (t / 11) % 1, x = STREET * (1 - p); c.save(); c.translate(x, 540 - Math.abs(Math.sin(t * 2.3)) * 34); c.rotate(t * 2.4); k.box('#e6e2d2', -14, -10, 28, 20); k.box('#a8a494', -9, -5, 18, 2); k.box('#a8a494', -9, 0, 14, 2); c.restore();
-        const cx = 790, fly = 0; k.fill('#23262e', () => { c.ellipse(cx, 118 + Math.sin(t * 3) * .8, 13, 9, -.3, 0, 7); }); k.oval('#23262e', cx - 11, 109, 6, 6); k.poly('#23262e', [cx + 8, 118], [cx + 28, 126], [cx + 8, 124]); k.poly('#c8a040', [cx - 16, 108], [cx - 24, 111], [cx - 16, 112]);
+        if (drop > 0) { drop -= dt; k.c.save(); k.c.translate(1056, 452 - Math.max(0, drop - .3) * 120); k.c.rotate(1.57); S.items[falling].draw(k, g, t); k.c.restore(); }
+        if (dust > 0) { dust -= dt; for (let i = 0; i < 9; i++) k.oval(`rgba(230,224,206,${dust * .6})`, 720 + i * 26, 342 + (1 - dust) * (60 + i % 3 * 30), 8, 8); for (let y = 344; y < 470; y += 9) k.box('rgba(60,66,76,.3)', 718 + Math.sin(t * 60 + y) * 3, y, 214, 3); }
+        const cx = 790 + away * 700, fly = 0; if (scared) away = Math.min(1, away + dt * .7); k.c.save(); k.c.translate(0, -away * 170); k.fill('#23262e', () => { c.ellipse(cx, 118 + Math.sin(t * 3) * .8, 13, 9, -.3, 0, 7); }); k.oval('#23262e', cx - 11, 109, 6, 6); k.poly('#23262e', [cx + 8, 118], [cx + 28, 126], [cx + 8, 124]); k.poly('#c8a040', [cx - 16, 108], [cx - 24, 111], [cx - 16, 112]); k.c.restore();
       },
-      things: () => [{ x: 825, y: 200, label: 'Shop', run: () => g.say('street.shop', g.hero) }, { x: 1056, y: 260, label: 'Vending machine', run: machine }, { x: 2415, y: 150, label: 'Station', run: station }] });
+      things: () => [{ x: 825, y: 210, box: [718, 256, 932, 470], label: 'Closed shop', run: async () => { dust = 1; scared = true; M.sound('clunk'); await g.wait(500); await g.say('street.shop', g.hero); } }, { x: 1056, y: 262, box: [1008, 326, 1104, 474], label: 'Vending machine', run: machine }, { x: 2415, y: 200, box: [2340, 298, 2490, 472], exit: true, next: true, label: 'Station', run: station }, { x: 2050, y: 300, box: [1880, 356, 2200, 472], small: true, label: 'Rattle the fence', run: async () => { M.sound('clunk'); await g.wait(300); } }] });
     async function machine() {
       await g.say('street.machine', g.hero);
-      if (g.has('can')) return;
-      if (await g.ask('Coffee, \u00a5130', [['buy', 'Buy it'], ['no', 'Leave it']]) === 'buy') { g.pay(130); g.flag('can'); M.sound('coin'); await g.flash('You bought a coffee'); }
+      const what = await g.ask('', [['coffee', 'Coffee, \u00a5130'], ['water', 'Water, \u00a5110'], ['soda', 'Melon soda, \u00a5150'], ['no', 'Nothing']]);
+      if (what === 'no') return;
+      g.pay({ coffee: 130, water: 110, soda: 150 }[what]);
+      M.sound('coin');
+      await g.wait(500);
+      falling = what; drop = 1; M.sound('clunk');
+      await g.wait(900);
+      g.carry(what, 6);
     }
     async function station() { await g.say('street.station', g.hero); g.pay(480); M.sound('coin'); await g.flash('Train fare: \u00a5480'); g.go('train'); }
     await place.busy(async () => { await g.wait(400); await g.say('street.start', g.hero); });
@@ -282,7 +322,7 @@
       k.box('#d8a040', 0, 20, v, 26); for (let i = 0; i < v / 180; i++) k.box('#f4ecd4', 14 + i * 180, 6, 150, 46);
       k.round('#3f7f66', -20, 350, v + 40, 92, 14); k.round('#4c967a', -20, 430, v + 40, 46, 12); for (let x = m % 110; x < v; x += 110) k.box('rgba(0,0,0,.14)', x, 352, 3, 122);
       k.box('#8a8f94', 0, 476, v, 18);
-      k.mon(g.ready({ id: g.hero, ...HERO(g) }), m - Math.min(110, v * .2), 462, 168, { shadow: false, turn: Math.sin(t * 2.1) * .015 });
+      g.live(dt); g.me(k, g.ready({ id: g.hero, ...HERO(g) }), m - Math.min(110, v * .2), 462, 168, { shadow: false, flip: true, turn: Math.sin(t * 2.1) * .015 });
       k.mon(g.ready(seat), m + Math.min(120, v * .24), 462, 150, { shadow: false, flip: true, turn: Math.sin(t * 2.1 + .4) * .015 });
       c.restore();
       k.wash(494, 600, '#a2a5a4', '#85898a'); k.wash(0, 600, 'rgba(255,240,210,0)', 'rgba(255,240,210,0)');
@@ -317,7 +357,7 @@
     k.box('#c0c2c0', 1330, 466, w - 1330, 134); k.box('#c0c2c0', 0, 466, 270, 134); for (let x = 0; x < w; x += 58) if (x < 230 || x > 1330) k.box('#e0b840', x, 470, 40, 12);
   }
   S.scene('shibuya', { chapter: 1, step: 4, name: 'Shibuya', async run(g) {
-    g.goal('Wait for the green light');
+    g.goal('Press the button to cross');
     g.tools = [phone(g)];
     const crowd = M.mix(g.deck.who.filter(id => id !== g.hero)).slice(0, 14).map((id, i) => ({ id, x: Math.random() * CROSS, v: (i % 2 ? 1 : -1) * (46 + Math.random() * 60), y: 486 + (i % 5) * 9, back: i % 3 > 0 }));
     let green = false, clock = 0;
@@ -326,18 +366,19 @@
         const { c } = k;
         [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); c.restore(); });
         clock += dt;
-        if (!green && clock > 5) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.limit(1700); }
+        if (!green && clock > 9) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.limit(1700); place.fresh(); }
         const lx = 262; k.box('#4b5058', lx, 250, 8, 230); k.round('#282c34', lx - 18, 226, 44, 78, 6); k.oval(green ? '#5a2420' : '#ff5040', lx + 4, 246, 12, 12); k.oval(green ? '#40e070' : '#1c4a2c', lx + 4, 282, 12, 12);
         crowd.forEach(p => { if (green || p.x < 260 && p.v < 0 || p.x > 1330 && p.v > 0) p.x += p.v * dt; else if (p.x > 270 && p.x < 1330) p.x += p.v * dt * 2; if (p.x > CROSS + 60) p.x = -60; if (p.x < -60) p.x = CROSS + 60; });
         crowd.filter(p => p.back).sort((a, b) => a.y - b.y).forEach(p => k.mon(g.ready({ id: p.id }), p.x, p.y, 112, { flip: p.v > 0, lift: Math.abs(Math.sin(t * 9 + p.x / 40)) * 6 }));
       },
       front(k, t) { crowd.filter(p => !p.back).forEach(p => k.mon(g.ready({ id: p.id }), p.x, p.y + 84, 170, { flip: p.v > 0, lift: Math.abs(Math.sin(t * 9 + p.x / 40)) * 7 })); },
-      things: () => [{ x: 1620, y: 180, label: 'The tower', run: async () => { await g.say('shibuya.tower', g.hero); g.go('lobby'); } }] });
+      hint: () => green ? 'Cross the road to the tower.' : 'Press the button on the crossing light.',
+      things: () => [...(green ? [] : [{ x: 240, y: 170, box: [240, 222, 292, 482], next: true, label: 'Press the button', run: async () => { M.sound('tick'); clock = Math.max(clock, 8); await g.wait(300); } }]), { x: 1620, y: 300, box: [1526, 356, 1714, 442], exit: true, next: green, label: 'The tower', run: async () => { await g.say('shibuya.tower', g.hero); g.go('lobby'); } }] });
     await place.busy(async () => { await g.wait(500); await g.say('shibuya.out', g.hero); });
   } });
 
   /* ---------- the lobby and the elevator ---------- */
-  const LOBBY = 1250;
+  const LOBBY = 1330;
   function lobby(k, w) {
     const { c } = k;
     k.wash(0, 470, '#3a3f52', '#565d74'); for (let x = 0; x < w; x += 156) { k.box('#474d63', x, 0, 150, 470); k.box('rgba(255,255,255,.05)', x + 8, 0, 20, 470); }
@@ -349,7 +390,7 @@
     k.poly('#8a5a3c', [566, 424], [618, 424], [610, 476], [574, 476]); for (let i = 0; i < 9; i++) { const a = -2.7 + i * .28; k.line(i % 2 ? '#3f8a50' : '#2f7040', 9, [592, 426], [592 + Math.cos(a) * 54, 400 + Math.sin(a) * 84]); }
     // Two elevators.
     [[760], [960]].forEach(([x]) => { k.box('#c9a23c', x - 10, 176, 160, 300); k.box('#a9b0bc', x, 186, 68, 290); k.box('#a9b0bc', x + 72, 186, 68, 290); k.box('rgba(255,255,255,.3)', x + 8, 186, 10, 290); k.box('rgba(255,255,255,.3)', x + 80, 186, 10, 290); k.round('#1c1f2a', x + 40, 140, 60, 28, 4); k.text('1', x + 70, 155, 20, '#f8a040', ''); }); k.oval('#e8c860', 932, 340, 8, 8);
-    k.wash(476, 600, '#d8d4cc', '#aeaaa4'); for (let x = -200; x < w + 200; x += 130) k.poly('rgba(90,90,100,.16)', [x + 60, 476], [x + 64, 476], [x + 20, 600], [x + 12, 600]); k.poly('rgba(255,255,255,.35)', [250, 476], [420, 476], [380, 600], [180, 600]);
+    restroomDoor(k, 1220); k.wash(476, 600, '#d8d4cc', '#aeaaa4'); for (let x = -200; x < w + 200; x += 130) k.poly('rgba(90,90,100,.16)', [x + 60, 476], [x + 64, 476], [x + 20, 600], [x + 12, 600]); k.poly('rgba(255,255,255,.35)', [250, 476], [420, 476], [380, 600], [180, 600]);
   }
   S.scene('lobby', { chapter: 1, step: 5, name: 'The lobby', async run(g) {
     g.goal('Find the elevator');
@@ -357,15 +398,21 @@
     const desk = g.cast('r');
     const place = g.walk({ wide: LOBBY, start: 80, wear: () => HERO(g), back: { name: 'lobby', paint: lobby }, floor: 530,
       draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, LOBBY, 394); c.clip(); k.mon(g.ready({ id: desk, extra: 'bowtie' }), 330, 440, 130, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); },
-      things: () => [{ x: 330, y: 330, label: 'Front desk', run: () => g.say('lobby.desk', desk) }, { x: 830, y: 226, label: 'Elevator', run: () => lift(g) }] });
+      hint: () => forgot(g),
+      things: () => [{ x: 330, y: 300, box: [180, 330, 480, 476], label: 'Front desk', run: async () => { await g.say('lobby.desk', desk); if (g.num('bscissors')) { g.lose('scissors'); M.sound('clunk'); await g.flash('The front desk kept your scissors.', 1700); } } }, { x: 830, y: 100, box: [760, 184, 900, 476], exit: true, next: true, label: 'Elevator', run: () => lift(g) }, restroom(g, 1220), { x: 592, y: 240, box: [540, 310, 646, 478], small: true, label: 'Plant', run: async () => { const key = g.hand; if (S.items[key]?.drink && g.num('b' + key) > 1) { g.num('b' + key, 1); g.handed(); M.sound('glug'); await g.flash('You poured your drink into the plant.'); } else await g.flash('It\u2019s plastic.'); } }] });
   } });
+  // A door to the restroom. It settles a stomach.
+  const restroom = (g, x) => ({ x, y: 176, box: [x - 46, 226, x + 46, 476], next: g.num('tummy') > 4, label: 'Restroom', run: async () => { M.sound('clunk'); await g.flash('\u2026', 900); g.num('tummy', 0); g.body.rumble = 0; M.sound('glug'); await g.flash('Your stomach feels better.'); } });
+  const restroomDoor = (k, x) => { k.box('#c9a23c', x - 52, 220, 104, 256); k.box('#7d8aa8', x - 46, 226, 92, 250); k.box('rgba(255,255,255,.12)', x - 38, 234, 76, 100); k.oval('#e8c860', x + 34, 352, 6, 6); k.oval('#fff', x - 14, 262, 7, 7); k.poly('#fff', [x - 14, 270], [x - 25, 306], [x - 3, 306]); k.oval('#fff', x + 14, 262, 7, 7); k.box('#fff', x + 6, 272, 16, 34); };
   // Type a floor. The right one is in the message.
   async function lift(g) {
     let typed = '';
-    const show = make('strong', { textContent: '1' }), floor = await new Promise(done => {
+    const show = make('strong', { textContent: String(g.at || 1) }), floor = await new Promise(done => {
       const press = n => { typed = (typed + n).slice(-2); show.textContent = +typed || '\u2013'; M.sound('tick'); };
-      const box = g.panel(make('div', { className: 'lift' }, show, make('div', { className: 'keys-pad' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => button(n, 'small-button', () => press(n))), button('Clear', 'small-button quiet', () => { typed = ''; show.textContent = '\u2013'; }), button('0', 'small-button', () => press(0)), button('Go', 'small-button go', () => { const n = +typed; if (n < 2 || n > 52) return toast('Floors 2 to 52.'); box.remove(); done(n); }))));
+      const [words, act] = forgot(g), idea = button(words, 'thought still', act), shut = () => box.remove();
+      const box = g.panel(idea, make('div', { className: 'lift' }, show, make('div', { className: 'keys-pad' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => button(n, 'small-button', () => press(n))), button('Clear', 'small-button quiet', () => { typed = ''; show.textContent = '\u2013'; }), button('0', 'small-button', () => press(0)), button('Go', 'small-button go', () => { const n = +typed; if (n < 1 || n > 52) return toast('Floors 1 to 52.'); if (n === (g.at || 1)) return toast('You\u2019re on this floor.'); shut(); done(n); })), button('Step out', 'wide-button', () => { shut(); done(0); })));
     });
+    if (!floor) return;
     // Going up.
     const from = g.at || 1;
     await new Promise(done => {
@@ -380,6 +427,7 @@
       });
     });
     g.at = floor;
+    if (floor === 1) return g.go('lobby');
     if (floor === floorOf(g)) return g.go('office');
     g.go('wrong');
   }
@@ -389,10 +437,11 @@
     k.wash(470, 600, dark ? '#262a34' : '#76808e', dark ? '#1a1d26' : '#626c7a'); k.box(dark ? '#3c4252' : '#c9a23c', 20, 176, 104, 294); k.box(dark ? '#4b5264' : '#a9b0bc', 28, 186, 42, 284); k.box(dark ? '#4b5264' : '#a9b0bc', 74, 186, 42, 284);
   }
   S.scene('wrong', { chapter: 1, step: 5, name: 'The wrong floor', async run(g) {
-    g.goal(`Floor ${g.at || 2}`);
+    g.goal(`Wrong floor (${g.at || 2}). Go back to the elevator.`);
     g.tools = [phone(g)];
-    const place = g.walk({ wide: 900, start: 80, wear: () => HERO(g), back: { name: 'wrong', paint: (k, w) => cubicles(k, w, true) }, floor: 530, things: () => [{ x: 74, y: 130, label: 'Elevator', run: () => lift(g) }] });
+    const place = g.walk({ wide: 900, start: 80, wear: () => HERO(g), back: { name: 'wrong', paint: (k, w) => cubicles(k, w, true) }, floor: 530, hint: () => forgot(g), things: () => [{ x: 74, y: 120, box: [26, 184, 118, 470], exit: true, next: true, label: 'Elevator', run: () => lift(g) }] });
     await place.busy(() => g.say('lobby.wrong', g.hero));
+    place.think(...forgot(g));
   } });
 
   S.scene('office', { chapter: 1, step: 6, name: 'The right floor', async run(g) {
@@ -402,7 +451,8 @@
     const helper = M.any(g.deck.who.filter(id => ![g.hero, g.cast('i'), g.cast('n'), g.cast('r')].includes(id)));
     g.walk({ wide: 1200, start: 80, wear: () => HERO(g), back: { name: 'office', paint(k, w) { cubicles(k, w, false); k.box('#e6e8ea', 640, 0, w - 640, 470); k.box('#c9a23c', 640, 0, 8, 470); k.box('#6b4a30', 960, 150, 130, 320); k.box('#83603f', 970, 160, 110, 310); k.oval('#e8c860', 1062, 330, 7, 7); k.round('#f4f1e6', 985, 190, 80, 30, 3); k.text(nameOf(g.cast('i')).slice(0, 10), 1025, 206, 15, '#30323e', ''); k.round('#7a5a3a', 700, 396, 190, 78, 6); k.box('#93704a', 700, 396, 190, 10); } }, floor: 530,
       draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, 1200, 398); c.clip(); k.mon(g.ready({ id: helper, extra: 'round' }), 795, 440, 126, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); },
-      things: () => [{ x: 74, y: 130, label: 'Elevator', run: () => lift(g) }, { x: 700, y: 250, label: 'Assistant', run: async () => {
+      hint: () => ['The name is in my phone messages.', () => messages(g)],
+      things: () => [{ x: 74, y: 120, box: [26, 184, 118, 470], exit: true, label: 'Elevator', run: () => lift(g) }, { x: 700, y: 250, box: [700, 300, 890, 474], next: true, label: 'Assistant', run: async () => {
         await g.say('office.desk', helper);
         const right = g.cast('i'), names = M.mix([right, ...M.mix(g.deck.who.filter(id => id !== right && id !== helper && id !== g.hero)).slice(0, 3)]);
         for (;;) { const pick = await g.ask('', names.map(id => [id, nameOf(id)])); if (pick === right) break; M.sound('bad'); await g.say('office.wrong', helper); }
@@ -431,9 +481,10 @@
       const v = g.W, [a, b] = seats(g);
       g.lay('room', 0, v, (q, w) => room(q, w, false));
       k.mon(g.ready(BOSS(g)), b, 560, 196, { tall: 1 + Math.sin(t * 1.8) * .008 });
-      k.mon(g.ready({ id: g.hero, ...HERO(g) }), a, 566, 176, { flip: true, tall: 1 + Math.sin(t * 2.2) * .008 });
+      g.live(dt);
+      g.me(k, g.ready({ id: g.hero, ...HERO(g) }), a, 566, 176, { flip: true, tall: 1 + Math.sin(t * 2.2) * .008 });
       table(k, v / 2, Math.min(240, v * .36));
-      cup(k, v / 2 + 36, 458);
+      if (!g.has('threw')) cup(k, v / 2 + 36, 458);
       k.box('#f4f4ee', v / 2 - 60, 452, 44, 6);
       extra?.(k, t, dt, a, b);
     };
@@ -447,6 +498,7 @@
     await g.say('talk.hello', boss);
     for (const q of ['q1', 'q2', 'q3']) {
       await g.say(`talk.${q}`, boss);
+      if (q === 'q2' && g.num('tummy') >= 3) { g.body.rumble = 1.8; M.sound('grr'); await g.wait(1500); await g.say('talk.rumble', boss); }
       const pick = await g.ask('', [1, 2, 3].map(n => [n, null, `talk.${q}pick${n}`]));
       g.unflag(...[1, 2, 3].map(n => q + 'a' + n));
       g.flag(`${q}a${pick}`);
@@ -513,7 +565,7 @@
         // The hourglass turns over, then the sand runs.
         const turn = Math.min(1, t / .7), hx = x + 34, hy = 78;
         if (state === 'flip' && turn >= 1) { state = 'run'; M.sound('flip'); }
-        if (state === 'run') { left -= dt; if (Math.ceil(left) < tick) { tick = Math.ceil(left); M.sound('tick'); } if (left <= 0) { left = 0; finish(false); } }
+  if (state === 'run') { left -= dt * (g.num('buzz') ? .85 : 1); if (Math.ceil(left) < tick) { tick = Math.ceil(left); M.sound('tick'); } if (left <= 0) { left = 0; finish(false); } }
         c.save(); c.translate(hx, hy); c.rotate((turn < 1 ? turn * turn * (3 - 2 * turn) : 1) * Math.PI);
         const f = left / 10; k.box('#c9a23c', -26, -42, 52, 8); k.box('#c9a23c', -26, 34, 52, 8); k.fill('rgba(220,238,246,.85)', () => { c.moveTo(-20, -34); c.lineTo(20, -34); c.lineTo(3, 0); c.lineTo(20, 34); c.lineTo(-20, 34); c.lineTo(-3, 0); });
         k.fill('#e8b84a', () => { c.moveTo(-20 * f, 34 * f); c.lineTo(20 * f, 34 * f); c.lineTo(2, 1); c.lineTo(-2, 1); }); k.fill('#e8b84a', () => { const q = 1 - f; c.moveTo(-20, -34); c.lineTo(20, -34); c.lineTo(20 - 12 * q, -34 + 24 * q); c.lineTo(-20 + 12 * q, -34 + 24 * q); }); if (state === 'run') k.box('#e8b84a', -1, -34, 2, 34);
@@ -554,12 +606,15 @@
     }
   } });
   async function coffee(g) {
+    // The can they walked in with, or the cup on the table.
+    const mine = g.num('bcoffee') > 1;
+    if (mine) g.lose('coffee'); else g.flag('threw');
     let hit = 0;
     const bits = [];
     g.stage((k, t, dt) => {
       sitting(g, (k, _, __, a, b) => {
         const q = Math.min(1, t / .55), x = a + 40 + (b - a - 60) * q, y = 440 - Math.sin(q * Math.PI) * 130;
-        if (q < 1) { k.c.save(); k.c.translate(x, y); k.c.rotate(q * 9); cup(k, 0, 8); k.c.restore(); }
+        if (q < 1) { k.c.save(); k.c.translate(x, y); k.c.rotate(q * 9); if (mine) S.items.coffee.draw(k, g, t); else cup(k, 0, 8); k.c.restore(); }
         else if (!hit) { hit = t; M.sound('bad'); for (let i = 0; i < 46; i++) bits.push({ x: b, y: 420, vx: (Math.random() - .5) * 420, vy: -Math.random() * 420, r: 3 + Math.random() * 9 }); }
         bits.forEach(p => { p.vy += 900 * dt; p.x += p.vx * dt; p.y = Math.min(570, p.y + p.vy * dt); k.oval('#6b4226', p.x, p.y, p.r, p.r); });
         if (hit) { k.oval('rgba(90,52,28,.8)', b - 10, 440, 34, 22); k.oval('rgba(90,52,28,.8)', b + 18, 470, 20, 26); }
