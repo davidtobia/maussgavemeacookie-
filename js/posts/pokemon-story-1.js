@@ -514,7 +514,7 @@
   S.problems = PROBLEMS;
   const plate = (k, x, y, w, name, hp, flip) => { const { c } = k; c.save(); k.fill('#282830', () => { if (flip) { c.moveTo(x + 18, y); c.lineTo(x + w, y); c.lineTo(x + w, y + 62); c.lineTo(x, y + 62); } else { c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - 18, y + 62); c.lineTo(x, y + 62); } }); k.fill('#f8f8e8', () => { const q = 4; if (flip) { c.moveTo(x + 18 + q, y + q); c.lineTo(x + w, y + q); c.lineTo(x + w, y + 62 - q); c.lineTo(x + q + 2, y + 62 - q); } else { c.moveTo(x, y + q); c.lineTo(x + w - q - 2, y + q); c.lineTo(x + w - 18 - q, y + 62 - q); c.lineTo(x, y + 62 - q); } }); k.text(name, x + (flip ? 30 : 12), y + 22, 21, '#30303c', '', 'left'); const bx = x + (flip ? 30 : 12), bw = w - 62; k.box('#282830', bx, y + 38, bw, 13); k.box('#585868', bx + 3, y + 41, bw - 6, 7); k.box(hp > .5 ? '#30c060' : hp > .22 ? '#e8b020' : '#e04040', bx + 3, y + 41, (bw - 6) * Math.max(0, hp), 7); c.restore(); };
   S.plate = plate;
-  S.scene('battle', { chapter: 1, step: 8, name: 'Technical assessment', async run(g) {
+  S.scene('battle', { skip: g => g.go('choice'), chapter: 1, step: 8, name: 'Technical assessment', async run(g) {
     g.goal('');
     g.tools = null;
     const boss = g.cast('i');

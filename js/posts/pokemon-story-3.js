@@ -10,7 +10,7 @@
     ['#############', '#S...#......#', '#.DD.d..DD..#', '#.DD.#..DD..#', '#....A....C.#', '##d######d###', '#....B......#', '#.C..DD.DD..#', '#....DD.DD..#', '####L#####d##', '#...#.......#', '#E..#..DD.B.#', '#...A..DD...#', '#.C.#......T#', '#############']
   ];
   const T = 74;
-  S.scene('floors', { chapter: 2, step: 22, name: 'Out the door', async run(g) {
+  S.scene('floors', { skip: g => g.go(g.has('godown') ? 'alley' : 'roof'), chapter: 2, step: 22, name: 'Out the door', async run(g) {
     const floor = Math.min(2, g.num('flr')), map = FLOORS[floor].map(r => [...r]), ROWS = map.length, COLS = map[0].length, at = (x, y) => map[y]?.[x] ?? '#';
     const h = hearts(g, 3 + Math.floor(g.num('ks') / 2)), b = bar(g), foes = [], shots = [], links = [], fires = [], searched = new Set(), pops = [];
     const mid = n => (n + .5) * T, cell = n => Math.floor(n / T), star = make('span', { className: 'stars' }), quiet = g.num('want');
@@ -141,7 +141,7 @@
           const d = Math.hypot(me.x - f.x, me.y - f.y), look = Math.atan2(me.y - f.y, me.x - f.x), gap = Math.abs(((look - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI), reach = T * (f.chase > 0 ? 6 : f.kind === 'worker' ? 2.6 : 3.7), sees = !hidden && d < reach && gap < (f.chase > 0 ? 1.4 : .62) && clear(f, me);
           f.sees = sees;
           if (sees && f.kind === 'worker') { watched = Math.max(watched, .5); }
-          else if (sees) watched = Math.max(watched, d < T * 1.5 ? 2.4 : 1.25);
+          else if (sees) watched = Math.max(watched, d < T * 1.5 ? 1.8 : .85);
           if (f.chase > 0) { f.chase = sees ? 3.2 : f.chase - dt; f.think = (f.think || 0) - dt; if (f.think <= 0) { f.think = .3; const p = way([cell(f.x), cell(f.y)], [cell(me.x), cell(me.y)]); if (p) f.path = p.slice(1); } if (d < 46 && !hidden) { if (h.hit()) { f.cold = 0; f.slow = 2; f.chase = 0; f.path = []; f.rest = 2.4; f.a += Math.PI; if (h.n <= 0) { ended = true; g.num('want', quiet); g.wait(700).then(() => over(g, 'floors')); } } } }
           const sp = (f.chase > 0 ? 165 : 82) * (f.slow > 0 ? .4 : 1) * dt;
           if (f.path.length) { const [i, j] = f.path[0], dx = mid(i) - f.x, dy = mid(j) - f.y, D = Math.hypot(dx, dy); if (solid(i, j)) f.path = []; else { if (D <= sp) { f.x = mid(i); f.y = mid(j); f.path.shift(); if (!f.path.length) f.rest = f.look_ || 1 + Math.random() * 1.6; f.look_ = 0; } else { f.x += dx / D * sp; f.y += dy / D * sp; } const aim = Math.atan2(dy, dx), turn = ((aim - f.a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; f.a += turn * Math.min(1, dt * 7); } f.walk += dt; }

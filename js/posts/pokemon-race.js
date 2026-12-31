@@ -460,19 +460,20 @@
   M.add('party', {
     name: 'Party', need: 8, color: '#e04848', how: ['Pick a character. The first of four to collect the most coins over five short games wins.', 'First place earns 10 coins, then 6, 3 and 1. How each of your Pok\u00e9mon does is kept in Lifetime stats.'], best: n => n ? `Best: ${n} coins` : '',
     icon: ['.....##.....', '.....##.....', '....####....', '....####....', '############', '.##########.', '..########..', '...######...', '...######...', '..###..###..', '..##....##..', '.##......##.'],
-    start({ root, deck, quit, head }) {
+    start({ root, deck, quit, head, part }) {
       let live = true, frame = 0, who = [], looks = {}, coins, list, at, now = null, fans = [], placed = [0, 1, 2, 3];
       const loadLook = id => looks[id] ? null : PokemonPlaces.dress({ id }).then(l => { looks[id] = l; }).catch(() => {});
       const fresh = games => { coins = [0, 0, 0, 0]; placed = [0, 1, 2, 3]; list = games; at = 0; };
       // Dash comes first, then four of the others.
       const party = () => ['dash', ...mix(Object.keys(GAMES).filter(key => key !== 'dash')).slice(0, 4)];
+      let begin;
       function setup() {
         cancelAnimationFrame(frame);
         now = null;
         head();
         let me = deck.who.includes(who[0]) ? who[0] : 0;
         const tiles = make('div', { className: 'race-pick' }, ...deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.setAttribute('aria-pressed', id === me); b.addEventListener('click', () => { me = id; [...tiles.children].forEach(x => x.setAttribute('aria-pressed', x === b)); M.sound('tap'); }); return b; }));
-        const begin = games => { who = [me || any(deck.who)]; who.push(...mix(deck.who.filter(id => id !== who[0])).slice(0, 3)); fans = mix(deck.who.filter(id => !who.includes(id))).slice(0, 8); if (!fans.length) fans = who; fresh(games); return Promise.all([...who, ...fans].map(loadLook)).then(() => { if (live) intro(); }); };
+        begin = games => { who = [me || any(deck.who)]; who.push(...mix(deck.who.filter(id => id !== who[0])).slice(0, 3)); fans = mix(deck.who.filter(id => !who.includes(id))).slice(0, 8); if (!fans.length) fans = who; fresh(games); return Promise.all([...who, ...fans].map(loadLook)).then(() => { if (live) intro(); }); };
         root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your character' }), tiles, make('div', { className: 'panel' }, button('Start the party', 'main-button', () => begin(party())),
           button('Play one game', 'wide-button', () => { const d = dialog('Pick a game', ...Object.entries(GAMES).map(([key, g]) => button(g.name, 'wide-button', () => { d.close(); begin([key]); })), button('Cancel', 'plain wide', () => d.close())); })));
       }
@@ -624,6 +625,7 @@
           panel: [button('Play again', 'main-button', () => { fresh(party()); intro(); }), button('Change character', 'wide-button', setup), button('Done', 'plain wide', quit)] });
       }
       setup();
+      if (GAMES[part]) begin([part]);
       return () => { live = false; now = null; cancelAnimationFrame(frame); };
     }
   });

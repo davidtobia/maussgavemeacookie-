@@ -60,12 +60,16 @@
 
   /* ---------- moving around ---------- */
   function route() {
-    const [, view = '', key] = location.hash.match(/^#(deck|suits|stats|play)(?:=(\w+))?$/) || [];
+    const [, view = '', key, part] = location.hash.match(/^#(deck|suits|stats|play)(?:=(\w+)(?:\.(\w+))?)?$/) || [];
     document.querySelectorAll('dialog[open]').forEach(d => d.close());
     stop?.();
     stop = null;
     if (view !== 'deck' && view !== 'suits') making = null;
-    const game = games[key], deck = deckNow(), playing = view === 'play' && game && deck?.who.length >= game.need && !(game.suits && M.suited(deck) < 52);
+    const game = games[key];
+    let deck = deckNow();
+    // A link to one part works without a deck that's big enough: a made-up one stands in, and isn't kept.
+    if (view === 'play' && game && part && (!deck || deck.who.length < game.need || game.suits && M.suited(deck) < 52)) deck = M.sortSuits({ id: 'trying', name: 'My deck', who: M.mix(POKEMON.slice(0, 151).map((_, i) => i + 1)).slice(0, 54), slots: Array(54).fill(0) });
+    const playing = view === 'play' && game && deck?.who.length >= game.need && !(game.suits && M.suited(deck) < 52);
     $('home').hidden = !!view && (view !== 'play' || playing);
     $('page').hidden = view !== 'stats' && view !== 'deck';
     $('suits').hidden = view !== 'suits';
@@ -81,7 +85,7 @@
       const help = button('?', 'small-button square', () => { const d = dialog(game.name, ...[].concat(game.how).map(text => make('p', { textContent: text })), button('OK', 'main-button', () => d.close())); });
       help.setAttribute('aria-label', 'How to play');
       $('game').replaceChildren(make('div', { className: 'mini-head' }, button('Back', 'small-button quiet', () => go('')), make('h1', { textContent: game.name }), actions, help), body);
-      stop = game.start({ root: body, deck, quit: () => go(''), head: (...list) => actions.replaceChildren(...list) });
+      stop = game.start({ root: body, deck, part, quit: () => go(''), head: (...list) => actions.replaceChildren(...list) });
     }
     if (!view) drawHome();
     scrollTo(0, 0);

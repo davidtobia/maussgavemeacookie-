@@ -106,14 +106,17 @@
   const DOGS = [58, 59, 67, 57], dog = (g, i) => { const list = DOGS.filter(id => id !== g.hero); return { id: list[i % list.length], outfit: 'bomber', color: 'blue', hat: 'cap', hatColor: 'blue' }; };
 
   // Hearts beside the goal.
+  // Three more each time the same part is tried again.
+  const tries = {};
   function hearts(g, n) {
-    const el = make('span', { className: 'hearts' }), h = { n, most: n, safe: 0, draw() { el.textContent = '\u2665'.repeat(Math.max(0, h.n)) + '\u2661'.repeat(Math.max(0, h.most - h.n)); }, hit() { if (h.safe > 0 || h.n <= 0) return false; h.n--; h.safe = 1.3; g.num('hits', g.num('hits') + 1); h.draw(); M.sound('bad'); return true; } };
+    n = Math.min(12, n + 3 + (tries[g.story.now] || 0) * 3);
+    const el = make('span', { className: 'hearts' }), h = { n, most: n, safe: 0, draw() { el.textContent = '\u2665'.repeat(Math.max(0, h.n)) + '\u2661'.repeat(Math.max(0, h.most - h.n)); }, hit() { if (h.safe > 0 || h.n <= 0) return false; h.n--; h.safe = 2; g.num('hits', g.num('hits') + 1); h.draw(); M.sound('bad'); return true; } };
     h.draw();
     g.tools = [el];
     return h;
   }
   // Out of hearts: the same scene again, or the menu.
-  const over = (g, scene) => { const card = make('div', { className: 'race-card' }, make('h2', { textContent: 'You got caught' }), button('Try again', 'main-button', () => g.go(scene)), button('Menu', 'plain wide', g.menu)); g.layer.append(card); M.sound('lose'); };
+  const over = (g, scene) => { tries[scene] = (tries[scene] || 0) + 1; const skip = g.skip || S.scenes[scene].skip, card = make('div', { className: 'race-card' }, make('h2', { textContent: 'You got caught' }), button('Try again', 'main-button', () => g.go(scene)), ...(skip ? [button('Skip this part', 'wide-button', () => { card.remove(); skip(g); })] : []), button('Menu', 'plain wide', g.menu)); g.layer.append(card); M.sound('lose'); };
   const wanted = (g, n = 1) => { g.num('want', Math.min(5, g.num('want') + n)); };
   const stars = g => make('span', { className: 'stars', textContent: `Wanted ${'\u2605'.repeat(g.num('want'))}${'\u2606'.repeat(5 - g.num('want'))}` });
   // What there is to wear and what you know, from a button beside the goal.
@@ -303,7 +306,7 @@
     const rows = 13 + g.num('want'), h = hearts(g, 3 + (g.has('strong') ? 1 : 0) + Math.floor(g.num('ks') / 2)), b = bar(g), cells = [], things = [], shots = [], links = [], glass = [], far = make('span', {});
     g.tools = [...g.tools, far];
     for (let i = 0; i < rows + 3; i++) for (let j = 0; j < 3; j++) {
-      const p = i / rows, r = Math.random(), foe = i > 0 && i < rows && r < .24 + p * .3;
+      const p = i / rows, r = Math.random(), foe = i > 0 && i < rows && r < .16 + p * .2;
       cells.push({ i, j, foe, kind: foe ? Math.random() < .42 ? 'mon' : 'cop' : r > .8 ? 'worker' : '', who: Math.floor(Math.random() * 24), look: Math.floor(Math.random() * 4), hp: foe ? 2 : 0, aim: -Math.random() * .8, lit: Math.random() < .6, broken: false, x: 0, y: 0 });
     }
     let y = 0, x = 0, vx = 0, want = 0, from = null, moved = false, ready = 0, ended = false, drop = 3;
@@ -384,6 +387,6 @@
     climb(g, dir, name);
     g.wait(7000).then(() => { g.goalText = ''; const keep = g.tools; g.tools = keep; });
   };
-  S.scene('down', { chapter: 2, step: 21, name: 'Down the rope', run: rope(1) });
-  S.scene('up', { chapter: 2, step: 21, name: 'Up the rope', run: rope(-1) });
+  S.scene('down', { skip: g => g.go('alley'), chapter: 2, step: 21, name: 'Down the rope', run: rope(1) });
+  S.scene('up', { skip: g => g.go('roof'), chapter: 2, step: 21, name: 'Up the rope', run: rope(-1) });
 })();

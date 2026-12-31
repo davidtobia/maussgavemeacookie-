@@ -361,3 +361,11 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .board-low:has(.wide-button) { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; align-items: center; } .board-low .wide-button { margin: 0; } .board-low:has(.wide-button) .main-button { grid-column: 1 / -1; width: 100%; max-width: 40rem; }
 @media (max-height: 520px) and (orientation: landscape) { .board-low:has(.wide-button) .main-button { grid-column: auto; } .board-low:has(.wide-button) { grid-template-columns: 1fr 1fr auto; } }
 @media (max-height: 600px) { .race-card.how { top: 50%; } .race-card.how p { font-size: 1rem; margin-bottom: .3rem; } }
+
+/* ---------- story: a battle ---------- */
+.fight { position: absolute; left: 50%; bottom: 0; width: min(100%, 46rem); min-height: 168px; padding: .5rem .6rem .7rem; border-radius: 16px 16px 0 0; background: linear-gradient(#3c4670, #20263f); box-shadow: inset 0 2px rgb(255 255 255 / .25), 0 -4px 14px rgb(10 14 34 / .35); transform: translateX(-50%); }
+.fight-words { margin: 0 0 .45rem; color: #fff; font-size: 1.15rem; text-align: center; text-shadow: var(--under-dark); }
+.fight-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.fight-picks .move { min-height: 48px; padding: 0 .3rem; border: 3px solid #1c2440; border-radius: 12px; background: linear-gradient(rgb(255 255 255 / .55), transparent 55%), var(--k, #c8d0e0); box-shadow: 0 3px 0 #1c2440; color: #1c2440; font: 1.05rem var(--font-sans); cursor: pointer; } .fight-picks .move small { margin-left: .3rem; } .fight-picks .more { background: linear-gradient(#5a6a9c, #3a4674); color: #fff; }
+.story-layer > [hidden] { display: none !important; }
+@media (max-height: 520px) and (orientation: landscape) { .fight { min-height: 0; } .fight-picks { grid-template-columns: repeat(6, 1fr); } .fight-picks .move { min-height: 40px; } .fight-words { margin-bottom: .2rem; } }

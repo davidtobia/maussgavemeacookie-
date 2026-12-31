@@ -48,8 +48,8 @@
   } });
 
   // Hold to climb, let go to sink. Out over the city and between the towers.
-  S.scene('fly', { chapter: 2, step: 27, name: 'Flying out', async run(g) {
-    const LONG = 36, h = hearts(g, 3 + Math.floor(g.num('kf') / 2)), towers = [], cops = [], left = make('span', {});
+  S.scene('fly', { skip: true, chapter: 2, step: 27, name: 'Flying out', async run(g) {
+    const LONG = 24, h = hearts(g, 3 + Math.floor(g.num('kf') / 2)), towers = [], cops = [], left = make('span', {});
     let y = 250, vy = 0, held = false, x = 0, next = 700, copAt = 5, over_ = false, playing = false;
     g.goal('Hold to go up. Let go to go down.');
     g.tools = [...g.tools, left];
@@ -63,7 +63,7 @@
       [[.22, 130, '#6a4a80', 90], [.5, 180, '#4a3a70', 120]].forEach(([s, tall, color, step], j) => { const o = x * s; for (let i = Math.floor(o / step) - 1; i < (o + v) / step + 1; i++) { const r = Math.abs(Math.sin(i * 77.7 + j) * 9301) % 1, H = (60 + r * tall) * (1 - q * .75); k.box(color, i * step - o, 600 - H, step * (.6 + r * .4), H); if (j) for (let a = 0; a < 4; a++) if ((i + a) % 3) k.box('rgba(255,226,140,.7)', i * step - o + 10 + (a % 2) * 26, 612 - H + a * 24, 9, 9); } });
       if (playing && x + v > next && q < .93) { const top = 330 + Math.random() * 190 - q * 40; towers.push({ x: next + 60, w: 76 + Math.random() * 50, y: top, c: Math.floor(Math.random() * 4) }); next += 320 + Math.random() * 170 - q * 60; }
       towers.forEach(b => { const X = b.x - x; if (X < -200 || X > v + 40) return; k.box('#1c1838', X - 4, b.y - 4, b.w + 8, 700); k.box(['#3d3270', '#2f3a78', '#50306a', '#28406c'][b.c], X, b.y, b.w, 700); for (let a = 12; a < 280; a += 24) for (let d = 10; d < b.w - 12; d += 20) if ((a * 7 + d * 3 + b.c) % 5) k.box('#ffe28c', X + d, b.y + a, 10, 12); k.line('#1c1838', 4, [X + b.w / 2, b.y], [X + b.w / 2, b.y - 26]); if (Math.sin(t * 5 + b.x) > 0) k.oval('#ff6050', X + b.w / 2, b.y - 28, 5, 5); if (X < hx + 50 && X + b.w > hx - 60 && y + 22 > b.y && !over_) { vy = -240; y = b.y - 24; h.hit(); } });
-      if (playing && t > copAt && q < .9) { copAt = t + 4.4 - q * 1.6; cops.push({ x: v + 120, y: 100 + Math.random() * 230, a: Math.random() * 6 }); }
+      if (playing && t > copAt && q < .9) { copAt = t + 6 - q * 1.6; cops.push({ x: v + 120, y: 100 + Math.random() * 230, a: Math.random() * 6 }); }
       for (const o of [...cops]) { o.x -= dt * 170; const Y = o.y + Math.sin(t * 2 + o.a) * 26; k.poly('rgba(255,250,200,.16)', [o.x - 40, Y], [o.x - 330, Y + 90], [o.x - 300, Y + 170]); copter(k, o.x, Y, .62, t, { color: '#2c4a86', flip: true }); if (Math.abs(o.x - hx) < 74 && Math.abs(Y - y) < 44 && !over_) h.hit(); if (o.x < -140) cops.splice(cops.indexOf(o), 1); }
       if (y > 560) { y = 560; vy = -260; h.hit(); }
       if (h.n <= 0 && !over_) { over_ = true; g.wait(600).then(() => over(g, 'fly')); }
@@ -72,6 +72,7 @@
     }, { down() { held = true; }, up() { held = false; } });
     const keys = e => { if (!left.isConnected) { removeEventListener('keydown', keys); removeEventListener('keyup', keys); return; } if (e.key === 'ArrowUp' || e.key === ' ') { e.preventDefault(); held = e.type === 'keydown'; } };
     addEventListener('keydown', keys); addEventListener('keyup', keys);
+    g.skip = () => { over_ = true; playing = false; g.layer.replaceChildren(); g.skip = () => 0; where(); };
     async function where() {
       await g.say('fly.where', g.hero);
       const to = await g.ask('', [['ski', 'Land on Mount Fuji and ski'], ['boat', 'Land by the ocean and take a boat'], ['train', 'Skydive onto a train'], ['bike', 'Skydive onto a motorcycle']]);
@@ -84,8 +85,8 @@
   } });
 
   /* ---------- skydiving ---------- */
-  S.scene('dive', { chapter: 2, step: 28, name: 'Skydiving', async run(g) {
-    const bike = g.has('tobike'), LONG = 21, h = hearts(g, 3), birds = [], clouds = Array.from({ length: 9 }, () => ({ x: Math.random(), y: Math.random() * 700, s: .6 + Math.random() }));
+  S.scene('dive', { skip: g => g.go(g.has('tobike') ? 'bike' : 'rails'), chapter: 2, step: 28, name: 'Skydiving', async run(g) {
+    const bike = g.has('tobike'), LONG = 15, h = hearts(g, 3), birds = [], clouds = Array.from({ length: 9 }, () => ({ x: Math.random(), y: Math.random() * 700, s: .6 + Math.random() }));
     let fall = 0, px = 0, py = 300, wx = 0, from = null, next = 1.5, end = false, playing = false;
     g.goal(`Drag to steer onto the ${bike ? 'motorcycle' : 'train'}.`);
     g.stage((k, t, dt) => {
@@ -109,7 +110,7 @@
       if (chute) { k.oval('rgba(20,30,20,.25)', X + 40 * (1 - fall), py + 60 * (1 - fall), 40, 18); for (const q of [-1, -.4, .4, 1]) k.line('#f0f0f0', 2, [X, py - 60], [X + q * 78 * chute, py - 150]); k.fill('#d8483c', () => { c.moveTo(X - 88 * chute, py - 146); c.quadraticCurveTo(X, py - 262, X + 88 * chute, py - 146); c.quadraticCurveTo(X, py - 172, X - 88 * chute, py - 146); }); k.fill('#f8f0e0', () => { c.moveTo(X - 30 * chute, py - 158); c.quadraticCurveTo(X, py - 250, X + 30 * chute, py - 158); }); }
       if (!(h.safe > 0 && Math.sin(t * 40) > 0)) k.mon(g.ready({ id: g.hero, ...wear(g) }), X, py + 20, 112, { shadow: false, turn: chute ? Math.sin(t * 3) * .1 : Math.sin(t * 4) * .3 });
       if (h.n <= 0 && !end) { end = true; g.wait(600).then(() => over(g, 'dive')); }
-      if (fall >= 1 && !end) { end = true; const off = Math.hypot(X - tx, (py - ty) * .6); if (off > 105) { M.sound('bad'); g.flash('You missed. Try again.', 1500).then(() => g.go('dive')); } else { M.sound('win'); g.flash(off < 45 ? 'Perfect landing' : 'You landed', 1500).then(() => g.go(bike ? 'bike' : 'rails')); } }
+      if (fall >= 1 && !end) { end = true; const off = Math.hypot(X - tx, (py - ty) * .6); { M.sound('win'); g.flash(off < 45 ? 'Perfect landing' : 'You landed', 1500).then(() => g.go(bike ? 'bike' : 'rails')); } }
     }, { down(x, y) { from = [x, y, px, py]; }, move(x, y) { if (from) { from[2] = Math.max(-g.W / 2 + 40, Math.min(g.W / 2 - 40, from[2] + x - from[0])); from[3] = Math.max(110, Math.min(540, from[3] + y - from[1])); from[0] = x; from[1] = y; } }, up() { from = null; } });
     await g.wait(400);
     await g.say('dive.start', g.hero);
@@ -138,7 +139,7 @@
     const way = WAYS[key];
     return async g => {
       mark(g, key);
-      const LONG = 38, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), b = bar(g), left = make('span', {}), list = [], shots = [], coins = make('span', { className: 'yen' });
+      const LONG = 26, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), b = bar(g), left = make('span', {}), list = [], shots = [], coins = make('span', { className: 'yen' });
       let x = 0, to = 0, lean = 0, dist = 0, time = 0, next = 6, from = null, moved = false, ready = 0, end = false, playing = false, got = 0;
       g.goal('Drag to steer. Tap to use your move.');
       g.tools = [...g.tools, left];
@@ -147,7 +148,7 @@
       addEventListener('keydown', keys);
       function fire() { if (ready > 0 || end || !playing) return; const o = list.filter(o => !o.coin && !o.gone && o.z > 1.5 && o.z < 16 && Math.abs(o.x - x) < .5).sort((p, q) => p.z - q.z)[0]; ready = 1.1; M.sound('flip'); shots.push({ kind: b.now, q: 0, o, x }); }
       g.stage((k, t, dt) => {
-        const { c } = k, v = g.W, m = v / 2, prog = Math.min(1, time / LONG), speed = playing && !end ? 9 + prog * 6 : end ? 5 : 3, bend = Math.sin(dist / 60) * 60;
+        const { c } = k, v = g.W, m = v / 2, prog = Math.min(1, time / LONG), speed = playing && !end ? 8.5 + prog * 4 : end ? 5 : 3, bend = Math.sin(dist / 60) * 60;
         if (playing && !end) time += dt;
         dist += speed * dt; h.safe -= dt; ready -= dt;
         const was = x; x += (to - x) * Math.min(1, dt * 7); lean += (Math.max(-1, Math.min(1, (x - was) / Math.max(dt, .001) * .5)) - lean) * Math.min(1, dt * 10);
@@ -157,7 +158,7 @@
         for (let y = HZ; y < 604; y += 4) { const z = 350 / Math.max(2, y + 2 - HZ), n = Math.floor((z + dist) / 1.6) % 2, w = half() * 1.32 / z, mid = at(z); c.fillStyle = way.side[n]; c.fillRect(0, y, v, 4.6); c.fillStyle = way.ground[n]; c.fillRect(mid - w, y, w * 2, 4.6); if (way.lines) { c.fillStyle = '#f0ecd8'; const e = 9 / z; c.fillRect(mid - w, y, e, 4.6); c.fillRect(mid + w - e, y, e, 4.6); if (n) { c.fillRect(mid - w / 3 - e / 2, y, e, 4.6); c.fillRect(mid + w / 3 - e / 2, y, e, 4.6); } } }
         if (key === 'boat') for (let i = 0; i < 26; i++) { const z = 1 + ((i * 1.7 - dist) % 26 + 26) % 26; k.oval('rgba(255,255,255,.35)', X(Math.sin(i * 5) * 1.7, z), Y(z), 60 / z, 5 / z); }
         if (playing && !end && dist > next && prog < .94) {
-          next = dist + 4.2 - prog * 1.5;
+          next = dist + 5.8 - prog * 1.2;
           const lane = Math.random() * 1.9 - .95, kind = way.things[Math.floor(Math.random() * way.things.length)];
           list.push({ z: 26, x: lane, kind, vx: kind === 'cop' ? (Math.random() < .5 ? -1 : 1) * .22 : 0, who: Math.floor(Math.random() * 24), mon: Math.random() < .5, own: kind === 'cop' || kind === 'car' ? 2.6 : 0 });
           if (Math.random() < .5) { const l = lane > 0 ? lane - .95 : lane + .95; for (let i = 0; i < 4; i++) list.push({ z: 27 + i * 1.2, x: l, coin: true }); }
@@ -195,14 +196,14 @@
       g.goal('');
     };
   }
-  S.scene('ski', { chapter: 2, step: 28, name: WAYS.ski.name, run: chase('ski') });
-  S.scene('boat', { chapter: 2, step: 28, name: WAYS.boat.name, run: chase('boat') });
-  S.scene('bike', { chapter: 2, step: 29, name: WAYS.bike.name, run: chase('bike') });
+  S.scene('ski', { skip: g => g.go('away'), chapter: 2, step: 28, name: WAYS.ski.name, run: chase('ski') });
+  S.scene('boat', { skip: g => g.go('away'), chapter: 2, step: 28, name: WAYS.boat.name, run: chase('boat') });
+  S.scene('bike', { skip: g => g.go('away'), chapter: 2, step: 29, name: WAYS.bike.name, run: chase('bike') });
 
   /* ---------- on top of the train ---------- */
-  S.scene('rails', { chapter: 2, step: 29, name: 'On top of the train', async run(g) {
+  S.scene('rails', { skip: g => g.go('away'), chapter: 2, step: 29, name: 'On top of the train', async run(g) {
     mark(g, 'train');
-    const LONG = 36, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), left = make('span', {}), list = [], gaps = [], shots = [], FLOOR = 430;
+    const LONG = 26, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), left = make('span', {}), list = [], gaps = [], shots = [], FLOOR = 430;
     let far = 0, y = 0, vy = 0, duck = 0, time = 0, next = 900, end = false, playing = false, ready = 0, kind = S.moves(g)[0], fall = 0;
     g.goal('Jump the gaps. Duck the signals.');
     g.tools = [...g.tools, left];
@@ -223,7 +224,7 @@
       const CAR = 1150, GAP = 105, inGap = x => { const p = (x % CAR + CAR) % CAR; return p > CAR - GAP; };
       k.box('#8a8478', 0, 560, v, 40); for (let x = -(far * 1.3 % 40); x < v; x += 40) k.box('#5a4a3c', x, 566, 22, 10);
       for (let i = Math.floor(far / CAR); i * CAR < far + v; i++) { const X = i * CAR - far, W = CAR - GAP; k.box('#22222b', X + W - 4, 510, GAP + 8, 12); k.round('#22222b', X - 4, FLOOR - 4, W + 8, 128, 14); k.round('#e8ecf0', X, FLOOR, W, 120, 11); k.box('#38a060', X, FLOOR + 74, W, 14); k.box('#b8c0c8', X, FLOOR, W, 10); for (let a = 30; a < W - 60; a += 84) k.round('#3a4a60', X + a, FLOOR + 22, 60, 40, 5); for (let a = 50; a < W - 90; a += 270) k.round('#a8b0b8', X + a, FLOOR - 8, 70, 12, 3); [90, 200, W - 200, W - 90].forEach(a => k.oval('#22222b', X + a, 552, 17, 17)); }
-      if (playing && !end && far + v > next && prog < .92) { const spot = next + 130; if (!inGap(spot) && !inGap(spot + 200) && !inGap(spot - 200)) list.push(Math.random() < .46 ? { x: spot, cop: true, who: Math.floor(Math.random() * 24), mon: Math.random() < .5 } : { x: spot, gate: true }); next += 400 + Math.random() * 190 - prog * 60; }
+      if (playing && !end && far + v > next && prog < .92) { const spot = next + 130; if (!inGap(spot) && !inGap(spot + 200) && !inGap(spot - 200)) list.push(Math.random() < .46 ? { x: spot, cop: true, who: Math.floor(Math.random() * 24), mon: Math.random() < .5 } : { x: spot, gate: true }); next += 540 + Math.random() * 190 - prog * 60; }
       // The one running.
       const over_ = inGap(far + hx);
       if (y > 0 || vy > 0 || over_ && !fall) { vy -= 1750 * dt; y += vy * dt; if (y <= 0) { if (over_) { fall = 1; if (h.hit() || true) { y = 60; vy = 520; fall = 0; if (h.n <= 0 && !end) { end = true; g.wait(600).then(() => over(g, 'rails')); } } } else { y = 0; vy = 0; } } }

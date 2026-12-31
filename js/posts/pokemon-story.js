@@ -43,7 +43,7 @@ const PokemonStory = (() => {
   }
 
   /* ---------- playing it ---------- */
-  function open({ root, deck, quit, head }) {
+  function open({ root, deck, quit, head, part }) {
     let rise = 0, tools = [], live = true, token = 0, frame = 0, drawing = null, last = 0, W = 600, H = 600, ratio = 1, k, story = null, hands = {};
     const el = make('canvas', { className: 'race' }), layer = make('div', { className: 'story-layer' }), hud = make('div', { className: 'story-hud' });
     const c = el.getContext('2d'), looks = new Map(), backs = new Map();
@@ -153,7 +153,8 @@ const PokemonStory = (() => {
         const later = scene.step > story.step;
         if (later) { story.step = scene.step; save(); }
         story.now = name;
-        head(button('Menu', 'small-button', menu));
+        g.skip = null;
+        head(...(scene.skip ? [button('Skip', 'small-button quiet', () => (g.skip || scene.skip)(g))] : []), button('Menu', 'small-button', menu));
         g.hud();
         if (later) market();
         Promise.resolve(scene.run(g)).catch(e => { if (live) console.error(e); });
@@ -382,6 +383,8 @@ const PokemonStory = (() => {
     }
     frame = requestAnimationFrame(loop);
     menu();
+    // Straight to one part, from a link.
+    if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); g.go(part); }
     return () => { live = false; token++; cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
