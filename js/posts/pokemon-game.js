@@ -229,7 +229,7 @@
     copy.animate(frames, { duration, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
   }
   function undo() {
-    if (!undoList.length) return;
+    if (!undoList.length || !playing) return;   // only while the Pokemon it brings back can be seen
     const [id, before] = undoList.pop();
     if (current) queue.unshift(current);
     const passed = skipped.delete(id);
@@ -436,6 +436,7 @@
   }
   function openStart() {
     playing = false;
+    $('undo').disabled = true;
     stay(false);
     PokemonProgress.close();
     current = 0;

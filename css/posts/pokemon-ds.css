@@ -238,7 +238,7 @@ header { padding: calc(50px + env(safe-area-inset-top)) 0 0; }
 
 /* ---------- top fives, and what friends see ---------- */
 .pages-page { background: var(--stripes) fixed; }
-.pages-page > main > h1, .pages-page h2, .pages-page .back, .pages-page #ranks .add, .pages-page #ranks .add b, .view h3, .pages-page .view-panel > p { color: #fff; text-shadow: var(--under-dark); }
+.pages-page > main > h1, .pages-page h2, .pages-page .back, .pages-page #ranks .add, .pages-page #ranks .add b, .view:not(.link-part) h3, .pages-page .view-panel > p { color: #fff; text-shadow: var(--under-dark); }
 .pages-page dialog h2 { color: inherit; text-shadow: var(--under); }
 .pages-page #ranks .add { border-color: #fff; }
 .own-list, .match { border: 8px solid transparent; border-image: var(--window) 4 fill / 8px; border-radius: 0; background: none; padding: .5rem .6rem .7rem; }

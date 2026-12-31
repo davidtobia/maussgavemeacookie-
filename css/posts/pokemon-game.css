@@ -47,7 +47,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 
 header { position: absolute; inset: 0 0 auto; padding: calc(7rem + env(safe-area-inset-top)) .75rem 0; pointer-events: none; }
 #top { position: fixed; inset: 0 0 auto; z-index: 5; padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; }
-#game:has(#finish:not([hidden])) #top, #game:has(#scale-pick:not([hidden])) #undo { visibility: hidden; }
+#game:has(#finish:not([hidden])) #top { visibility: hidden; }
 .music { flex: none; display: grid; place-items: center; width: 44px; min-height: 42px; border: 2px solid var(--navy); border-radius: 11px; background: #fff; color: var(--navy); box-shadow: 0 3px 0 var(--navy); }
 .music svg { width: 24px; fill: currentColor; }
 .music .slash { display: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
