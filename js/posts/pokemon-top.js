@@ -239,6 +239,7 @@
     pick: n => { change(s => { s.by = 'gen'; s.gens = [n]; }); location.href = './'; } }));
   $('create-graphic').addEventListener('click', () => { const s = PokemonStore.load(); PokemonCards.open({ state: s, ids: PokemonProgress.inPacks(s), title: PokemonStore.packName(s) }); });
 
+  PokemonDock.start('top');
   route();
   drawBar();
   drawSave();

@@ -33,7 +33,7 @@ const PokemonFinale = (() => {
 
     foot.style.visibility = 'hidden';
     foot.hidden = false;
-    const W = innerWidth, H = innerHeight - foot.offsetHeight, under = innerHeight - H, animations = [], counters = [];
+    const W = innerWidth, H = foot.getBoundingClientRect().top, under = innerHeight - H, animations = [], counters = [];
     const move = (el, frames, delay, duration, easing = 'cubic-bezier(.2,.9,.3,1)') => animations.push(el.animate(frames, { delay, duration, easing, fill: 'both' }));
     const stage = make('div', { className: 'stage' + (tiers ? ' tiered' : '') });
     stage.style.height = innerHeight + 'px';

@@ -1,0 +1,48 @@
+/* The menu along the bottom: the same five places, in the same order, on every page and on the Progress screen. */
+const PokemonDock = (() => {
+  const ICONS = {
+    game: ['............', '............', '..########..', '.##########.', '##.####.##.#', '#...###.####', '##.####.##.#', '############', '###.####.###', '##........##', '............', '............'],
+    sorter: ['............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............', '............', '.####..####.', '.####..####.', '.####..####.', '.####..####.', '............'],
+    table: ['............', '############', '############', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............', '##.#########', '............'],
+    progress: ['............', '.........##.', '.........##.', '.........##.', '.....##..##.', '.....##..##.', '.....##..##.', '.##..##..##.', '.##..##..##.', '.##..##..##.', '............', '############'],
+    top: ['............', '..########..', '############', '#.########.#', '#.########.#', '############', '...######...', '....####....', '.....##.....', '.....##.....', '...######...', '...######...']
+  };
+  const ITEMS = [['game', 'Game', 'game.html#play'], ['sorter', 'Sorter', './#boxes'], ['table', 'Table', './#table'], ['progress', 'Progress', ''], ['top', 'Top fives', 'top.html']];
+  const picture = rows => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')}"/></svg>`;
+  const docks = [];
+  let here = '', go = () => false;
+  // on: the place to show as open. Without it, the page's own.
+  function make(on) {
+    const nav = document.createElement('nav');
+    nav.className = 'dock';
+    nav.setAttribute('aria-label', 'Menu');
+    nav.append(...ITEMS.map(([to, label, href]) => {
+      const el = document.createElement(href ? 'a' : 'button');
+      if (href) el.href = href; else el.type = 'button';
+      el.dataset.to = to;
+      el.innerHTML = `${picture(ICONS[to])}<span>${label}</span>`;
+      return el;
+    }));
+    nav.addEventListener('click', e => {
+      const el = e.target.closest('[data-to]'), to = el?.dataset.to;
+      if (!to || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (to === 'progress') return on === 'progress' || document.querySelector('#see, #see-progress').click();
+      if (to !== here && !go(to)) return;   // another page: the link takes it from here
+      e.preventDefault();
+      el.closest('dialog')?.close();
+    });
+    if (!on) docks.push(nav);
+    draw(nav, on || here);
+    return nav;
+  }
+  const draw = (nav, on) => [...nav.children].forEach(el => { if (el.dataset.to === on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current'); });
+  function mark(place) { here = place; docks.forEach(nav => draw(nav, here)); }
+  // place: where this page is. switchTo(to): goes there without leaving the page, or returns false if it can't.
+  function start(place, switchTo) {
+    if (switchTo) go = switchTo;
+    mark(place);
+    document.getElementById('dock').replaceWith(make());
+    document.body.classList.add('docked');
+  }
+  return { start, mark, make };
+})();

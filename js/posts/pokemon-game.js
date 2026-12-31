@@ -501,6 +501,7 @@
     state = PokemonStore.load();
     PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: playGen, settings: redraw => openSettings(() => redraw(state)) });
   });
+  $('see-too').addEventListener('click', () => $('see').click());
   function openSettings(done = () => {}) {
     state = PokemonStore.load();
     PokemonSettings.open({ state, game: { again: trip.again, card: trip.card }, apply: ({ scale, by, gens, games, again, card }) => {
@@ -532,6 +533,7 @@
 
   $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); fresh(true); });
 
+  PokemonDock.start('game');
   fit();
   resetMotes();
   requestAnimationFrame(drawMotes);

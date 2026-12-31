@@ -151,7 +151,7 @@
     $('order').value = state.order;
     $('direction').dataset.way = state.look.desc ? 'down' : 'up';
     $('direction').setAttribute('aria-label', state.look.desc ? 'Descending. Change to ascending' : 'Ascending. Change to descending');
-    document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.layout === 'table') === table()));
+    PokemonDock.mark(table() ? 'table' : 'sorter');
     $('customize').replaceChildren('Customize', ...(PokemonViews.chips(state.look).length ? [` (${PokemonViews.chips(state.look).length})`] : []));
     // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
     $('tidy').hidden = !(state.order === 'rating' && moved());
@@ -508,13 +508,26 @@
     scrollTo(0, 0);
   });
   $('direction').addEventListener('click', () => sortBy(state.order, !state.look.desc));
-  document.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => {
-    if ((b.dataset.layout === 'table') === table()) return;
-    state.look.table = !table();
-    refreshAll();
-    save();
-  }));
-  $('customize').addEventListener('click', () => PokemonViews.open({ state, changed: () => { refreshAll(); save(); }, count: () => onScreen().length }));
+  // Boxes and the table are two places in the menu, and one page.
+  function showAs(to) {
+    if (to !== 'sorter' && to !== 'table') return false;
+    if ((to === 'table') !== table()) {
+      state.look.table = !table();
+      refreshAll();
+      save();
+      scrollTo(0, 0);
+    }
+    return true;
+  }
+  PokemonDock.start(table() ? 'table' : 'sorter', showAs);
+  // Arriving from another page. A save link's address is left alone.
+  function asked() {
+    const [, to] = location.hash.match(/^#(boxes|table)$/) || [];
+    if (!to) return;
+    window.history.replaceState(null, '', location.pathname);   // here, history is what Undo goes through
+    showAs(to === 'boxes' ? 'sorter' : to);
+  }
+  ['customize', 'more-customize'].forEach(id => $(id).addEventListener('click', () => { $('more-dialog').close(); PokemonViews.open({ state, changed: () => { refreshAll(); save(); }, count: () => onScreen().length }); }));
   // The table scrolls sideways under headings that stay at the top of the screen.
   $('grid').addEventListener('scroll', () => { $('table-head').scrollLeft = $('grid').scrollLeft; }, { passive: true });
   new ResizeObserver(() => document.body.style.setProperty('--top', document.querySelector('.top').offsetHeight + 'px')).observe(document.querySelector('.top'));
@@ -634,9 +647,10 @@
   // The game may have sorted more while this page sat in another tab or behind the Back button.
   addEventListener('storage', e => { if (e.key === PokemonStore.KEY) reload(); });
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
-  addEventListener('hashchange', () => PokemonStore.receive(reload));
+  addEventListener('hashchange', () => { asked(); PokemonStore.receive(reload); });
 
   refreshAll();
+  asked();
   $('notice').hidden = PokemonStore.canKeep();
   PokemonStore.start(reload, drawSave);
 })();

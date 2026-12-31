@@ -117,7 +117,7 @@ const PokemonProgress = (() => {
         : [button(main, 'main-button', () => d.close())]));
     }
     const set = button('Settings', '', () => settings(now => { state = now; pool = inPacks(state); pack = PokemonStore.packName(state); draw(); }));
-    d.append(tabs, make('div', { className: 'progress-top' }, title, set), panel, cards, save, share, versus, foot);
+    d.append(tabs, make('div', { className: 'progress-top' }, title, set), panel, cards, save, share, versus, foot, PokemonDock.make('progress'));
 
     /* Categories: naming, and moving Pokemon between them. */
     function name(id) {
@@ -162,9 +162,10 @@ const PokemonProgress = (() => {
     d.showModal();
     return d;
   }
-  // The See progress button at the top of the sorter and the top fives, and whether there is anything to make a graphic of.
+  // How far along it is, at the top of the sorter and the top fives, and whether there is anything to make a graphic of.
   function bar(state) {
     const pool = inPacks(state), done = pool.filter(id => marks(state)[id]).length;
+    document.getElementById('see-progress').setAttribute('aria-label', `See progress: ${number(done)} of ${number(pool.length)}`);
     document.getElementById('progress-text').textContent = `${number(done)} of ${number(pool.length)}`;
     document.getElementById('progress-fill').style.width = `${pool.length ? done / pool.length * 100 : 0}%`;
     document.getElementById('create-graphic').disabled = !done;
