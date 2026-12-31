@@ -1,5 +1,6 @@
 {
   // Separate from the website itself: this Worker only answers /api/pokemon-saves.
+  // In Cloudflare, its build settings need Root directory = services/pokemon-saves.
   "name": "pokemon-saves",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
