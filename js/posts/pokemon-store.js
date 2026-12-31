@@ -114,6 +114,22 @@ const PokemonStore = (() => {
     PLACES.forEach(p => { const song = cleanSong(raw?.songs?.[p]); if (song) party.songs[p] = song; });
     return party;
   }
+  // The same in as little room as possible, for save links. Words are listed once, and each note is three characters.
+  const WEAR = ['outfit', 'color', 'hat', 'hatColor', 'extra', 'extraColor', 'act'], TWO = n => n.toString(36).padStart(2, '0');
+  const packNotes = text => (text.match(/../g) || []).map(two => String.fromCharCode(35 + parseInt(two, 36))).join('');
+  const unpackNotes = text => [...text].map(ch => TWO(ch.charCodeAt(0) - 35)).join('');
+  function packParty({ who, songs }) {
+    const words = [], word = w => w === undefined ? -1 : words.includes(w) ? words.indexOf(w) : words.push(w) - 1;
+    return [who.map(w => [w.id, PLACES.indexOf(w.at), w.dj ? 1 : 0, ...(w.spot || [-1, -1]), ...WEAR.map(k => word(w[k]))]), words,
+      PLACES.map(p => songs[p] ? [songs[p].theme, songs[p].bpm, SIGNATURES.indexOf(songs[p].sig), songs[p].key, songs[p].minor ? 1 : 0, songs[p].swing, songs[p].chords, songs[p].tracks.map(t => [t.sound, t.drums || packNotes(t.notes), t.vol, t.pan, t.echo, t.verb, t.cut, t.mute ? 1 : 0])] : 0)];
+  }
+  function unpackParty(packed) {
+    if (!packed) return null;
+    const [who, words, songs] = packed;
+    return { who: who.map(([id, at, dj, x, y, ...wear]) => ({ id, at: PLACES[at], dj: !!dj, spot: x < 0 ? null : [x, y], ...Object.fromEntries(WEAR.map((k, i) => [k, words[wear[i]]])) })),
+      songs: Object.fromEntries(PLACES.map((p, i) => [p, songs[i]]).filter(([, s]) => s).map(([p, [theme, bpm, sig, key, minor, swing, chords, tracks]]) => [p, { theme, bpm, sig: SIGNATURES[sig], key, minor: !!minor, swing, chords,
+        tracks: tracks.map(([sound, part, vol, pan, echo, verb, cut, mute]) => ({ sound, ...(Array.isArray(part) ? { drums: part } : { notes: unpackNotes(part) }), vol, pan, echo, verb, cut, mute: !!mute })) }])) };
+  }
   const outside = s => s.party.who.length > 0 || Object.keys(s.party.songs).length > 0;
 
   // Rebuild from untrusted data (storage or a link), keeping only what is valid.
@@ -230,7 +246,7 @@ const PokemonStore = (() => {
     const listed = state.lists.length > 0 || state.views.length > 0 || outside(state);
     const tiered = state.scale === 'tiers' || Object.keys(state.tiers).length > 0;
     const rest = JSON.stringify([groups, state.by, state.gens, state.games, ...(tiered || listed ? [state.scale, packTiers(state.tiers)] : []),
-      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : []), ...(state.views.length || outside(state) ? [state.views] : []), ...(outside(state) ? [state.party] : [])]);
+      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : []), ...(state.views.length || outside(state) ? [state.views] : []), ...(outside(state) ? [packParty(state.party)] : [])]);
     return `${listed ? 3 : tiered ? 2 : 1}.${to64(bytes.subarray(0, end))}.${to64(new TextEncoder().encode(rest))}`;
   }
   function decode(text) {
@@ -241,7 +257,7 @@ const PokemonStore = (() => {
       for (let j = 0; j < 4; j++) { const r = CODES[(byte >> (j * 2)) & 3]; if (r) ratings[i * 4 + j + 1] = r; }
     });
     const [groups, by, gens, games, scale, tiers = '', lists = [], views = [], party = null] = JSON.parse(new TextDecoder().decode(from64(restText)));
-    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, views, party, lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
+    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, views, party: unpackParty(party), lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
       let last = 0;
       return { name, color: COLORS[color], members: gaps.map(gap => last += gap) };
     }) });

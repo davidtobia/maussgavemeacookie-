@@ -90,5 +90,5 @@ const PokemonPlayer = PokemonOuter?.pokemonPlayer || (() => {
   function off() { turn++; wanted = null; stop(); PokemonSound.rest(); }
   // It got stuck and was replaced: start again.
   PokemonSound.lost(() => { ctx = now = null; if (wanted) play(wanted).catch(() => {}); });
-  return window.pokemonPlayer = { wake, play, off, hush, small, grow, full, fanfare, fetch: style => fetch(`music/${style}.mp3?v=1`).catch(() => {}), get playing() { return now?.style || null; } };
+  return window.pokemonPlayer = { wake, play, off, hush, small, grow, full, fanfare, fetch: style => fetch(`music/${style}.mp3?v=1`).catch(() => {}), get playing() { return now?.style || null; }, get volume() { return now ? now.gain.gain.value : 0; } };
 })();
