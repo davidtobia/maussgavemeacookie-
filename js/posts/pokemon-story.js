@@ -69,7 +69,7 @@ const PokemonStory = (() => {
       frame = requestAnimationFrame(loop);
       // Everything waits while the menu, or something opened from it, is up.
       if (halted) { last = t; if (document.querySelector('dialog[open]')) return; halted = false; held.splice(0).forEach(f => f()); open_.classList.toggle('due', document.getElementById('save').classList.contains('due')); }
-      const dt = Math.min(.05, (t - last) / 1000 || 0);
+      const dt = g.paused ? 0 : Math.min(.05, (t - last) / 1000 || 0);
       last = t;
       if (!drawing || !k) return;
       const s = H / HIGH * ratio;
@@ -161,7 +161,7 @@ const PokemonStory = (() => {
         token++;
         g.leave?.();
         g.leave = null;
-        g.see = false;
+        g.see = g.paused = false;
         const scene = scenes[name];
         PokemonMusic.scene(SCORE[name] || 'home', SCORE[NEXT[name]] || (name === 'floors' ? 'sky' : null));
         drawing = null;

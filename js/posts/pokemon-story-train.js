@@ -25,7 +25,7 @@
           const best = g.num('gr' + what), b = make('button', { type: 'button', className: 'train-card' }), pic = make('span', { className: 'train-pic' }), [title, who] = name.split(', '); b.style.setProperty('--n', i); pic.style.backgroundImage = `url(art/train/${what}.webp)`;
           if (S.trainings[what] || what === 'vines') pic.append(make('span', { className: 'train-me' }, art(g.hero)));
           if (best) { const m = make('b', { className: 'train-grade', textContent: GRADES[best] }); m.style.background = TINT[best]; pic.append(m); }
-          b.append(pic, make('strong', { textContent: title }), make('small', { textContent: HOW[what] }), ...(who ? [make('small', { className: 'with', textContent: who[0].toUpperCase() + who.slice(1) })] : []), make('span', { className: 'train-gain', textContent: n > 8 ? 'Full' : left ? `Up to +${Math.min(4, 9 - n)}` : 'Points only' })); b.addEventListener('click', () => { M.sound('good'); page.remove(); pick(key, what); }); return b;
+          b.append(pic, make('strong', { textContent: title }), make('small', { textContent: S.how[what]?.line || HOW[what] }), ...(who ? [make('small', { className: 'with', textContent: who[0].toUpperCase() + who.slice(1) })] : []), make('span', { className: 'train-gain', textContent: n > 8 ? 'Full' : left ? `Up to +${Math.min(4, 9 - n)}` : 'Points only' })); b.addEventListener('click', () => { M.sound('good'); page.remove(); pick(key, what); }); return b;
         })),
         make('p', { className: 'train-note', textContent: 'A gives +4, B +3, C +2, D +1' }));
       body.scrollTop = 0;

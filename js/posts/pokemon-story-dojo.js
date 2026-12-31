@@ -9,7 +9,7 @@
     kf: { name: 'Focus', note: 'Under the waterfall', list: [['breath', 'Breathing']] },
     kh: { name: 'Stealth', note: 'Past the lanterns', list: [['sneak', 'Sneaking']] }
   };
-  const COURSES = ['hurdles', 'fire', 'ropes', 'swim', 'sneak'], GRADES = ['', 'D', 'C', 'B', 'A'], gradeOf = n => n >= 85 ? 4 : n >= 70 ? 3 : n >= 50 ? 2 : n >= 30 ? 1 : 0, COLORS = ['#c03430', '#b0702c', '#a08a20', '#3070c0', '#2c9a50'];
+  const GRADES = ['', 'D', 'C', 'B', 'A'], gradeOf = n => n >= 85 ? 4 : n >= 70 ? 3 : n >= 50 ? 2 : n >= 30 ? 1 : 0, COLORS = ['#c03430', '#b0702c', '#a08a20', '#3070c0', '#2c9a50'];
   S.lines({
     'mentor.start': 'Walking up the mountain path', 'mentor.meet': 'The mentor speaks first', 'mentor.me': 'Answering the mentor', 'mentor.egg': 'The baby bird looks out of its shell', 'mentor.offer': 'The mentor offers to train you', 'mentor.go': 'Following the mentor to the dojo',
     'dojo.start': 'Coming into the dojo yard', 'dojo.mentor': 'Talking to the mentor between training', 'dojo.egg': 'Talking to the baby bird', 'dojo.last': 'The mentor, when your training is finished', 'dojo.good': 'The mentor, after an A', 'dojo.bad': 'The mentor, after an F',
@@ -125,8 +125,8 @@
     function pick(key) { last = key; if (g.layer.querySelector('.train-page')) return; const back = g.hold(); g.hud(); count.hidden = true; S.trainMenu(g, { list: TRAIN, at: key, left: left(g), look(k) { last = k; }, pick(k, what) { back(); play(k, what); }, done() { back(); count.hidden = false; }, finish() { back(); count.hidden = false; leave_(); } }); }
     async function play(key, what) {
       for (;;) {
-        where = SPOTS[key]; last = key; count.hidden = true; const back = g.hold(), keep = g.tools; let score;
-        if (COURSES.includes(what)) { S.muffled = false; score = await S.course(g, what); } else score = await S.drill(g, what);
+        where = SPOTS[key]; last = key; count.hidden = true; const back = g.hold(), keep = g.tools, name = TRAIN[key].list.find(l => l[0] === what)[1].split(',')[0]; let score;
+        if (S.trainings[what]) { S.muffled = false; const run = S.course(g, what); S.howTo(g, what, name); score = await run; } else { const run = S.drill(g, what); S.howTo(g, what, name); score = await run; }
         back(); g.tools = keep; const n = gradeOf(score), free = left(g) > 0, gain = n && free ? Math.min(n, 9 - g.num(key)) : 0, pay = score * 5;
         if (n) { g.num('pnt', Math.min(99999, g.num('pnt') + pay)); if (free) { g.num('tp', g.num('tp') - 1); g.num(key, g.num(key) + gain); } if (n > g.num('gr' + what)) g.num('gr' + what, n); } told(); g.hud(); PokemonCount('trained ' + what); M.sound(n > 2 ? 'win' : n ? 'good' : 'bad');
         const row = (a, b) => make('div', {}, make('dt', { textContent: a }), make('dd', { textContent: b })), mark = make('strong', { className: 'grade', textContent: n ? GRADES[n] : 'F' }); mark.style.color = COLORS[n];
