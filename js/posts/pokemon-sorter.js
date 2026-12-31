@@ -96,7 +96,7 @@
     sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
     $('empty').hidden = shown > 0;
     $('see-results').hidden = !(pool().length && !q && view === 'none');
-    $('empty-text').textContent = !pool().length ? 'No Pokémon selected yet. Use the button at the top left to choose some.'
+    $('empty-text').textContent = !pool().length ? 'No Pokémon selected yet. Choose some in Settings.'
       : q ? 'No match in this view.' : view === 'none' ? 'Everything here is sorted.' : 'Nothing here yet.';
   }
 
@@ -135,15 +135,12 @@
     $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
-    const todo = left(), bar = $('done-bar');
-    bar.firstElementChild.style.width = `${ids.length ? (ids.length - todo) / ids.length * 100 : 0}%`;
-    bar.setAttribute('aria-valuemax', ids.length);
-    bar.setAttribute('aria-valuenow', ids.length - todo);
+    const todo = left();
+    PokemonProgress.bar(state);
     $('rest-meh').textContent = `Mark the ${todo} unsorted as neutral`;
     $('rest-meh').disabled = !todo;
     $('rest-meh').hidden = state.scale === 'tiers';
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
-    $('filter-done').textContent = `Show ${ids.length} Pokémon`;
     document.body.classList.toggle('no-names', !state.names);
   }
   function sync(row, items, key, current, fill) {
@@ -359,15 +356,19 @@
       view = 'all';
       setPicked([n]);
       scrollTo(0, 0);
-    }, settings: redraw => PokemonSettings.open({ state, apply: ({ scale, by, gens, games }) => {
+    }, settings: redraw => openSettings(() => redraw(state)) });
+  }
+  function openSettings(done = () => {}) {
+    PokemonSettings.open({ state, apply: ({ scale, by, gens, games }) => {
       Object.assign(state, { scale, by, gens, games });
       refreshAll();
       save();
-      redraw(state);
-    } }) });
+      done();
+    } });
   }
   $('see-results').addEventListener('click', () => seeProgress('sorted'));
   $('see-progress').addEventListener('click', () => seeProgress('sorted'));
+  $('create-graphic').addEventListener('click', () => PokemonCards.open({ state, ids: pool(), title: PokemonStore.packName(state) }));
   $('card-dialog').addEventListener('close', finish);
 
   /* ---------- the card ---------- */
@@ -497,43 +498,14 @@
     if (outside || e.target.closest('[data-close]')) d.close();
   }));
 
-  function drawOptions() {
-    const byGen = state.by === 'gen';
-    $('by-gen').setAttribute('aria-pressed', byGen);
-    $('by-game').setAttribute('aria-pressed', !byGen);
-    $('filter-help').textContent = byGen
-      ? 'A generation is the set of new Pokémon added in one era of the games. Turning one off never loses your choices.'
-      : 'Shows every Pokémon in that game\u2019s own Pokédex, including expansions. Many appear in more than one game.';
-    const options = byGen
-      ? REGIONS.map((r, i) => [i + 1, `Generation ${i + 1}: ${r}`, POKEMON.map((_, j) => j + 1).filter(id => POKEMON[id - 1][1] === i + 1)])
-      : POKEMON_GAMES.map(([name], i) => [i, name, POKEMON.map((_, j) => j + 1).filter(id => POKEMON[id - 1][2].includes(i))]);
-    const picked = byGen ? state.gens : state.games;
-    $('options').replaceChildren(...options.map(([value, label, ids]) => {
-      const box = make('input', { type: 'checkbox', checked: picked.includes(value) });
-      box.addEventListener('change', () => {
-        setPicked(box.checked ? [...current(), value].sort((a, b) => a - b) : current().filter(v => v !== value));
-      });
-      return make('label', {}, box, label, make('span', { textContent: ids.length + (ids.every(id => marks(state)[id]) ? ' \u2713' : '') }));
-    }));
-  }
-  const current = () => state.by === 'gen' ? state.gens : state.games;
   function setPicked(list) {
     state[state.by === 'gen' ? 'gens' : 'games'] = list;
     refreshBars();
     refreshGrid();
     save();
   }
-  $('open-filter').addEventListener('click', () => { drawOptions(); $('filter-dialog').showModal(); });
-  ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => {
-    state.by = by;
-    setPicked(current());
-    drawOptions();
-  }));
-  $('pick-all').addEventListener('click', () => {
-    setPicked(state.by === 'gen' ? REGIONS.map((_, i) => i + 1) : POKEMON_GAMES.map((_, i) => i));
-    drawOptions();
-  });
-  $('pick-none').addEventListener('click', () => { setPicked([]); drawOptions(); });
+  $('open-filter').addEventListener('click', () => openSettings());
+  $('settings').addEventListener('click', () => openSettings());
 
   let editing = null;
   function openGroup(group) {

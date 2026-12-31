@@ -1,36 +1,24 @@
 /* Pokemon sorter: written for a phone first, widened at the bottom of the file. */
-body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding-bottom: 11rem; }
+body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding-bottom: 14rem; }
 
-.top { position: sticky; top: 0; z-index: 2; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: calc(.5rem + env(safe-area-inset-top)) .75rem 0; }
-.top-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; }
-.top .pages { max-width: 36rem; }
-.top .pages { grid-template-columns: auto auto; }
-.top .pages a { padding: 0 .3rem; font-size: clamp(.78rem, 3.7vw, 1rem); }
-.to-game { flex: none; display: flex; align-items: center; gap: .3rem; margin-bottom: 3px; padding: 0 clamp(.5rem, 2.6vw, 1.2rem) 0 clamp(.4rem, 2vw, .9rem); border-radius: 12px; background: var(--up); color: #fff; font-size: clamp(.82rem, 3.9vw, 1.05rem); font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 3px 0 #1a4526; }
-.to-game svg { width: 1.1em; fill: currentColor; }
-.to-game:active { transform: translateY(3px); box-shadow: none; }
-.filter-button, #search { flex: 1 1 0; min-width: 0; min-height: 44px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; padding: 0 .75rem; }
-.top .plain { padding: 0 .4rem; }
-.filter-button { text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.filter-button::after { content: ' \25BE'; color: var(--color-accent); }
-
+.top { position: sticky; top: 0; z-index: 2; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; }
+.filter-button { flex: 1 1 0; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filter-button::after { content: ' \25BE'; }
 .views, .tool-row { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
 .views::-webkit-scrollbar, .tool-row::-webkit-scrollbar { display: none; }
-.views { margin: 0 -.75rem; padding: 0 .75rem; }
+.views { margin: .45rem -.75rem 0; padding: 0 .75rem; }
 .views button { flex: none; min-height: 44px; padding: 0 .6rem; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--color-text-light); white-space: nowrap; }
 .views button[aria-pressed=true] { color: var(--color-text); font-weight: 700; border-color: var(--color-accent); }
-.done-bar { height: 4px; margin: 0 -.75rem; background: var(--color-border); }
-.done-bar div { height: 100%; width: 0; background: var(--up); transition: width .35s ease-out; }
 .views b { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .notice { margin: .75rem; padding: .75rem; background: var(--down-bg); border-radius: 8px; }
-.order-bar label { white-space: nowrap; }
-.order-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .75rem 0; font-size: .95rem; }
-.order-bar #search { min-width: 8rem; }
-#see-progress { margin-left: auto; min-height: 46px; padding: 0 1rem; border: 0; border-radius: 10px; background: #f4c553; color: #2a1d05; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 #b98617; }
-#see-progress:active { transform: translateY(3px); box-shadow: none; }
-#tidy { order: 1; flex-basis: 100%; text-align: left; padding: 0; }
-.order-bar select { width: 8.6rem; min-height: 44px; padding: 0 .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; color: inherit; font: 600 1rem var(--font-sans); }
+.order-bar { display: flex; flex-wrap: wrap; gap: .5rem; padding: .7rem .75rem 0; font-size: .95rem; }
+.order-part { flex: 1 1 20rem; display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.order-part label { white-space: nowrap; }
+.order-bar input, .order-bar select, .filter-button, #open-more { min-height: 44px; padding: 0 .7rem; border: 2px solid var(--navy); border-radius: 11px; background: #fff; color: var(--navy); font: 700 .95rem var(--font-sans); }
+.order-bar input { flex: 1 1 0; min-width: 0; font-weight: 400; font-size: 1rem; }
+.order-bar select { width: 8.6rem; }
+#tidy { flex-basis: 100%; text-align: left; padding: 0; }
 .group-bar { padding: .25rem .25rem 0; }
 .empty button { max-width: 16rem; margin: 1rem auto 0; color: var(--color-text); }
 .empty { padding: 3rem 1.5rem; text-align: center; color: var(--color-text-light); }
@@ -69,8 +57,8 @@ body > .ghost i { width: 64px; height: 64px; margin: 0; scale: 1.2; background-s
 .views button.over { background: var(--color-accent); color: #fff; }
 /* Selecting several. */
 .selecting #grid { touch-action: pan-y pinch-zoom; }
-.mon.picked { outline: 3px solid #1f6fd6; outline-offset: -2px; background: #cfe3ff; }
-.select-box { position: absolute; z-index: 1; border: 2px solid #1f6fd6; border-radius: 6px; background: rgb(31 111 214 / .16); pointer-events: none; }
+.mon.picked { outline: 3px solid #2b6fd6; outline-offset: -2px; background: #cfe3ff; }
+.select-box { position: absolute; z-index: 1; border: 2px solid #2b6fd6; border-radius: 6px; background: rgb(31 111 214 / .16); pointer-events: none; }
 .boxing { user-select: none; -webkit-user-select: none; cursor: crosshair; }
 .ghost i + i { position: absolute; left: 0; top: 0; }
 body > .ghost i:nth-last-of-type(2) { translate: -14px -8px; rotate: -9deg; }
@@ -111,7 +99,7 @@ section.over { outline: 3px solid var(--color-accent); outline-offset: 2px; bord
 .card-art img.ready { opacity: 1; }
 .card-art span { position: absolute; top: .9rem; left: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Stays in the corner while the card scrolls; the negative margin lets the picture sit under it. */
-.card-close { position: sticky; z-index: 1; top: .4rem; display: block; min-height: 44px; margin: .4rem -.5rem calc(-44px - .4rem) auto; padding: 0 1rem; border: 0; border-radius: 99px; background: rgb(250 246 239 / .85); font-weight: 600; }
+.card-close { position: sticky; z-index: 1; top: .4rem; display: block; min-height: 44px; margin: .4rem -.5rem calc(-44px - .4rem) auto; padding: 0 1rem; border: 0; border-radius: 99px; background: rgb(255 255 255 / .9); font-weight: 600; }
 #card-name { font-size: 1.9rem; margin: .9rem 0 0; }
 .card-kind { color: var(--color-text-light); }
 .types { display: flex; gap: .4rem; margin: .6rem 0 .9rem; }
@@ -148,4 +136,9 @@ section.over { outline: 3px solid var(--color-accent); outline-offset: 2px; bord
   .mon:hover { border-color: var(--color-text-light); }
 }
 @media (max-width: 370px) { .order-bar label { display: none; } }
-@media (max-width: 360px) { #see-progress { padding: 0 .6rem; font-size: .85rem; } }
+
+@media (max-width: 420px) { .order-part { gap: .35rem; } .filter-button, #open-more { padding: 0 .5rem; font-size: .88rem; } .order-part .small-switch button { padding: 0 .5rem; font-size: .85rem; } }
+
+/* Return to game sits on top of the panel, over the Pokemon. */
+.tools .switch-to { position: absolute; left: 50%; bottom: calc(100% + .6rem); translate: -50% 0; }
+.dragging .switch-to, .choosing .switch-to, .boxing .switch-to { display: none; }

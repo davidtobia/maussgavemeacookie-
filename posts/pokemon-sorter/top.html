@@ -11,18 +11,30 @@
   <link rel="stylesheet" href="../../css/base.css">
   <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=30">
   <link rel="stylesheet" href="../../css/posts/pokemon-top.css?v=30">
+  <script>
+    // Coming from another page of this: it's still folded shut. pokemon-fold.js opens it.
+    try { if (sessionStorage.getItem('pokemon-fold')) { document.documentElement.classList.add('folding'); setTimeout(() => document.documentElement.classList.remove('folding'), 5000); } } catch { /* storage is off */ }
+  </script>
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
        David approves all wording on this page. Plain instructions are fine; ask before adding anything else. -->
   <header class="top">
-    <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
-    <nav class="pages" aria-label="Pages">
-      <a href="./">Sorter</a>
-      <a href="game.html#play">Game</a>
-      <a href="top.html" aria-current="page">Top fives</a>
-    </nav>
-    <button type="button" id="save" class="plain save-button">Save</button>
+    <!-- The same two rows at the top of the game, the sorter and the top fives. -->
+    <div class="top-bar">
+      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
+      <nav class="pages" aria-label="Pages">
+        <a class="play" href="game.html#play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17L20.500 12z"/></svg><span>Game</span></a>
+        <a href="./">Sorter</a>
+        <a href="top.html" aria-current="page">Top fives</a>
+      </nav>
+      <button type="button" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.300 2h3.400l.5 2.700 1.800.8 2.300-1.600 2.400 2.400-1.600 2.300.8 1.800 2.700.5v3.400l-2.700.5-.8 1.800 1.600 2.300-2.400 2.400-2.300-1.600-1.800.8-.5 2.700h-3.400l-.5-2.700-1.800-.8-2.300 1.600-2.400-2.400 1.600-2.300-.8-1.800L1.400 14.300v-3.400l2.700-.5.8-1.800-1.600-2.300 2.400-2.400L8 5.500l1.800-.8zM12 8.400a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button>
+    </div>
+    <div class="bar">
+      <button type="button" class="progress" id="see-progress"><span class="see">See progress</span><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span></button>
+      <button type="button" id="create-graphic" disabled>Create graphic</button>
+      <button type="button" id="save" class="save-button">Save</button>
+    </div>
   </header>
   <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
 
@@ -73,9 +85,14 @@
     </form>
   </dialog>
 
+  <script src="../../js/posts/pokemon-fold.js?v=30"></script>
   <script src="data.js?v=30"></script>
   <script src="../../js/posts/pokemon-store.js?v=30"></script>
   <script src="../../js/posts/pokemon-picture.js?v=30"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=30"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=30"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=30"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=30"></script>
   <script src="../../js/posts/pokemon-top.js?v=30"></script>
 </body>
 </html>

@@ -223,13 +223,24 @@
     route();
     if ($('picker').open) drawPicks();
     drawSave();
+    drawBar();
   }
   $('save').addEventListener('click', () => PokemonStore.openSave(PokemonStore.load(), drawSave));
   addEventListener('hashchange', () => { route(); PokemonStore.receive(reload); });
   addEventListener('storage', e => { if (e.key === PokemonStore.LISTS_KEY) reload(); });
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
 
+  /* ---------- the bar at the top, the same as in the sorter ---------- */
+  const drawBar = () => PokemonProgress.bar(PokemonStore.load());
+  const change = edit => { const s = PokemonStore.load(); edit(s); PokemonStore.save(s); drawBar(); drawSave(); return PokemonStore.load(); };
+  const openSettings = (done = () => {}) => PokemonSettings.open({ state: PokemonStore.load(), apply: ({ scale, by, gens, games }) => done(change(s => Object.assign(s, { scale, by, gens, games }))) });
+  $('settings').addEventListener('click', () => openSettings());
+  $('see-progress').addEventListener('click', () => PokemonProgress.open({ main: 'Close', state: PokemonStore.load(), change, settings: openSettings,
+    pick: n => { change(s => { s.by = 'gen'; s.gens = [n]; }); location.href = './'; } }));
+  $('create-graphic').addEventListener('click', () => { const s = PokemonStore.load(); PokemonCards.open({ state: s, ids: PokemonProgress.inPacks(s), title: PokemonStore.packName(s) }); });
+
   route();
+  drawBar();
   drawSave();
   $('notice').hidden = PokemonStore.canKeep();
   PokemonStore.start(reload, drawSave);

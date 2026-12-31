@@ -546,6 +546,10 @@ const PokemonCards = (() => {
     const d = make('dialog', { className: 'recap' }, make('div', { className: 'recap-top' }, bars, shut), make('div', { className: 'recap-view' }, back, canvas, next),
       make('div', { className: 'recap-go' + (can ? ' four' : '') }, ...(can ? [act('Share', 'main-button', () => [at], share)] : []), act('Download', can ? 'wide-button' : 'main-button', () => [at], download),
         ...(can ? [act('Share all', 'plain', every, share)] : []), act('Download all', 'plain', every, download)));
+    // Back to where they were, or over to the other page.
+    const here = document.getElementById('grid') ? 'sorter' : document.getElementById('game') ? 'game' : '';
+    const leave = (page, href) => page === here ? button(`Back to ${page}`, '', () => { d.close(); PokemonProgress.close(); }) : make('a', { href, textContent: `Back to ${page}` });
+    d.lastChild.append(make('div', { className: 'recap-back' }, leave('sorter', './'), leave('game', 'game.html#play')));
     d.setAttribute('aria-label', 'Results');
     d.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(at + 1); if (e.key === 'ArrowLeft') show(at - 1); });
     d.addEventListener('close', () => d.remove());

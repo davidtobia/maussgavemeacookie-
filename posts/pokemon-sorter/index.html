@@ -17,27 +17,32 @@
       if (!location.hash && !sessionStorage.getItem('pokemon-welcomed') && !document.referrer.startsWith(location.origin + '/posts/pokemon-sorter/')) location.replace('game.html');
     } catch { /* storage is off: stay here */ }
   </script>
+  <script>
+    // Coming from another page of this: it's still folded shut. pokemon-fold.js opens it.
+    try { if (sessionStorage.getItem('pokemon-fold')) { document.documentElement.classList.add('folding'); setTimeout(() => document.documentElement.classList.remove('folding'), 5000); } } catch { /* storage is off */ }
+  </script>
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
   <header class="top">
     <h1 class="unseen">Pokémon Sorter</h1>
-    <div class="top-line">
-    <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
-    <nav class="pages" aria-label="Pages">
-      <a href="./" aria-current="page">Sorter</a>
-      <a href="top.html">Top fives</a>
-    </nav>
-    <a class="to-game" href="game.html#play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17L20.500 12z"/></svg>Back to game</a>
+    <!-- The same two rows at the top of the game, the sorter and the top fives. -->
+    <div class="top-bar">
+      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
+      <nav class="pages" aria-label="Pages">
+        <a class="play" href="game.html#play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500v17L20.500 12z"/></svg><span>Game</span></a>
+        <a href="./" aria-current="page">Sorter</a>
+        <a href="top.html">Top fives</a>
+      </nav>
+      <button type="button" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.300 2h3.400l.5 2.700 1.800.8 2.300-1.600 2.400 2.400-1.600 2.300.8 1.800 2.700.5v3.400l-2.700.5-.8 1.800 1.600 2.300-2.400 2.400-2.300-1.600-1.800.8-.5 2.700h-3.400l-.5-2.700-1.800-.8-2.300 1.600-2.400-2.400 1.600-2.300-.8-1.800L1.400 14.300v-3.400l2.700-.5.8-1.800-1.600-2.300 2.400-2.400L8 5.500l1.800-.8zM12 8.400a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg></button>
     </div>
-    <div class="top-row">
-      <button type="button" id="open-filter" class="filter-button"></button>
-      <button type="button" id="undo" class="plain" disabled>Undo</button>
-      <button type="button" id="save" class="plain save-button">Save</button>
-      <button type="button" id="open-more" class="plain">More</button>
+    <div class="bar">
+      <button type="button" class="progress" id="see-progress"><span class="see">See progress</span><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span></button>
+      <button type="button" id="create-graphic" disabled>Create graphic</button>
+      <button type="button" id="undo" disabled>Undo</button>
+      <button type="button" id="save" class="save-button">Save</button>
     </div>
     <div class="views" id="views" role="group" aria-label="Show"></div>
-    <div class="done-bar" id="done-bar" role="progressbar" aria-label="Sorted" aria-valuemin="0"><div></div></div>
   </header>
 
   <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
@@ -47,26 +52,32 @@
     <button type="button" id="delete-group" class="plain">Delete category</button>
   </div>
   <div class="order-bar">
-    <label for="order">Sort by</label>
-    <select id="order">
-      <option value="number">Generation</option>
-      <option value="rating">My ratings</option>
-      <option value="color">Color</option>
-      <option value="type">Type</option>
-      <option value="name">Name</option>
-    </select>
-    <button type="button" id="tidy" class="plain" hidden>Re-sort</button>
-    <input type="search" id="search" placeholder="Find by name" aria-label="Find by name" autocomplete="off">
-    <div class="switch small-switch" role="group" aria-label="Rate with">
-      <button type="button" data-scale="thumbs">Thumbs</button>
-      <button type="button" data-scale="tiers">Tiers</button>
+    <div class="order-part">
+      <button type="button" id="open-filter" class="filter-button"></button>
+      <div class="switch small-switch" role="group" aria-label="Rate with">
+        <button type="button" data-scale="thumbs">Thumbs</button>
+        <button type="button" data-scale="tiers">Tiers</button>
+      </div>
+      <button type="button" id="open-more">More</button>
     </div>
-    <button type="button" id="see-progress">See progress</button>
+    <div class="order-part">
+      <label for="order">Sort by</label>
+      <select id="order">
+        <option value="number">Generation</option>
+        <option value="rating">My ratings</option>
+        <option value="color">Color</option>
+        <option value="type">Type</option>
+        <option value="name">Name</option>
+      </select>
+      <input type="search" id="search" placeholder="Find by name" aria-label="Find by name" autocomplete="off">
+    </div>
+    <button type="button" id="tidy" class="plain" hidden>Re-sort</button>
   </div>
   <main id="grid"></main>
   <div class="empty" id="empty" hidden><p id="empty-text"></p><button type="button" class="wide-button" id="see-results">See progress</button></div>
 
   <footer class="tools">
+    <a class="switch-to" href="game.html#play">Return to game</a>
     <div class="hint-row"><p class="hint" id="hint" role="status"></p><button type="button" id="see-these" class="plain" hidden></button></div>
     <div class="tool-row" id="tools" role="group" aria-label="What a tap does"></div>
   </footer>
@@ -96,21 +107,6 @@
     </div>
   </dialog>
 
-  <dialog id="filter-dialog" aria-labelledby="filter-title">
-    <h2 id="filter-title">Which Pokémon?</h2>
-    <div class="switch" role="group" aria-label="Choose by">
-      <button type="button" id="by-gen">By generation</button>
-      <button type="button" id="by-game">By game</button>
-    </div>
-    <p class="small" id="filter-help"></p>
-    <div class="quick">
-      <button type="button" id="pick-all" class="plain">Select all</button>
-      <button type="button" id="pick-none" class="plain">Clear</button>
-    </div>
-    <div class="options" id="options"></div>
-    <button type="button" class="main-button" data-close id="filter-done"></button>
-  </dialog>
-
   <dialog id="group-dialog" aria-labelledby="group-title">
     <form id="group-form">
       <h2 id="group-title"></h2>
@@ -133,6 +129,7 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
+  <script src="../../js/posts/pokemon-fold.js?v=30"></script>
   <script src="data.js?v=30"></script>
   <script src="../../js/posts/pokemon-store.js?v=30"></script>
   <script src="../../js/posts/pokemon-picture.js?v=30"></script>

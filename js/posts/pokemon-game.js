@@ -44,7 +44,6 @@
   function drawSave() {
     const due = PokemonStore.unsaved(state) >= 20 || memoryOnly;
     $('save').classList.toggle('due', due);
-    $('start-save').classList.toggle('due', due);
   }
 
   /* ---------- the setting ---------- */
@@ -151,12 +150,13 @@
     $('kind').textContent = kind;
     $('types').replaceChildren(...chips(types));
     drawCount();
-    $('undo').disabled = !undoList.length;
+    $('undo').disabled = !undoList.length || !playing;
   }
   function drawCount() {
+    $('create-graphic').disabled = !pool().some(id => marks(state)[id]);
     const { total, left } = trip.goal || { total: pool().length, left: waiting().length };
     $('progress-text').textContent = `${(total - left).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`;
-    $('progress-fill').style.width = `${(total - left) / total * 100}%`;
+    $('progress-fill').style.width = `${total ? (total - left) / total * 100 : 0}%`;
   }
   const chips = types => types.map(t => {
     const chip = make('span', { textContent: TYPES[t][0] });
@@ -298,15 +298,16 @@
         change(s => { s[key] = list; });
         [...$('packs').children].forEach((other, i) => other.setAttribute('aria-pressed', list.includes(packs[i][0])));
         drawGo();
+        drawCount();
       });
       return b;
     }));
-    document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     drawTitle();
     $('again').checked = trip.again;
     $('again').parentElement.hidden = !trip.again && !all.some(id => marks(state)[id]);
     drawGo();
     drawSave();
+    drawCount();
   }
   function drawGo() {
     const n = waiting().length;
@@ -345,7 +346,6 @@
     if (!current) return;
     if (open.has(current)) show(current); else if (queue.length) show(queue.shift()); else travel();
   }
-  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => setScale(b.dataset.scale)));
   $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
   // Reloading, or the browser's back button, returns to the game rather than the packs.
   const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
@@ -373,11 +373,12 @@
     if (trip.goal) { input.value = Math.max(10, trip.goal.left); slide(box, n); }
     box.addEventListener('input', () => slide(box, n));
     const act = (label, className, run) => PokemonStore.button(label, className, () => { d.close(); run(); });
-    const faster = make('a', { href: './', className: 'wide-button', textContent: 'Faster sorter' });
+    const faster = make('a', { href: './', className: 'wide-button', textContent: 'Change to faster sorting' });
     const d = PokemonStore.dialog('How many more?', box, act('Keep going', 'main-button', () => { aim(amount(box, n)); go(); }),
       ...(playing && done ? [act('Jump to the end', 'wide-button', finish)] : []), faster, PokemonStore.button('Cancel', 'plain wide', () => d.close()));
     d.classList.add('how-many');
   }
+  $('create-graphic').addEventListener('click', () => PokemonCards.open({ state, ids: pool(), title: PokemonStore.packName(state) }));
   $('how-many').addEventListener('click', () => askHowMany(drawCount));
   function openPlay() {
     playing = true;
@@ -407,10 +408,9 @@
     show(next[0]);
     drawSave();
   }
-  // Straight after choosing to play, the packs screen only asks for the packs: no page links, no rating switch.
-  // There, the first tap picks that pack instead of adding it to the one already picked.
+  // Straight after choosing to play, the first tap picks that pack instead of adding it to the one already picked.
   let swap = false;
-  function fresh(on) { $('start').classList.toggle('fresh', on); swap = on; drawTitle(); }
+  function fresh(on) { swap = on; drawTitle(); }
   function drawTitle() {
     $('start-title').textContent = state.by === 'gen' ? 'Choose Your Generation' : 'Choose Your Game';
   }
@@ -506,6 +506,7 @@
       keepTrip();
       drawLook();
       if (state.scale !== scale) setScale(scale); else recheck();
+      if (!playing && !$('start').hidden) drawStart();
       done();
     } });
   }
@@ -513,7 +514,7 @@
 
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });
-  ['save', 'start-save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
+  ['save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
   // Changes from another device arrive quietly, without interrupting a trip.
   const updated = () => {

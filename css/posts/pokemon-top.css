@@ -1,16 +1,13 @@
 /* Top lists: written for a phone first. */
 body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
-.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .4rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; background: var(--color-background); border-bottom: 1px solid var(--color-border); }
-.top .pages { flex: 1; max-width: 36rem; }
-.top .home { height: 48px; }
-.top .plain { margin-left: auto; }
+.top { position: sticky; top: 0; z-index: 2; padding: calc(.6rem + env(safe-area-inset-top)) .75rem .7rem; background: var(--color-background); border-bottom: 1px solid var(--color-border); }
 .notice { margin: .75rem; padding: .75rem; background: var(--down-bg); border-radius: 8px; }
 main { max-width: 44rem; margin: 0 auto; padding: 1rem .75rem calc(2rem + env(safe-area-inset-bottom)); }
 main h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 .75rem; overflow-wrap: anywhere; }
 main h2 { font-size: 1.1rem; margin: 1.4rem 0 .5rem; }
 .own-list { padding: .9rem; border: 2px solid var(--color-accent); border-radius: 12px; background: #fff; }
 .own-list p { margin: 0 0 .6rem; font-weight: 600; }
-.new { width: 100%; min-height: 48px; border: 0; border-radius: 8px; background: var(--color-accent); color: #fff; font-weight: 600; }
+.new { width: 100%; min-height: 48px; border: 2px solid var(--navy); border-radius: 11px; background: var(--yellow); color: var(--navy); font-weight: 700; box-shadow: 0 3px 0 var(--navy); }
 .new:disabled, .wide-button:disabled { opacity: .5; cursor: default; }
 #shelves > section:first-child .cards:first-child { margin-top: .75rem; }
 
@@ -19,7 +16,7 @@ main h2 { font-size: 1.1rem; margin: 1.4rem 0 .5rem; }
 .card strong { display: block; line-height: 1.25; overflow-wrap: anywhere; }
 .card small { color: var(--color-text-light); font-size: .85rem; }
 .faces { display: flex; margin-top: .2rem; }
-i { display: block; flex: none; width: var(--s); height: var(--s); background: url(../../posts/pokemon-sorter/icons.webp?v=2) calc(var(--x) * var(--s) * -1) calc(var(--y) * var(--s) * -1) / calc(var(--s) * 32) auto no-repeat; }
+#home i, #list i, .tile i, .rank i, .view i, .ghost i { display: block; flex: none; width: var(--s); height: var(--s); background: url(../../posts/pokemon-sorter/icons.webp?v=2) calc(var(--x) * var(--s) * -1) calc(var(--y) * var(--s) * -1) / calc(var(--s) * 32) auto no-repeat; }
 .faces i { --s: 40px; margin-right: -9px; }
 
 .back { display: inline-grid; place-items: center; min-height: 44px; margin-top: -.6rem; color: var(--color-accent); font-weight: 600; text-decoration: none; }
@@ -60,7 +57,7 @@ i { display: block; flex: none; width: var(--s); height: var(--s); background: u
 .view-top li { display: flex; align-items: center; gap: .7rem; padding: 2px .8rem 2px 0; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; font-weight: 600; }
 .view-top b { width: 40px; text-align: center; font-size: 1.25rem; color: var(--color-accent); }
 .stat-key i { width: 14px; height: 14px; background: #1f6b3a; }
-.stat-key span:nth-child(2) i { background: #cfc5b4; }
+.stat-key span:nth-child(2) i { background: #b9c7d8; }
 .stat-key span:nth-child(3) i { background: #e07a5f; }
-.view .main-button { display: grid; color: #fff; }
+.view .main-button { display: grid; }
 .view-panel h3 { margin: 1.2rem 0 .3rem; font-size: 1.1rem; }

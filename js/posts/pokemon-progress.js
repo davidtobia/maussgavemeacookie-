@@ -87,7 +87,7 @@ const PokemonProgress = (() => {
       : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
         .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
     const share = button('Share', 'wide-button', () => PokemonStore.openShare());
-    const cards = button('See your results', 'wide-button', () => PokemonCards.open({ state, ids: pool, title: pack }));
+    const cards = button('Create graphic', 'wide-button', () => PokemonCards.open({ state, ids: pool, title: pack }));
     const tabs = make('div', { className: 'switch three' }, ...TABS.map(([value, label]) => {
       const b = button(label, '', () => { tab = value; draw(); });
       b.dataset.tab = value;
@@ -103,7 +103,8 @@ const PokemonProgress = (() => {
       title.textContent = tab === 'gens' ? `${number(all.filter(id => marks(state)[id]).length)} of ${number(all.length)}` : pack ? `${pack}: ${count}` : 'Nothing sorted yet.';
       panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : [...(done ? [help] : []), ...PokemonPicture.rows(state, pool), add]));
       save.hidden = tab === 'gens' || !done;
-      cards.hidden = share.hidden = tab !== 'sorted' || !done;
+      cards.hidden = !done;
+      share.hidden = tab !== 'sorted' || !done;
       just = 0;
       drawFoot();
       mover.reset();
@@ -160,5 +161,12 @@ const PokemonProgress = (() => {
     d.showModal();
     return d;
   }
-  return { open, nextGen, stats, statRows, close: () => screen?.close() };
+  // The See progress button at the top of the sorter and the top fives, and whether there is anything to make a graphic of.
+  function bar(state) {
+    const pool = inPacks(state), done = pool.filter(id => marks(state)[id]).length;
+    document.getElementById('progress-text').textContent = `${number(done)} of ${number(pool.length)}`;
+    document.getElementById('progress-fill').style.width = `${pool.length ? done / pool.length * 100 : 0}%`;
+    document.getElementById('create-graphic').disabled = !done;
+  }
+  return { open, bar, inPacks, nextGen, stats, statRows, close: () => screen?.close() };
 })();
