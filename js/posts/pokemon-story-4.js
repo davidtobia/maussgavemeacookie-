@@ -266,7 +266,7 @@
     g.num('rank', rank);
     const row = (a, b) => make('div', {}, make('dt', { textContent: a }), make('dd', { textContent: b }));
     M.sound('win');
-    const card = make('div', { className: 'race-card' }, make('h2', { textContent: `Escape: ${GRADES[rank]}` }), make('dl', { className: 'end-rows' }, row('Times hit', hits), row('Wanted level', want), row('Skill points', skills), ...(g.num('pnt') ? [row('Points', g.num('pnt').toLocaleString('en-US'))] : []), row('Bonus training points', rank)), button(S.scenes.mentor ? 'Next' : 'Done', 'main-button', () => S.scenes.mentor ? g.go('mentor') : g.menu()));
+    const card = make('div', { className: 'race-card' }, make('h2', { textContent: `Escape: ${GRADES[rank]}` }), make('dl', { className: 'end-rows' }, row('Times hit', hits), row('Wanted level', want), row('Skill points', skills), ...(g.num('pnt') ? [row('Points', g.num('pnt').toLocaleString('en-US'))] : []), row('Bonus training points', rank)), ...(g.num('pnt') ? [button('Spend points', 'wide-button', () => g.shop())] : []), button(S.scenes.mentor ? 'Next' : 'Done', 'main-button', () => S.scenes.mentor ? g.go('mentor') : g.menu()));
     g.layer.append(card);
   } });
 })();

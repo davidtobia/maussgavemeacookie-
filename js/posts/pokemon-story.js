@@ -166,7 +166,7 @@ const PokemonStory = (() => {
       goal(text) { g.goalText = text; g.hud(); },
       hud() {
         if (!tools) return hud.replaceChildren();
-        hud.replaceChildren(make('span', { className: 'yen', textContent: yen(story.money) }), ...(g.num('stk') ? [button(`${g.has('dip') ? '\u25bc' : '\u25b2'} ${yen(g.num('stk'))}`, `stock${g.has('dip') ? ' down' : ''}`, sell)] : []), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
+        hud.replaceChildren(make('span', { className: 'yen', textContent: yen(story.money) }), ...(g.num('stk') ? [button(`${g.has('dip') ? '\u25bc' : '\u25b2'} ${yen(g.num('stk'))}`, `stock${g.has('dip') ? ' down' : ''}`, sell)] : []), ...(g.num('pnt') && CALM.includes(story.now) ? [pointsButton()] : []), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
       },
       // Someone says the words in a slot, or its note while there are none. who: an id, or nothing for no portrait.
       say(key, who) {
@@ -234,6 +234,10 @@ const PokemonStory = (() => {
       M.sound(now < was ? 'bad' : 'coin');
       setTimeout(() => strip.remove(), 5200);
     }
+    // Points, and what to spend them on. Not shown while there's something to dodge.
+    const CALM = ['home', 'hall', 'street', 'shibuya', 'lobby', 'wrong', 'office', 'choice', 'escape', 'alley', 'roof', 'away', 'mentor', 'dojo'];
+    function pointsButton() { const b = button('', 'stock points', () => g.shop()); b.append(M.suitMark(4), g.num('pnt').toLocaleString('en-US')); b.setAttribute('aria-label', `${g.num('pnt')} points`); return b; }
+    g.shop = first => PokemonStory.shop(g, first);
     function sell() {
       const n = g.num('stk'), d = dialog(FUNDS[g.num('inv') - 1][0], make('p', { textContent: `Worth ${yen(n)}.` }), button(`Sell for ${yen(n)}`, 'main-button', () => { d.close(); g.num('stk', 0); g.num('inv', 0); g.pay(-n); M.sound('coin'); }), button('Keep it', 'plain wide', () => d.close()));
     }
@@ -367,7 +371,7 @@ const PokemonStory = (() => {
     /* ---------- the menu ---------- */
     function begin() {
       let me = 0;
-      const start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: [] }; save(); g.go('home'); }), tiles = make('div', { className: 'race-pick' }, ...deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.addEventListener('click', () => { me = id; start.disabled = false; [...tiles.children].forEach(x => x.setAttribute('aria-pressed', x === b)); M.sound('tap'); }); return b; }));
+      const start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^pnt\d+$/.test(f)) }; save(); g.go('home'); }), tiles = make('div', { className: 'race-pick' }, ...deck.who.map(id => { const b = make('button', { type: 'button', className: 'who' }, art(id), make('small', { textContent: nameOf(id) })); b.addEventListener('click', () => { me = id; start.disabled = false; [...tiles.children].forEach(x => x.setAttribute('aria-pressed', x === b)); M.sound('tap'); }); return b; }));
       start.disabled = true;
       head();
       root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), tiles, make('div', { className: 'panel' }, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
@@ -394,7 +398,7 @@ const PokemonStory = (() => {
       const last = Object.entries(scenes).filter(([, s]) => s.step <= story.step).sort((a, b) => b[1].step - a[1].step)[0][0];
       head();
       root.replaceChildren(make('div', { className: 'story-menu' }, make('div', { className: 'window story-who' }, art(story.hero), make('div', {}, make('strong', { textContent: nameOf(story.hero) }), make('small', { textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), make('div', { className: 'faces-row' }, ...g.friends().slice(0, 8).map(id => art(id))))),
-        button('Continue', 'main-button', () => g.go(last)), button('Write the dialogue', 'wide-button', allWords),
+        button('Continue', 'main-button', () => g.go(last)), button(`Points: ${g.num('pnt').toLocaleString('en-US')}`, 'wide-button', () => g.shop().then(menu)), button('Write the dialogue', 'wide-button', allWords),
         make('p', { className: 'mini-status', textContent: 'Under construction. Every scene can be opened for testing.' }),
         ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...parts(ch).map(([key, s]) => button(s.name, 'wide-button', () => to(ch, key)))))),
         button('Start over', 'plain wide', () => { const d = dialog('Start over?', make('p', { textContent: 'The story goes back to the beginning. Your dialogue stays.' }), button('Start over', 'main-button', () => { d.close(); begin(); }), button('Cancel', 'plain wide', () => d.close())); })));
@@ -404,6 +408,7 @@ const PokemonStory = (() => {
     // Straight to one part, from a link.
     // floors7 is the seventh of the floors.
     const level = +(/^floors([1-7])$/.exec(part) || [])[1];
+    if (part === 'points' && story) g.shop().then(menu);
     if (level) part = 'floors';
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
     return () => { live = false; token++; g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };

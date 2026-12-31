@@ -56,8 +56,8 @@
       burst(f.x, f.y + 1, f.z, 14, c, 9, .55);
       if (f.id) { if (f.out > 0) return; f.out = 2.4; pop(M.nameOf(f.id), 100, KINDS[s.kind].color); return; }
       const hurt = (o, n) => { o.hp -= n; o.hit = .2; if (o.hp <= 0 && !o.gone) { o.gone = .01; o.vy = 12; out.beaten++; burst(o.x, o.y + 1, o.z, 20, hex('#ffb040'), 13, .95); burst(o.x, o.y + 1, o.z, 12, hex('#fff4c0'), 9, .8); out.shake = Math.max(out.shake, .5); pop('', PAY[o.kind] || 150, '#f8d038'); M.sound('punch'); } };
-      hurt(f, s.kind === 'force' ? 2 : 1.4);
-      if (s.kind === 'spark') foes.filter(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.z - f.z) < 16).forEach(o => { hurt(o, 1); for (let i = 0; i < 7; i++) bits.push({ x: f.x + (o.x - f.x) * i / 7, y: f.y + 1.5, z: f.z + (o.z - f.z) * i / 7, vx: 0, vy: 0, vz: b.v * .8, r: .7, t: 0, life: .3, color: c }); });
+      const more = 1 + g.num('p' + s.kind) * .4; hurt(f, (s.kind === 'force' ? 2 : 1.4) * more);
+      if (s.kind === 'spark') foes.filter(o => o !== f && !o.gone && Math.hypot(o.x - f.x, o.z - f.z) < 12 + more * 4).forEach(o => { hurt(o, 1); for (let i = 0; i < 7; i++) bits.push({ x: f.x + (o.x - f.x) * i / 7, y: f.y + 1.5, z: f.z + (o.z - f.z) * i / 7, vx: 0, vy: 0, vz: b.v * .8, r: .7, t: 0, life: .3, color: c }); });
       if (s.kind === 'fire') f.burn = 2; if (s.kind === 'ice') f.cold = 2.2; if (s.kind === 'water') f.push = Math.sign(f.x - b.x) || 1; if (s.kind === 'mind') f.lost = 2.5;
     }
     const tapAt = (px, py) => targets().map(o => { const s = world.spot(o.x, o.y + 1, o.z); return s && [o, Math.hypot(s[0] * g.W - px, s[1] * 600 - py)]; }).filter(s => s && s[1] < 64).sort((a, c) => a[1] - c[1])[0]?.[0];

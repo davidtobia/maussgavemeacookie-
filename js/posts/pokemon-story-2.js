@@ -25,7 +25,7 @@
   };
   const OWN = ['force', 'force', 'force', 'mind', 'force', 'force', 'mind', 'mind', 'force', 'fire', 'water', 'force', 'spark', 'mind', 'ice', 'fire', 'mind', 'mind'];
   const own = id => OWN[POKEMON[id - 1][3][0]];
-  const moves = g => [...new Set([own(g.hero), ...Object.keys(KINDS).filter(k => g.has('m' + k))])];
+  const moves = g => [...new Set([own(g.hero), ...Object.keys(KINDS).filter(k => g.has('m' + k) || g.has('g' + k))])];
   // The row of moves along the bottom. .now is the one to use.
   function bar(g, extra = []) {
     const list = moves(g), b = { now: list[0] };
@@ -39,7 +39,8 @@
     return b;
   }
   // Use a move on someone. foes: { x, y, hp } and timers. near: how far it reaches. Gives back the lines to draw between people.
-  function strike(kind, foe, foes, near) {
+  function strike(kind, foe, foes, near, more = 0) {
+    near *= 1 + more * .15; foe.hp -= more * .7;
     const alive = foes.filter(f => f.hp > 0), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), round = d => alive.filter(f => f !== foe && far(f, foe) < d), links = [];
     if (kind === 'fire') { foe.hp -= 1; foe.blind = 4; round(near).forEach(f => { f.burn = .7; }); }
     if (kind === 'water') [foe, ...round(near)].forEach(f => { f.wet = 10; f.slow = 3; });
@@ -386,7 +387,7 @@
       k.line('#8a6a3c', 11, [m, -10], [m + (hx - m) * .5, hy * .45], [hx + 4, hy - 90]); k.line('#d8b478', 7, [m, -10], [m + (hx - m) * .5, hy * .45], [hx + 4, hy - 90]); if (dir < 0) k.line('#d8b478', 7, [hx + 4, hy], [hx - vx * 20, hy + 120], [hx - vx * 40, 620]); else k.line('#d8b478', 7, [hx, hy], [hx - vx * 14, hy + 60], [hx - vx * 24, hy + 96]);
       if (!(h.safe > 0 && Math.sin(t * 40) > 0)) k.mon(g.ready({ id: g.hero, ...wear(g) }), hx, hy + 14, 112, { shadow: false, turn: -vx * .16, flip: want > x });
       // Moves in the air.
-      for (const s of [...shots]) { s.q += dt * 4.4; shot(k, s.kind, s.x0, s.y0, s.cell.x, s.cell.y, Math.min(1, s.q), t); if (s.q >= 1) { shots.splice(shots.indexOf(s), 1); if (!s.cell.broken) { s.cell.broken = true; burst(s.cell.x, s.cell.y); } if (s.cell.foe && s.cell.hp > 0) strike(s.kind, s.cell, foes, cw * 1.35).forEach(l => links.push({ l, q: 0, color: KINDS.spark.color })); else M.sound('bad'); } }
+      for (const s of [...shots]) { s.q += dt * 4.4; shot(k, s.kind, s.x0, s.y0, s.cell.x, s.cell.y, Math.min(1, s.q), t); if (s.q >= 1) { shots.splice(shots.indexOf(s), 1); if (!s.cell.broken) { s.cell.broken = true; burst(s.cell.x, s.cell.y); } if (s.cell.foe && s.cell.hp > 0) strike(s.kind, s.cell, foes, cw * 1.35, g.num('p' + s.kind)).forEach(l => links.push({ l, q: 0, color: KINDS.spark.color })); else M.sound('bad'); } }
       for (const l of [...links]) { l.q += dt * 2.4; shot(k, l.color === KINDS.spark.color ? 'spark' : 'mind', l.l[0].x, l.l[0].y, l.l[1].x, l.l[1].y, Math.min(1, l.q), t); if (l.q >= 1) links.splice(links.indexOf(l), 1); }
       for (const o of [...things]) {
         if (o.warn > 0) { o.warn -= dt; k.text('!', o.x, 74, 44, '#ff6048'); continue; }

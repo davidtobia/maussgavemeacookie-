@@ -82,7 +82,7 @@
         words.textContent = 'Tap when the ring fits';
         const good = await timing(foe, .85), n = against(what, foe.id) * (foe.wet && what === 'spark' ? 1.5 : 1);
         await throwIt(me, what);
-        hurt(foe, Math.max(1, Math.round((7 + Math.random() * 3 + g.num('ki') * .6) * n * [.75, 1.1, 1.55][good])), KINDS[what].color, good === 2);
+        hurt(foe, Math.max(1, Math.round((7 + Math.random() * 3 + g.num('ki') * .6 + g.num('p' + what) * 1.5) * n * [.75, 1.1, 1.55][good])), KINDS[what].color, good === 2);
         if (what === 'fire' && good) foe.burn = 3;
         if (what === 'water') { foe.wet = true; foe.burn = 0; }
         if (what === 'ice' && (good === 2 || foe.wet)) foe.frozen = true;

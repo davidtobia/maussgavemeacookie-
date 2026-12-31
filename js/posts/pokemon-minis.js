@@ -18,6 +18,10 @@ const PokemonMinis = (() => {
   const suitMark = s => { const b = make('b', { className: 'suit ' + (s < 4 ? SUITS[s][1] : 'gold') }); b.innerHTML = drawn(s < 4 ? SUITS[s][2] : STAR); return b; };
   const titleOf = n => n > 51 ? 'Joker' : `${{ A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }[RANKS[rankOf(n)]] || RANKS[rankOf(n)]} of ${SUITS[suitOf(n)][0].toLowerCase()}`;
   const art = (id, className = '') => make('img', { src: `art/${id}.webp`, alt: nameOf(id), className, draggable: false, decoding: 'async' });
+  // Cards from packs come in these styles. A Pokemon with one is shown on it everywhere.
+  const STYLES = ['Sky', 'Forest', 'Wave', 'Blossom', 'Night', 'Neon', 'Holo', 'Gold'];
+  let seen = null, styles = {};
+  function styleOf(id) { let raw = null; try { raw = localStorage.getItem('pokemon-play'); } catch { /* none */ } if (raw !== seen) { seen = raw; try { styles = JSON.parse(raw)?.cards || {}; } catch { styles = {}; } } return (styles[id]?.[1] || 0) - 1; }
   // One playing card. Face down without an id.
   function card(n, id, tag = 'button') {
     const el = make(tag, { className: 'pcard' });
@@ -26,6 +30,7 @@ const PokemonMinis = (() => {
     if (!id) { el.classList.add('down'); el.setAttribute('aria-label', 'Face down'); return el; }
     const s = suitOf(n), corner = make('span', { className: 'corner' }, s < 4 ? RANKS[rankOf(n)] : '', suitMark(s));
     el.classList.add(s < 4 ? SUITS[s][1] : 'gold');
+    if (styleOf(id) >= 0) el.classList.add(`look-${styleOf(id)}`);
     el.append(corner, art(id));
     el.setAttribute('aria-label', `${titleOf(n)}, ${nameOf(id)}`);
     return el;
@@ -102,6 +107,6 @@ const PokemonMinis = (() => {
   }
 
   const games = {};
-  return { make, button, dialog, toast, nameOf, total, any, mix, newId, SUITS, RANKS, suitOf, rankOf, suitMark, titleOf, drawn, art, card, decks, current, choose, keepDeck, dropDeck, sortSuits, suited, record, recordMon, change, play, sound, finish,
+  return { make, button, dialog, toast, nameOf, total, any, mix, newId, SUITS, RANKS, suitOf, rankOf, suitMark, titleOf, drawn, art, card, STYLES, decks, current, choose, keepDeck, dropDeck, sortSuits, suited, record, recordMon, change, play, sound, finish,
     games, add: (key, game) => { games[key] = { key, ...game }; }, onKeep(run) { kept = run; } };
 })();

@@ -23,7 +23,7 @@
       ...(all.length > 1 ? [make('div', { className: 'chips lists' }, ...all.map(d => { const b = button(d.name, '', () => { M.choose(d.id); drawHome(); }); b.setAttribute('aria-pressed', d.id === deck.id); return b; }))] : []),
       make('div', { className: 'deck-now' }, make('div', { className: 'fan' }, ...deck.who.slice(0, 7).map(id => art(id))), make('div', {}, make('strong', { textContent: deck.name }), make('small', { textContent: `${size} Pok\u00e9mon` }))),
       D.meter(size),
-      make('div', { className: 'row' }, button('Edit deck', 'small-button go', () => go('deck')), ...(size >= 52 ? [button('Suits', 'small-button', () => go('suits'))] : []), button('New deck', 'small-button', newDeck))
+      make('div', { className: 'row' }, button('Edit deck', 'small-button go', () => go('deck')), ...(size >= 52 ? [button('Suits', 'small-button', () => go('suits'))] : []), button('Cards', 'small-button', () => PokemonMinis.album()), button('New deck', 'small-button', newDeck))
     ] : [make('p', { textContent: 'Make a starter deck of 8 Pok\u00e9mon to unlock games. A bigger deck unlocks more.' }), button('Make a starter deck', 'main-button', newDeck)];
     $('home').replaceChildren(make('h1', { textContent: 'Mini Game Center' }), make('section', { className: 'window deck-box' }, ...mine),
       ...GROUPS.flatMap(([title, keys]) => { const have = keys.filter(k => games[k]); return have.length ? [make('h2', { textContent: title }), make('div', { className: 'games' }, ...have.map(k => tile(games[k], size)))] : []; }),

@@ -171,35 +171,39 @@ const PokemonStore = (() => {
   }
   function cleanPlay(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-    const three = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 999999), play = { stats: {}, mons: {}, story: null };
+    const three = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 999999), play = { stats: {}, mons: {}, story: null, cards: {} };
+    // Cards won: { id: [which of the 8 styles, one bit each, the one in use from 1, or 0 for plain] }.
+    Object.entries(raw.cards || {}).filter(([id, v]) => known(+id) && Array.isArray(v) && Number.isInteger(v[0]) && v[0] > 0 && v[0] < 256).slice(0, 600).forEach(([id, [mask, used]]) => { play.cards[+id] = [mask, Number.isInteger(used) && used > 0 && used < 9 && mask & 1 << used - 1 ? used : 0]; });
     Object.entries(raw.stats || {}).slice(0, 40).forEach(([key, v]) => { if (/^[a-z]{2,12}$/.test(key) && three(v)) play.stats[key] = [...v]; });
     Object.entries(raw.mons || {}).filter(([id, v]) => known(+id) && three(v)).sort((a, b) => b[1][0] - a[1][0]).slice(0, MOST_MONS).forEach(([id, v]) => { play.mons[+id] = [...v]; });
     const t = raw.story;
-    if (t && known(t.hero)) play.story = { hero: t.hero, step: between(t.step, 0, 99, 0), money: between(t.money, 0, 999999, 0), flags: Array.isArray(t.flags) ? [...new Set(t.flags.filter(f => /^[a-z0-9]{1,12}$/.test(f)))].slice(0, 60) : [] };
+    if (t && known(t.hero)) play.story = { hero: t.hero, step: between(t.step, 0, 99, 0), money: between(t.money, 0, 999999, 0), flags: Array.isArray(t.flags) ? [...new Set(t.flags.filter(f => /^[a-z0-9]{1,12}$/.test(f)))].slice(0, 120) : [] };
     return play;
   }
   const packDecks = decks => decks ? decks.map(d => [d.id, d.name, d.who.map(TWO).join(''), d.slots.map(id => TWO(id ? d.who.indexOf(id) + 1 : 0)).join('').replace(/0+$/, '')]) : 0;
   const pairs = text => (text.match(/../g) || []).map(n => parseInt(n, 36));
   const unpackDecks = packed => packed ? packed.map(([id, name, who, slots]) => { const ids = pairs(who); return { id, name, who: ids, slots: pairs(slots.length % 2 ? slots + '0' : slots).map(n => ids[n - 1] || 0) }; }) : null;
-  const packPlay = p => p ? [p.stats, Object.entries(p.mons).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join(), p.story ? [p.story.hero, p.story.step, p.story.money, p.story.flags.join(' ')] : 0] : 0;
+  const packPlay = p => p ? [p.stats, Object.entries(p.mons).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join(), p.story ? [p.story.hero, p.story.step, p.story.money, p.story.flags.join(' ')] : 0, ...(Object.keys(p.cards || {}).length ? [Object.entries(p.cards).map(([id, v]) => [+id, ...v].map(n => n.toString(36)).join(' ')).join()] : [])] : 0;
   const unpackPlay = packed => packed ? { stats: packed[0], mons: Object.fromEntries((packed[1] ? packed[1].split(',') : []).map(line => { const [id, ...v] = line.split(' ').map(n => parseInt(n, 36)); return [id, v]; })),
-    story: packed[2] ? { hero: packed[2][0], step: packed[2][1], money: packed[2][2], flags: packed[2][3].split(' ').filter(Boolean) } : null } : null;
+    story: packed[2] ? { hero: packed[2][0], step: packed[2][1], money: packed[2][2], flags: packed[2][3].split(' ').filter(Boolean) } : null, cards: Object.fromEntries((packed[3] ? packed[3].split(',') : []).map(line => { const [id, ...v] = line.split(' ').map(n => parseInt(n, 36)); return [id, v]; })) } : null;
   // Two copies of one deck: the first one's, with anyone only in the other added while there's room.
   const joinDeck = (a, b) => !a || !b ? a || b : { ...a, who: [...new Set([...a.who, ...b.who])].slice(0, FULL_DECK), slots: a.slots.map((id, i) => id || (b.slots[i] && !a.slots.includes(b.slots[i]) ? b.slots[i] : 0)) };
   const joinDecks = (a, b) => a || b ? cleanDecks([...(a || []).map(d => joinDeck(d, b?.find(x => x.id === d.id))), ...(b || []).filter(d => !a?.some(x => x.id === d.id))]) : null;
   const further = (a, b) => !a || b && b.step > a.step ? b : a;
+  // Every card either one has. The style in use is the first one's, unless only the other picked one.
+  const joinCards = (a = {}, b = {}) => Object.fromEntries(Object.keys({ ...a, ...b }).map(id => [id, [(a[id]?.[0] || 0) | (b[id]?.[0] || 0), a[id] ? a[id][1] : b[id][1]]]));
   // Counts from two places that may or may not have the same games in them: the larger of each, so nothing is lost or counted twice.
   function joinPlay(a, b) {
     if (!a || !b) return a || b;
     const most = (x, y) => Object.fromEntries(Object.keys({ ...x, ...y }).map(k => [k, [0, 1, 2].map(i => Math.max(x[k]?.[i] || 0, y[k]?.[i] || 0))]));
-    return { stats: most(a.stats, b.stats), mons: most(a.mons, b.mons), story: further(a.story, b.story) };
+    return { stats: most(a.stats, b.stats), mons: most(a.mons, b.mons), story: further(a.story, b.story), cards: joinCards(a.cards, b.cards) };
   }
   // Two phones that went on from the same save: what each one added is added up.
   function mergePlay(base, mine, theirs) {
     if (!base || !mine || !theirs) return joinPlay(mine, theirs);
     const sum = (b, m, t, best) => Object.fromEntries(Object.keys({ ...m, ...t }).map(k => [k, [0, 1, 2].map(i => { const [x, y, z] = [b, m, t].map(s => s[k]?.[i] || 0); return best && i === 2 ? Math.max(y, z) : Math.max(y, z, y + z - x); })]));
     const same = JSON.stringify(mine.story) === JSON.stringify(base.story);
-    return { stats: sum(base.stats, mine.stats, theirs.stats, true), mons: sum(base.mons, mine.mons, theirs.mons), story: same ? theirs.story : JSON.stringify(theirs.story) === JSON.stringify(base.story) ? mine.story : further(mine.story, theirs.story) };
+    return { stats: sum(base.stats, mine.stats, theirs.stats, true), mons: sum(base.mons, mine.mons, theirs.mons), story: same ? theirs.story : JSON.stringify(theirs.story) === JSON.stringify(base.story) ? mine.story : further(mine.story, theirs.story), cards: joinCards(mine.cards, theirs.cards) };
   }
   const outside = s => s.party.who.length > 0 || Object.keys(s.party.songs).length > 0 || !!s.songs || !!s.decks || !!s.play;
 

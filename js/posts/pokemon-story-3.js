@@ -231,7 +231,7 @@
       }
       // What's in reach.
       if (go && !hidden) for (const [p, q] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = cell(me.x) + p, y = cell(me.y) + q, n = named(x, y); if (n && !path.length && !searched.has(x + ',' + y)) { k.text(n, mid(x), y * T - 48 < camY + 96 ? y * T + 98 : y * T - 48 + (q > 0 ? 90 : 0), 21, '#f8d038'); } }
-      for (const s of [...shots]) { s.q += dt * 4; shot(k, s.kind, s.x0, s.y0, s.to.x, s.to.y - (s.to.spot ? 0 : 34), Math.min(1, s.q), t); if (s.q >= 1) { shots.splice(shots.indexOf(s), 1); if (s.to.spot) { const [i, j] = s.to.spot; if (at(i, j) === 'A') ring(mid(i), mid(j)); else burn(i, j); } else if (s.to.hp > 0) { strike(s.kind, s.to, foes, T * 1.9).forEach(l => links.push({ l, q: 0, kind: 'spark' })); if (s.to.hp > 0 && can(s.to) && !calmly(s.to)) s.to.chase = 3.2; } } }
+      for (const s of [...shots]) { s.q += dt * 4; shot(k, s.kind, s.x0, s.y0, s.to.x, s.to.y - (s.to.spot ? 0 : 34), Math.min(1, s.q), t); if (s.q >= 1) { shots.splice(shots.indexOf(s), 1); if (s.to.spot) { const [i, j] = s.to.spot; if (at(i, j) === 'A') ring(mid(i), mid(j)); else burn(i, j); } else if (s.to.hp > 0) { strike(s.kind, s.to, foes, T * 1.9, g.num('p' + s.kind)).forEach(l => links.push({ l, q: 0, kind: 'spark' })); if (s.to.hp > 0 && can(s.to) && !calmly(s.to)) s.to.chase = 3.2; } } }
       for (const l of [...links]) { l.q += dt * 2.4; shot(k, l.kind, l.l[0].x, l.l[0].y - 34, l.l[1].x, l.l[1].y - 34, Math.min(1, l.q), t); if (l.q >= 1) links.splice(links.indexOf(l), 1); }
       for (const p of [...pops]) { p.t -= dt; k.text(p.text, p.x, p.y - 40 - (1.3 - p.t) * 30, 25, '#fff'); if (p.t <= 0) pops.splice(pops.indexOf(p), 1); }
       c.restore();
