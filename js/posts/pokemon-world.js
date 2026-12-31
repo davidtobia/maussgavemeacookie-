@@ -46,7 +46,7 @@ const PokemonWorld = (() => {
   const VS = { mesh: 'attribute vec3 p;attribute vec4 c;uniform mat4 m,v;varying vec4 k;varying float f;void main(){vec4 w=m*vec4(p,1.);vec4 q=v*w;gl_Position=q;k=c;f=q.w;}',
     sea: 'attribute vec2 p;uniform mat4 v;uniform vec3 e;uniform float t,h,w;varying vec3 g;varying float f;float H(vec2 q){return w*(sin(q.x*.11+t*1.3)*.5+sin(q.y*.13-t*1.1+q.x*.05)*.5+sin(q.x*.31+q.y*.23+t*2.1)*.16);}void main(){vec2 q=p+floor(e.xz/8.)*8.;g=vec3(q.x,h+H(q),q.y);vec4 r=v*vec4(g,1.);gl_Position=r;f=r.w;}',
     pic: 'attribute vec3 p;attribute vec2 u;uniform mat4 v;varying vec2 s;varying float f;void main(){vec4 q=v*vec4(p,1.);gl_Position=q;s=u;f=q.w;}',
-    dot: 'attribute vec4 p;attribute vec4 c;uniform mat4 v;uniform float z;varying vec4 k;void main(){vec4 q=v*vec4(p.xyz,1.);gl_Position=q;gl_PointSize=min(180.,p.w*z/q.w);k=c;}',
+    dot: 'attribute vec4 p;attribute vec4 c;uniform mat4 v;uniform float z;varying vec4 k;void main(){vec4 q=v*vec4(p.xyz,1.);gl_Position=q;gl_PointSize=min(180.,p.w*z/q.w);k=vec4(c.rgb,c.a*(p.w>.45?clamp((q.w-3.)/9.,.12,1.):1.));}',
     sky: 'attribute vec2 p;varying vec2 s;void main(){s=p;gl_Position=vec4(p,.99999,1.);}' };
   const FOG = 'uniform vec3 fc;uniform vec2 fr;vec3 fog(vec3 a,float d){float q=clamp((d-fr.x)/(fr.y-fr.x),0.,1.);return mix(a,fc,q*q);}';
   const FS = { mesh: `${FOG}varying vec4 k;varying float f;uniform vec3 tint;uniform float a;void main(){vec3 b=k.rgb*mix(tint,vec3(1.),k.a);gl_FragColor=vec4(mix(fog(b,f),b,k.a*.45),a);}`,
