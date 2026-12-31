@@ -1,6 +1,6 @@
 /* The progress screen, shared by the sorter and the game: generations finished, what was sorted, and stats. */
 const PokemonProgress = (() => {
-  const { labels, marks, REGIONS, TYPES, COLOR_NAMES, colorOf, make, button, icon } = PokemonStore;
+  const { ranks, marks, REGIONS, TYPES, COLOR_NAMES, colorOf, make, button, icon } = PokemonStore;
   const all = POKEMON.map((_, i) => i + 1);
   const gen = id => POKEMON[id - 1][1];
   const number = n => n.toLocaleString('en-US');
@@ -37,7 +37,7 @@ const PokemonProgress = (() => {
     thumbs: [['Thumbs up', ['up']], ['Neutral', ['meh']], ['Thumbs down', ['down']]],
     tiers: [['S and A', ['S', 'A']], ['B and C', ['B', 'C']], ['D and F', ['D', 'F']]]
   };
-  const sides = state => SIDES[state.scale === 'tiers' ? 'tiers' : 'thumbs'];
+  const sides = state => state.scale !== 'tiers' ? SIDES.thumbs : ranks(state).S ? SIDES.tiers : [['A', ['A']], ...SIDES.tiers.slice(1)];
   function stats(state, pool) {
     const ids = pool.filter(id => marks(state)[id]);
     const line = (name, has) => {
@@ -84,7 +84,7 @@ const PokemonProgress = (() => {
     const go = n => { d.close(); pick(n); };
     const save = button('Save picture', 'wide-button', () => {});
     PokemonPicture.button(save, () => done > 0 && (tab === 'stats' ? [PokemonPicture.stats(pack, count, sides(state).map(([name]) => name), stats(state, pool)), pack + ' stats']
-      : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
+      : [PokemonPicture.board(pack, count, Object.keys(ranks(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
         .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
     const share = button('Share', 'wide-button', () => PokemonStore.openShare());
     const cards = button('Create graphic', 'wide-button', () => PokemonCards.open({ state, ids: pool, title: pack }));

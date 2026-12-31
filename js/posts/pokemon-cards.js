@@ -1,7 +1,7 @@
 /* The results: a set of tall cards to tap through, each one a picture to share or download.
    Every card is a function of time, so what plays on screen ends as exactly the picture that is saved. */
 const PokemonCards = (() => {
-  const { labels, marks, make, button, icon, facts, family, COLOR_NAMES, colorOf, TYPES } = PokemonStore;
+  const { labels, ranks, marks, make, button, icon, facts, family, COLOR_NAMES, colorOf, TYPES } = PokemonStore;
   const W = 1080, H = 1920, NIGHT = '#17122b', CREAM = '#fff8ea', SECONDS = 1.7, MOST = 240;
   const LOUD = { up: '#3ddc84', meh: '#ffd23f', down: '#ff6257', S: '#ff5468', A: '#ff9a3c', B: '#ffd23f', C: '#3ddc84', D: '#56a8ff', F: '#b18cff' };
   const PAINT = ['#ff5a50', '#ff94c8', '#a873f0', '#4b95ff', '#37c978', '#ffd23f', '#c08050', '#f4f1ea', '#b3b8c2', '#2b2835'];   // in the order of COLOR_NAMES
@@ -162,9 +162,9 @@ const PokemonCards = (() => {
 
   /* ---------- the cards ---------- */
   function build(state, ids, title) {
-    const mine = ids.filter(id => marks(state)[id]), keys = Object.keys(labels(state)), tiers = state.scale === 'tiers';
+    const mine = ids.filter(id => marks(state)[id]), keys = Object.keys(ranks(state)), tiers = state.scale === 'tiers';
     const of = Object.fromEntries(keys.map(k => [k, mine.filter(id => marks(state)[id] === k)]));
-    const liked = tiers ? [...of.S, ...of.A] : of.up, good = tiers ? 'S and A tier' : 'Thumbs up';
+    const liked = tiers ? [...(of.S || []), ...of.A] : of.up, good = tiers ? of.S ? 'S and A tier' : 'A tier' : 'Thumbs up';
     const cards = [], number = n => n.toLocaleString('en-US');
     // look: which big art a card needs. draw(c, t): t runs from 0 to 1.
     const add = (name, look, draw) => cards.push({ name, look, draw });
@@ -172,7 +172,7 @@ const PokemonCards = (() => {
     const small = (c, t, color, text = title) => rise(c, part(t, 0, .3), () => say(c, text, 80, 130, { size: 44, color }));
 
     /* the cover */
-    const favorites = tiers && of.S.length ? [...shuffle(of.S), ...shuffle(of.A)] : shuffle(liked.length ? liked : mine);
+    const favorites = tiers && of.S?.length ? [...shuffle(of.S), ...shuffle(of.A)] : shuffle(liked.length ? liked : mine);
     const stars = favorites.slice(0, 5);
     add('cover', stars, (c, t) => {
       ground(c, '#5b2be0');

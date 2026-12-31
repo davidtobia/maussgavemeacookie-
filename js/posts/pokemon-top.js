@@ -112,7 +112,7 @@
     tiles.clear();
     // Best rated first, under a heading for each rating, then everyone else.
     const state = PokemonStore.load(), marked = PokemonStore.marks(state), can = all.filter(has);
-    const parts = [...Object.entries(PokemonStore.labels(state)).map(([r, label]) => [label, can.filter(id => marked[id] === r)]), ['Not sorted yet', can.filter(id => !marked[id])]].filter(([, ids]) => ids.length);
+    const parts = [...Object.entries(PokemonStore.ranks(state)).map(([r, label]) => [label, can.filter(id => marked[id] === r)]), ['Not sorted yet', can.filter(id => !marked[id])]].filter(([, ids]) => ids.length);
     heads = [];
     $('tiles').replaceChildren(...parts.flatMap(([label, ids]) => {
       const tilesHere = ids.map(tile);

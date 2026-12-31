@@ -59,7 +59,7 @@ const PokemonViews = (() => {
     const list = ordered(ids, state), f = F[state.order];
     if (state.look.table) return [['', list]];
     if (state.order === 'rating') {
-      const keys = Object.keys(labels(state)), rows = keys.map(k => [labels(state)[k], list.filter(id => marks(state)[id] === k), k]);
+      const keys = Object.keys(PokemonStore.ranks(state)), rows = keys.map(k => [labels(state)[k], list.filter(id => marks(state)[id] === k), k]);
       return [...(state.look.desc ? rows.reverse() : rows), ['Not sorted yet', list.filter(id => !marks(state)[id]), 'unrate']];
     }
     if (!f.heads) return [['', list]];

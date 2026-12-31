@@ -1,7 +1,7 @@
 /* Pokemon game: meet them one at a time in different settings, and rate each one.
    Ratings go straight into PokemonStore, so the sorter always shows the same choices. */
 (() => {
-  const { labels, marks, REGIONS, TYPES, make, icon } = PokemonStore;
+  const { labels, offered, marks, REGIONS, TYPES, make, icon } = PokemonStore;
   const { SCENES } = PokemonScenes;
   const GAME_KEY = 'pokemon-game-v1', STINT = 8, REMIND = 25;
   const $ = id => document.getElementById(id);
@@ -244,7 +244,7 @@
   }
   onPress($('pass'), 'skip');
   function drawChoices() {
-    const options = tiered() ? Object.keys(labels(state)) : ['down', 'meh', 'up'];
+    const options = tiered() ? Object.keys(offered(state)) : ['down', 'meh', 'up'];
     $('choices').classList.toggle('tiers', tiered());
     $('choices').replaceChildren(...options.map(r => {
       const b = make('button', { type: 'button' }, icon(r));
@@ -266,7 +266,7 @@
     if (!playing || document.querySelector('dialog[open]')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const letter = e.key.toUpperCase();
-    const rating = tiered() ? (Object.hasOwn(labels(state), letter) ? letter : e.key === 'ArrowDown' && 'skip')
+    const rating = tiered() ? (Object.hasOwn(offered(state), letter) ? letter : e.key === 'ArrowDown' && 'skip')
       : { ArrowRight: 'up', ArrowLeft: 'down', ArrowDown: 'meh', ArrowUp: 'meh' }[e.key];
     if (rating && !e.repeat) { e.preventDefault(); choose(rating); }
   });
@@ -319,7 +319,7 @@
   ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
   // The first time, ask. After that it can be switched on the packs screen or while playing.
   document.querySelectorAll('[data-pick]').forEach(b => {
-    b.querySelector('.marks').append(...(b.dataset.pick === 'tiers' ? [...'SABCDF'] : ['down', 'meh', 'up']).map(r => {
+    b.querySelector('.marks').append(...(b.dataset.pick === 'tiers' ? [...'ABCDF'] : ['down', 'meh', 'up']).map(r => {
       const mark = make('i', {}, icon(r));
       mark.dataset.rating = r;
       return mark;
@@ -474,7 +474,7 @@
   $('finish-next').addEventListener('click', () => more ? askHowMany(() => { openPlay(); travel(true); }) : playGen(PokemonProgress.nextGen(state)));
   // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.
   function preview() {
-    const sample = structuredClone(state), ids = pool(), keys = Object.keys(labels(state));
+    const sample = structuredClone(state), ids = pool(), keys = Object.keys(offered(state));
     if (ids.filter(id => marks(state)[id]).length < 12) ids.forEach(id => { marks(sample)[id] = keys[Math.floor(Math.random() * keys.length)]; });
     celebrate(sample);
   }

@@ -10,6 +10,10 @@ const PokemonStore = (() => {
   // Two separate scales, so switching between them never loses a choice on either.
   const labels = state => state.scale === 'tiers' ? TIERS : RATINGS;
   const marks = state => state.scale === 'tiers' ? state.tiers : state.ratings;
+  // S tier isn't offered any more. Whatever was put there before stays there, and shows as its own row until it's moved.
+  const { S, ...OFFERED } = TIERS;
+  const offered = state => state.scale === 'tiers' ? OFFERED : RATINGS;
+  const ranks = state => state.scale === 'tiers' && !Object.values(state.tiers).includes('S') ? OFFERED : labels(state);
   const TIER_CODES = ['', 'S', 'A', 'B', 'C', 'D', 'F'];   // four bits each in a link: never reorder
   const CODES = [undefined, 'up', 'meh', 'down'];   // two bits each in a link: never reorder
   const REGIONS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
@@ -519,5 +523,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
+  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();

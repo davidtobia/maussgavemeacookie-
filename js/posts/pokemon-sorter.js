@@ -1,7 +1,7 @@
 /* Pokemon sorter. Pick what a tap does at the bottom, then tap icons.
    Choices are kept by PokemonStore, which the game shares. */
 (() => {
-  const { labels, marks, REGIONS, TYPES, COLOR_NAMES, colorOf, make, icon } = PokemonStore;
+  const { labels, offered, ranks, marks, REGIONS, TYPES, COLOR_NAMES, colorOf, make, icon } = PokemonStore;
   const $ = id => document.getElementById(id);
 
   let state = PokemonStore.load();
@@ -120,14 +120,14 @@
 
   function refreshBars() {
     const ids = sifted();
-    const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
+    const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(ranks(state)), ...state.groups.map(g => [g.id, g.name])];
     if (!views.some(([v]) => v === view)) view = 'all';
-    if (!['look', 'select', 'remove'].includes(tool) && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
+    if (!['look', 'select', 'remove'].includes(tool) && !offered(state)[tool] && !groupOf(tool)) tool = Object.keys(offered(state))[0];
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
       b.replaceChildren(label + ' ', make('b', { textContent: ids.filter(id => inView(id, v)).length }));
     });
-    sync($('tools'), [['look', 'Look'], ['select', 'Select'], ...Object.entries(labels(state)), ['remove', 'Remove'], ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
+    sync($('tools'), [['look', 'Look'], ['select', 'Select'], ...Object.entries(offered(state)), ['remove', 'Remove'], ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
       const g = groupOf(t);
       if (g) b.style.setProperty('--c', g.color);
       b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && labels(state)[t] ? [] : [make('span', { textContent: label })]));
@@ -448,7 +448,7 @@
     $('card-next').disabled = at < 0 || at === list.length - 1;
   }
   function drawCardMarks() {
-    sync($('card-rate'), Object.entries(labels(state)), 'rate', marks(state)[cardId], (b, label, r) => {
+    sync($('card-rate'), Object.entries(offered(state)), 'rate', marks(state)[cardId], (b, label, r) => {
       b.setAttribute('aria-label', label);
       b.replaceChildren(icon(r));
     });
@@ -603,7 +603,7 @@
     return ids.length && [PokemonPicture.board(name, String(ids.length), [{ ids }]), name];
   });
   $('copy-list').addEventListener('click', () => {
-    const lists = [...Object.entries(labels(state)).map(([r, label]) => [label, Object.keys(marks(state)).filter(id => marks(state)[id] === r)]),
+    const lists = [...Object.entries(ranks(state)).map(([r, label]) => [label, Object.keys(marks(state)).filter(id => marks(state)[id] === r)]),
       ...state.groups.map(g => [g.name, g.members])];
     copy(lists.filter(l => l[1].length).map(([title, ids]) =>
       `${title} (${ids.length})\n${ids.map(id => POKEMON[id - 1][0]).join(', ')}`).join('\n\n') || 'Nothing sorted yet.', 'Lists copied.');

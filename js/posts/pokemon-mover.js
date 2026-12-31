@@ -2,7 +2,7 @@
    scrolling still works), or tap some and then tap a place in the bar that appears at the bottom.
    d: the dialog. area: what holds the rows, each with data-drop. move(picked, to) does the moving. */
 const PokemonMover = (d, area, state, move) => {
-  const { labels, make, icon } = PokemonStore;
+  const { offered, make, icon } = PokemonStore;
   const HOLD = 260, SLOP = 8;
   const bar = make('div', { className: 'move-bar', hidden: true });
   bar.setAttribute('role', 'group');
@@ -24,7 +24,7 @@ const PokemonMover = (d, area, state, move) => {
       b.setAttribute('aria-label', text);
       return b;
     };
-    bar.replaceChildren(make('span', { textContent: 'Move to' }), ...Object.entries(labels(state())).map(([r, text]) => {
+    bar.replaceChildren(make('span', { textContent: 'Move to' }), ...Object.entries(offered(state())).map(([r, text]) => {
       const b = place(r, text, icon(r));
       b.dataset.rating = r;
       return b;

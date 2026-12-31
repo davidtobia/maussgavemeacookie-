@@ -1,7 +1,7 @@
 /* The reveal when a set is finished: each rating gets a side, some of its Pokemon run in, and the counts roll up.
    Tapping skips to the end. It fills the space above the finish buttons (#finish). */
 const PokemonFinale = (() => {
-  const { labels, marks, make, icon } = PokemonStore;
+  const { labels, ranks, marks, make, icon } = PokemonStore;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.getElementById('reveal'), foot = document.getElementById('finish');
   const shuffle = list => list.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
@@ -25,7 +25,7 @@ const PokemonFinale = (() => {
   async function play({ state, ids, title, note }) {
     hide();
     const mine = run = { skip: () => {} };
-    const tiers = state.scale === 'tiers', keys = Object.keys(labels(state));
+    const tiers = state.scale === 'tiers', keys = Object.keys(ranks(state));
     const by = Object.fromEntries(keys.map(k => [k, ids.filter(id => marks(state)[id] === k)]));
     const crew = Object.fromEntries(keys.map(k => [k, shuffle(by[k]).slice(0, 6)]));
     const art = new Map(await Promise.all([...new Set(Object.values(crew).flat())].map(async id => [id, await load(id)])));
@@ -43,7 +43,7 @@ const PokemonFinale = (() => {
     // Where each side goes, and which way it comes in from.
     const head = tiers ? 84 : 96, low = Math.round((H - head) * .27);
     const share = Math.max(.42, Math.min(.58, by.up ? (by.up.length + 1) / (by.up.length + by.down.length + 2) : 0));
-    const spots = tiers ? keys.map((k, i) => ({ k, x: 0, y: head + (H - head) / 6 * i, w: W, h: (H - head) / 6, from: i % 2 ? 1 : -1, at: 250 + i * 130 }))
+    const spots = tiers ? keys.map((k, i) => ({ k, x: 0, y: head + (H - head) / keys.length * i, w: W, h: (H - head) / keys.length, from: i % 2 ? 1 : -1, at: 250 + i * 130 }))
       : [{ k: 'down', x: 0, y: head, w: W * (1 - share), h: H - head - low, from: -1, at: 250 }, { k: 'up', x: W * (1 - share), y: head, w: W * share, h: H - head - low, from: 1, at: 250 },
         { k: 'meh', x: 0, y: H - low, w: W, h: low, from: 0, at: 900 }];
     let last = 0;

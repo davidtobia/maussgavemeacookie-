@@ -1,6 +1,6 @@
 /* Draws ratings, groups and top lists as a picture to keep or send. */
 const PokemonPicture = (() => {
-  const { icon, labels, marks, make } = PokemonStore;
+  const { icon, ranks, marks, make } = PokemonStore;
   const W = 1080, EDGE = 48, CELL = 64;   // CELL: one Pokemon in icons.webp
   const COLORS = { up: '#2f6b3c', meh: '#6b5a1e', down: '#9a2f2f', S: '#b3282d', A: '#b8530f', B: '#8a6d00', C: '#2f6b3c', D: '#2b5fa8', F: '#6b4a8a' };
   const PAPER = '#eaf3fb', INK = '#1b2a4a', SOFT = '#51627f', ACCENT = '#1f3566';
@@ -194,7 +194,7 @@ const PokemonPicture = (() => {
       face.setAttribute('aria-label', POKEMON[id - 1][0]);
       return face;
     }));
-    const ratings = Object.entries(labels(state)).map(([r, name]) => {
+    const ratings = Object.entries(ranks(state)).map(([r, name]) => {
       const mine = ids.filter(id => marks(state)[id] === r);
       const row = make('div', { className: 'rank' }, make('div', { title: name }, icon(r), make('small', { textContent: mine.length })), faces(mine));
       row.dataset.rating = row.dataset.drop = r;
