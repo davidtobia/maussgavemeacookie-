@@ -9,7 +9,7 @@ const PokemonWorld = (() => {
 
   /* ---------- shapes ---------- */
   // Triangles with one color each, already lit by the sun.
-  const SUN = [.42, .62, .66], AMB = [.62, .6, .74], LIT = [.56, .47, .36];
+  const SUN = [-.46, .68, -.57], AMB = [.62, .6, .74], LIT = [.56, .47, .36];
   function shapes() {
     let data = new Float32Array(4096 * 4), bytes = new Uint8Array(data.buffer), n = 0;
     const grow = () => { const d = new Float32Array(data.length * 2); d.set(data); data = d; bytes = new Uint8Array(d.buffer); };
@@ -126,7 +126,7 @@ const PokemonWorld = (() => {
       }
       if (a === o.z0) s.quad(at(a, -1, low(a)), at(a, -1, topOf(o, a)), at(a, 1, topOf(o, a)), at(a, 1, low(a)), side);
       if (b === o.z1) s.quad(at(b, 1, low(b)), at(b, 1, topOf(o, b)), at(b, -1, topOf(o, b)), at(b, -1, low(b)), side);
-      o.build?.(s, a, b, topOf);
+      o.build?.(s, o, a, b, topOf);
     }
     const seaGrid = () => { const a = [], n = 40, q = 16; for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = i * q, z = j * q; a.push(x, z, x, z + q, x + q, z + q, x, z, x + q, z + q, x + q, z); } return new Float32Array(a); };
     const sea = plan.water === undefined ? null : { data: seaGrid() }; if (sea) { sea.vbo = buffer(sea.data); sea.n = sea.data.length / 2; }
@@ -170,7 +170,7 @@ const PokemonWorld = (() => {
         gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
         for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); gl.enableVertexAttribArray(0);
         let p = P.sky; gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, full); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-        gl.uniform3fv(p.u.X, r.map(v => v / a)); gl.uniform3fv(p.u.Y, u.map(v => v / lens)); gl.uniform3fv(p.u.Z, f); for (const key of ['s0', 's1', 's2']) gl.uniform3fv(p.u[key], sky[key]); gl.uniform3fv(p.u.sun, norm(sky.at || SUN)); gl.uniform3fv(p.u.sc, sky.sun); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.star, sky.star || 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.uniform3fv(p.u.X, r.map(v => v / a)); gl.uniform3fv(p.u.Y, u.map(v => v / lens)); gl.uniform3fv(p.u.Z, f); for (const key of ['s0', 's1', 's2']) gl.uniform3fv(p.u[key], sky[key]); gl.uniform3fv(p.u.sun, norm(sky.at || [.2, .13, 1])); gl.uniform3fv(p.u.sc, sky.sun); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.star, sky.star || 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
         // The land: what's near is made as it's reached, one piece at a time after the first look.
         const now = Math.floor(from[2] / CH), reach = plan.reach || 6; let made = 0;
@@ -179,7 +179,7 @@ const PokemonWorld = (() => {
         p = P.mesh; gl.useProgram(p.p); gl.enableVertexAttribArray(p.c); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view);
         const mesh = (o, m, tint, alpha = 1) => { gl.uniformMatrix4fv(p.u.m, false, m); gl.uniform3fv(p.u.tint, tint || sky.tint); gl.uniform1f(p.u.a, alpha); gl.bindBuffer(gl.ARRAY_BUFFER, o.vbo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(p.c, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.drawArrays(gl.TRIANGLES, 0, o.n); };
         for (const c of chunks.values()) mesh(c, ONE); models.filter(m => m[3] >= 1).forEach(m => mesh(...m));
-        if (sea) { p = P.sea; gl.useProgram(p.p); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform3fv(p.u.e, from); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.h, plan.water); gl.uniform1f(p.u.w, plan.waves || 0); gl.uniform3fv(p.u.lo, sky.lo || hex('#1f5f8c')); gl.uniform3fv(p.u.hi, sky.hi || sky.s0); gl.uniform3fv(p.u.sun, norm(sky.at || SUN)); gl.uniform3fv(p.u.sc, sky.sun); gl.bindBuffer(gl.ARRAY_BUFFER, sea.vbo); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); gl.drawArrays(gl.TRIANGLES, 0, sea.n); }
+        if (sea) { p = P.sea; gl.useProgram(p.p); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform3fv(p.u.e, from); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.h, plan.water); gl.uniform1f(p.u.w, plan.waves || 0); gl.uniform3fv(p.u.lo, sky.lo || hex('#1f5f8c')); gl.uniform3fv(p.u.hi, sky.hi || sky.s0); gl.uniform3fv(p.u.sun, norm(sky.at || [.2, .13, 1])); gl.uniform3fv(p.u.sc, sky.sun); gl.bindBuffer(gl.ARRAY_BUFFER, sea.vbo); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); gl.drawArrays(gl.TRIANGLES, 0, sea.n); }
         gl.enable(gl.BLEND);
         // Shadows, then everyone, from the back.
         p = P.pic; gl.useProgram(p.p); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.enableVertexAttribArray(p.c); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);

@@ -73,8 +73,8 @@ const PokemonStory = (() => {
       // The picture moves up while there are words at the bottom, so nobody is behind them.
       const words = layer.querySelector('.talk, .ask-story, .raise'), up = words ? Math.max(0, words.offsetHeight / H * HIGH - 22) : 0;
       rise += (up - rise) * Math.min(1, dt * 9);
-      c.fillStyle = '#20222c';
-      c.fillRect(0, 0, view(), HIGH);
+      // A ride draws its own world underneath.
+      if (g.see) c.clearRect(0, 0, view() + 2, HIGH + 2); else { c.fillStyle = '#20222c'; c.fillRect(0, 0, view(), HIGH); }
       c.translate(0, -rise);
       drawing(k, g.t, dt);
     }
@@ -137,6 +137,9 @@ const PokemonStory = (() => {
       stage(draw, touch = {}) { drawing = draw; hands = touch; g.t = 0; },
       go(name) {
         token++;
+        g.leave?.();
+        g.leave = null;
+        g.see = false;
         const scene = scenes[name];
         drawing = null;
         hands = {};
@@ -379,6 +382,8 @@ const PokemonStory = (() => {
     }
     function menu() {
       token++;
+      g.leave?.();
+      g.leave = null;
       drawing = null;
       story = PokemonStore.load().play?.story || null;
       if (!story) return begin();
@@ -394,7 +399,7 @@ const PokemonStory = (() => {
     menu();
     // Straight to one part, from a link.
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); g.go(part); }
-    return () => { live = false; token++; cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; g.leave?.(); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
