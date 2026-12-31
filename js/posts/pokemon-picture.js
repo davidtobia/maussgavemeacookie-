@@ -11,9 +11,9 @@ const PokemonPicture = (() => {
     img.onerror = fail;
     img.src = src;
   });
-  // The page's own fonts, by way of its headings and text.
+  // Graphics keep their own lettering, whatever the menus use.
   async function fonts() {
-    const head = getComputedStyle(document.querySelector('h1')).fontFamily, body = getComputedStyle(document.body).fontFamily;
+    const root = getComputedStyle(document.documentElement), head = root.getPropertyValue('--font-display'), body = root.getPropertyValue('--font-graphic');
     await Promise.all([document.fonts.load(`700 60px ${head}`), document.fonts.load(`600 40px ${body}`)]).catch(() => {});
     return { head, body };
   }

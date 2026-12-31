@@ -27,12 +27,14 @@ const PokemonStore = (() => {
     el.append(...kids);
     return el;
   };
-  const THUMB = 'M2 10h4v11H2zM8 21V10l5-8c1.700 0 2.600 1.300 2.300 3L14.500 9H20c1.300 0 2.200 1.200 1.900 2.500l-1.800 7.700C19.800 20.300 18.900 21 17.800 21z';
+  // Drawn on a 12 by 12 grid, like the menus.
+  const THUMB = 'M12 0h4v2h-4zM10 2h6v2h-6zM10 4h6v2h-6zM8 6h8v2h-8zM8 8h14v2h-14zM0 10h6v2h-6zM8 10h16v2h-16zM0 12h6v2h-6zM8 12h14v2h-14zM0 14h6v2h-6zM8 14h16v2h-16zM0 16h6v2h-6zM8 16h14v2h-14zM0 18h6v2h-6zM8 18h16v2h-16zM0 20h6v2h-6zM8 20h14v2h-14zM8 22h10v2h-10z';
   const ICONS = {
-    select: 'M3 3h5v2H5v3H3zM16 3h5v5h-2V5h-3zM3 16h2v3h3v2H3zM19 16h2v5h-5v-2h3zM10.500 3h3v2h-3zM10.500 19h3v2h-3zM3 10.500h2v3H3zM19 10.500h2v3h-2z',
-    remove: 'M18.300 5.700a1 1 0 0 0-1.400 0L12 10.600 7.100 5.700a1 1 0 0 0-1.400 1.400l4.900 4.900-4.900 4.900a1 1 0 0 0 1.400 1.400l4.900-4.900 4.900 4.900a1 1 0 0 0 1.400-1.400L13.400 12l4.900-4.900a1 1 0 0 0 0-1.400z',
-    up: THUMB, down: THUMB, meh: 'M4 10h16v4H4z',
-    look: 'M10 2a8 8 0 1 0 4.900 14.300l5.400 5.400 1.400-1.400-5.400-5.400A8 8 0 0 0 10 2zm0 2.500a5.500 5.500 0 1 1 0 11 5.500 5.500 0 0 1 0-11z'
+    up: THUMB, down: THUMB,
+    meh: 'M2 8h20v2h-20zM2 10h20v2h-20zM2 12h20v2h-20zM2 14h20v2h-20z',
+    look: 'M6 0h8v2h-8zM4 2h4v2h-4zM12 2h4v2h-4zM2 4h4v2h-4zM14 4h4v2h-4zM2 6h2v2h-2zM16 6h2v2h-2zM2 8h2v2h-2zM16 8h2v2h-2zM2 10h4v2h-4zM14 10h4v2h-4zM4 12h4v2h-4zM12 12h6v2h-6zM6 14h14v2h-14zM14 16h8v2h-8zM16 18h8v2h-8zM18 20h6v2h-6z',
+    select: 'M0 0h6v2h-6zM8 0h8v2h-8zM18 0h6v2h-6zM0 2h2v2h-2zM22 2h2v2h-2zM0 4h2v2h-2zM22 4h2v2h-2zM0 8h2v2h-2zM22 8h2v2h-2zM0 10h2v2h-2zM22 10h2v2h-2zM0 12h2v2h-2zM22 12h2v2h-2zM0 14h2v2h-2zM22 14h2v2h-2zM0 18h2v2h-2zM22 18h2v2h-2zM0 20h2v2h-2zM22 20h2v2h-2zM0 22h6v2h-6zM8 22h8v2h-8zM18 22h6v2h-6z',
+    remove: 'M0 0h4v2h-4zM20 0h4v2h-4zM2 2h4v2h-4zM18 2h4v2h-4zM4 4h4v2h-4zM16 4h4v2h-4zM6 6h4v2h-4zM14 6h4v2h-4zM8 8h8v2h-8zM10 10h4v2h-4zM8 12h8v2h-8zM6 14h4v2h-4zM14 14h4v2h-4zM4 16h4v2h-4zM16 16h4v2h-4zM2 18h4v2h-4zM18 18h4v2h-4zM0 20h4v2h-4zM20 20h4v2h-4z',
   };
   function icon(name) {
     if (name in TIERS) return make('b', { className: 'tier', textContent: name });
