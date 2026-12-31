@@ -329,3 +329,4 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .joined > img { display: block; margin: 0 auto; }
 .story-hud:has(+ .story-layer .lift) .goal { visibility: hidden; }
 @media (max-height: 620px) { .lift .keys-pad .small-button { font-size: 1rem; letter-spacing: -.03em; } }
+.story-panel.closet { top: auto; bottom: .6rem; transform: translateX(-50%); display: grid; gap: .5rem; } .story-panel.closet .main-button { position: static; } .story-panel.closet[hidden] { display: none; } .story-panel.low .wide-button { width: calc(100% - 1rem); margin: 0 .5rem .6rem; } .story-panel.low:has(.wide-button) { background: rgb(24 26 34 / .9); } .story-layer:has(.closet) .moves-bar { visibility: hidden; }

@@ -7,6 +7,7 @@
     g.flag('blast', 'ironed', 'dressed', 'fitted');
     if (key === 'escape') { g.unflag('rope', 'lighter', 'clips', 'strong', 'stole', 'lit', 'mfire', 'mwater', 'mice', 'mspark', 'mmind', 'hid', 'knows'); ['rope', 'clips', 'lighter', 'scissors'].forEach(k => g.num('b' + k, 0)); ['want', 'hits', 'look'].forEach(n => g.num(n, 0)); }
     else { g.flag('rope', 'clips'); g.num('bclips', 1); }
+    if (key === 'floors') { g.num('flr', 0); g.unflag('goup', 'godown', 'seen'); }
   } });
   S.lines({
     'room.start': 'Alone in the room. Someone will have heard that', 'room.window': 'Looking out of the broken window', 'room.desk': 'Searching the desk', 'room.shelf': 'Looking at the books', 'room.learned': 'After learning a new move', 'room.fire': 'Looking at the full wastebasket', 'room.lit': 'The fire is burning', 'room.closet': 'Looking in the closet', 'room.rope': 'The rope is ready', 'room.door': 'Listening at the door',
@@ -224,7 +225,7 @@
       if (what === 'wear') { const first = !g.num('look'); await S.dressUp(g); if (first) await train(g, 'kh'); }
       if (what === 'rope') { const good = await knots(g); g.flag('rope'); g.carry('rope'); if (good || g.num('bscissors')) g.flag('strong'); await train(g, 'ks'); await g.say('room.rope', g.hero); }
     }
-    async function door() { await g.say('room.door', g.hero); if (await g.ask('', [['go', 'Go out the door'], ['no', 'Stay here']]) === 'go') S.scenes.floors ? g.go('floors') : await g.flash('Under construction', 1600); }
+    async function door() { await g.say('room.door', g.hero); if (await g.ask('', [['go', 'Go out the door'], ['no', 'Stay here']]) === 'go') { g.num('flr', 0); g.go('floors'); } }
     if (!g.has('knows')) await place.busy(async () => { await g.wait(500); await g.say('room.start', g.hero); g.flag('knows'); });
   } });
   S.flames = (k, x, y, size, t) => { const { c } = k; k.glow(x, y - size * .4, size * 1.5, '255,150,60', .35 + Math.sin(t * 13) * .05); [['#e84828', 1], ['#ff8838', .74], ['#ffd050', .46]].forEach(([color, s], j) => k.fill(color, () => { const w = size * .5 * s, h = size * s; c.moveTo(x - w, y); for (let i = 0; i <= 4; i++) { const q = i / 4, X = x - w + q * w * 2; c.quadraticCurveTo(X - w * .25, y - h * (.5 + Math.sin(q * 3.14) * .5) * (1 + Math.sin(t * 11 + i * 2 + j) * .14), X, y - h * .2 * Math.sin(q * 3.14)); } })); for (let i = 0; i < 5; i++) { const q = (t * .45 + i * .2) % 1; k.oval(`rgba(80,80,90,${.35 * (1 - q)})`, x + Math.sin(i * 3 + t) * 16, y - size - q * 170, 14 + q * 34, 12 + q * 28); } };
