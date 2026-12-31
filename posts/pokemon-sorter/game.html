@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=6">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=6">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=7">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=7">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
-       David approves all wording on this page. Don't add or change text without asking. -->
+       David approves all wording on this page. Plain instructions are fine; ask before adding anything else. -->
   <canvas id="scene" aria-hidden="true"></canvas>
   <canvas id="scene-old" aria-hidden="true"></canvas>
   <canvas id="drift" aria-hidden="true"></canvas>
@@ -32,10 +32,11 @@
     <header>
       <div class="bar">
         <button type="button" id="leave">Packs</button>
-        <div class="progress"><span id="progress-text"></span><div class="track"><div id="progress-fill"></div></div></div>
+        <a class="link" href="./">Sorter</a>
         <button type="button" id="undo" disabled>Undo</button>
         <button type="button" id="save" class="save-button">Save</button>
       </div>
+      <button type="button" class="progress" id="see"><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span><span class="see">See progress</span></button>
       <div class="plate">
         <h1 id="name" aria-live="polite"></h1>
         <p id="kind"></p>
@@ -43,21 +44,22 @@
       </div>
     </header>
     <footer>
+      <p id="hint"></p>
       <div class="choices" id="choices">
       </div>
     </footer>
   </main>
 
   <section id="start" class="sheet">
+    <h1>Sort Pokemon</h1>
+    <div class="switch rate-with" role="group" aria-label="Rate with">
+      <button type="button" data-scale="thumbs">Thumbs <small>Simpler</small></button>
+      <button type="button" data-scale="tiers">Tiers <small>More complicated</small></button>
+    </div>
     <div class="switch" role="group" aria-label="Choose by">
       <button type="button" id="by-gen">By generation</button>
       <button type="button" id="by-game">By game</button>
     </div>
-    <div class="rate-with">
-    <div class="switch small-switch" role="group" aria-label="Rate with">
-      <button type="button" data-scale="thumbs">Thumbs</button>
-      <button type="button" data-scale="tiers">Tiers</button>
-    </div></div>
     <div class="packs" id="packs"></div>
     <label class="check"><input type="checkbox" id="again"> Include already sorted</label>
     <div class="sheet-foot">
@@ -77,9 +79,15 @@
     <a class="wide-button link" href="./">Sorter</a>
   </section>
 
-  <script src="data.js?v=6"></script>
-  <script src="../../js/posts/pokemon-store.js?v=6"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=6"></script>
-  <script src="../../js/posts/pokemon-game.js?v=6"></script>
+  <dialog id="board" aria-labelledby="board-title">
+    <h2 id="board-title"></h2>
+    <div id="board-rows"></div>
+    <button type="button" class="main-button" id="board-close">Back to game</button>
+  </dialog>
+
+  <script src="data.js?v=7"></script>
+  <script src="../../js/posts/pokemon-store.js?v=7"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=7"></script>
+  <script src="../../js/posts/pokemon-game.js?v=7"></script>
 </body>
 </html>

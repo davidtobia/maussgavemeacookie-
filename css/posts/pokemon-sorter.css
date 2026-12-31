@@ -9,6 +9,7 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding
 .filter-button { text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .filter-button::after { content: ' \25BE'; color: var(--color-accent); }
 
+.game-link { flex: none; min-height: 44px; padding: 0 .9rem; border-radius: 8px; background: var(--color-accent); color: #fff; font-weight: 600; }
 .views, .tool-row { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
 .views::-webkit-scrollbar, .tool-row::-webkit-scrollbar { display: none; }
 .views { margin: 0 -.75rem; padding: 0 .75rem; }

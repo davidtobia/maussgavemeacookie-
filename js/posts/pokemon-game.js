@@ -3,22 +3,22 @@
 (() => {
   const { labels, marks, REGIONS, TYPES, make, icon } = PokemonStore;
   const { SCENES } = PokemonScenes;
-  const GAME_KEY = 'pokemon-game-v1', STINT = 8;
+  const GAME_KEY = 'pokemon-game-v1', STINT = 8, REMIND = 25;
   const $ = id => document.getElementById(id);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let state = PokemonStore.load();
-  let trip = { scene: 0, again: false, met: [] };
+  let trip = { scene: 0, again: false, met: [], next: [], skipped: [] };   // next: who is up, for coming back from the sorter
   try {
     const t = JSON.parse(localStorage.getItem(GAME_KEY));
     if (SCENES[t.scene]) trip.scene = t.scene;
     trip.again = t.again === true;
-    if (Array.isArray(t.met)) trip.met = t.met.filter(n => Number.isInteger(n) && POKEMON[n - 1]);
+    ['met', 'next', 'skipped'].forEach(key => { if (Array.isArray(t[key])) trip[key] = t[key].filter(n => Number.isInteger(n) && POKEMON[n - 1]); });
   } catch { /* first visit */ }
   const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
 
-  let queue = [], current = 0, playing = false;
-  const undoList = [], skipped = new Set();   // skipped only lasts for this trip
+  let queue = [], current = 0, playing = false, remindedAt = 0, hintLeft = 0;
+  const undoList = [], skipped = new Set(trip.skipped);   // skipped only lasts for this trip
   const tiered = () => state.scale === 'tiers';
 
   const inPack = (id, by, value) => by === 'gen' ? POKEMON[id - 1][1] === value : POKEMON[id - 1][2].includes(value);
@@ -101,6 +101,11 @@
     queue = shuffle(next.ids).slice(0, STINT);
     queue.forEach(preload);
 
+    const due = PokemonStore.unsaved(state);
+    if (!first && due >= REMIND && due - remindedAt >= REMIND) {
+      remindedAt = due;
+      hint('Tap Save to get a link that keeps your progress', 4);
+    }
     if (trip.scene !== from || first) changeScene();
     show(queue.shift());
   }
@@ -128,6 +133,9 @@
   }
   function show(id) {
     current = id;
+    trip.next = [id, ...queue];
+    trip.skipped = [...skipped];
+    keepTrip();
     const [name, , , types, kind] = POKEMON[id - 1];
     const mon = $('mon'), art = $('art');
     place(0, 0);
@@ -160,6 +168,7 @@
     const id = current;
     current = 0;
     leaveScreen(rating);
+    if (--hintLeft <= 0) $('hint').hidden = true;
     undoList.push([id, marks(state)[id]]);
     if (rating === 'skip') skipped.add(id);
     else change(s => { marks(s)[id] = rating; });
@@ -230,9 +239,27 @@
       const b = make('button', { type: 'button' }, r === 'meh' || r === 'skip' ? 'Pass' : icon(r));
       b.dataset.rate = r;
       if (r !== 'meh' && r !== 'skip') b.setAttribute('aria-label', labels(state)[r]);
-      b.addEventListener('click', () => choose(r));
+      // Phones can drop the click of a tap that follows a fast swipe, so act when the finger lifts.
+      let pressed = false, lifted = -1e4;
+      b.addEventListener('pointerdown', () => { pressed = true; });
+      b.addEventListener('pointercancel', () => { pressed = false; });
+      b.addEventListener('pointerup', e => {
+        const { left, right, top, bottom } = b.getBoundingClientRect();
+        const inside = e.clientX >= left - 8 && e.clientX <= right + 8 && e.clientY >= top - 8 && e.clientY <= bottom + 8;
+        if (!pressed || e.button || !inside) return;
+        pressed = false;
+        lifted = e.timeStamp;
+        choose(r);
+      });
+      b.addEventListener('click', e => { if (e.timeStamp - lifted > 500) choose(r); });
       return b;
     }));
+  }
+  // Shown above the buttons until this many choices have been made.
+  function hint(text, choices) {
+    $('hint').textContent = text;
+    $('hint').hidden = false;
+    hintLeft = choices;
   }
   // In tiers, the button nearest a finger that has reached the row.
   function tierUnder(x, y) {
@@ -255,6 +282,11 @@
 
   /* ---------- packs ---------- */
   const FACES = [[25, 6, 143], [152, 175, 249], [258, 280, 384], [393, 448, 487], [495, 570, 643], [656, 700, 716], [722, 778, 791], [816, 831, 888], [906, 921, 1007]];
+  function small(id) {
+    const face = make('i');
+    face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
+    return face;
+  }
   function drawStart() {
     const byGen = state.by === 'gen';
     $('by-gen').setAttribute('aria-pressed', byGen);
@@ -265,11 +297,7 @@
       const fill = make('div');
       fill.style.width = `${done / ids.length * 100}%`;
       const b = make('button', { type: 'button', className: 'pack' });
-      if (byGen) b.append(make('div', { className: 'faces' }, ...FACES[value - 1].map(id => {
-        const face = make('i');
-        face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
-        return face;
-      })));
+      if (byGen) b.append(make('div', { className: 'faces' }, ...FACES[value - 1].map(small)));
       b.append(make('strong', { textContent: title }), make('small', { textContent: `${region ? region + ', ' : ''}${done} of ${ids.length}` }), make('div', { className: 'track' }, fill));
       b.setAttribute('aria-pressed', picked().includes(value));
       b.addEventListener('click', () => {
@@ -299,21 +327,46 @@
     drawStart();
   }));
   $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
-  $('go').addEventListener('click', () => {
+  // Reloading, or the browser's back button, returns to the game rather than the packs.
+  const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
+  const stayed = () => { try { return sessionStorage.getItem('pokemon-game-playing') === '1'; } catch { return false; } };
+  function openPlay() {
     playing = true;
+    stay(true);
     undoList.length = 0;
-    skipped.clear();
-    drawChoices();
-    $('start').hidden = true;
+    $('start').hidden = $('finish').hidden = true;
     $('play').hidden = false;
+    drawChoices();
+    if (tiered()) hint('Tap a tier, or drag the Pok\u00e9mon onto one', 2);
+    else hint('Swipe right for thumbs up, left for thumbs down', 2);
+  }
+  $('go').addEventListener('click', () => {
+    skipped.clear();
+    openPlay();
     travel(true);
   });
+  // Pick up the same trip after a visit to the sorter, minus anyone who was sorted there.
+  function resume() {
+    state = PokemonStore.load();
+    const left = new Set(waiting()), next = trip.next.filter(id => left.has(id));
+    if (!trip.next.length || !left.size) return openStart();
+    openPlay();
+    if (!next.length) return travel(true);
+    queue = next.slice(1);
+    queue.forEach(preload);
+    show(next[0]);
+    drawSave();
+  }
   function openStart() {
     playing = false;
+    stay(false);
+    if ($('board').open) $('board').close();
     current = 0;
     state = PokemonStore.load();
     $('finish').hidden = $('play').hidden = true;
     skipped.clear();
+    trip.next = [];
+    keepTrip();
     $('start').hidden = false;
     drawStart();
   }
@@ -321,16 +374,48 @@
   $('finish-more').addEventListener('click', openStart);
   function finish() {
     playing = false;
+    stay(false);
+    trip.next = [];
+    keepTrip();
     if (trip.again) { trip.met = []; keepTrip(); }
     const ids = pool(), count = r => ids.filter(id => marks(state)[id] === r).length;
     $('finish-line').textContent = Object.entries(labels(state)).map(([r, label]) => `${count(r)} ${tiered() ? label : label.toLowerCase()}`).join(', ')
       + (skipped.size ? `, ${skipped.size} passed` : '');
-    $('play').hidden = true;
-    $('finish').hidden = false;
+    // Wait for the last one to leave, and so the same tap can't land on a button that appears under it.
+    $('mon').classList.remove('ready');
+    setTimeout(() => {
+      if (playing || !$('start').hidden) return;
+      $('play').hidden = true;
+      $('finish').hidden = false;
+    }, 450);
   }
 
+  /* ---------- see progress ---------- */
+  $('see').addEventListener('click', () => {
+    state = PokemonStore.load();
+    const ids = pool(), rated = marks(state);
+    $('board-title').textContent = `${ids.filter(id => rated[id]).length.toLocaleString('en-US')} of ${ids.length.toLocaleString('en-US')}`;
+    $('board-rows').replaceChildren(...Object.entries(labels(state)).map(([r, label]) => {
+      const mine = ids.filter(id => rated[id] === r);
+      const faces = mine.map(id => {
+        const face = small(id);
+        face.title = POKEMON[id - 1][0];
+        face.setAttribute('role', 'img');
+        face.setAttribute('aria-label', POKEMON[id - 1][0]);
+        return face;
+      });
+      const row = make('div', { className: 'rank' }, make('div', { title: label }, icon(r), make('small', { textContent: mine.length })), make('p', {}, ...faces));
+      row.dataset.rating = r;
+      return row;
+    }));
+    $('board').showModal();
+    $('board').scrollTop = 0;
+  });
+  $('board-close').addEventListener('click', () => $('board').close());
+  $('board').addEventListener('click', e => { if (e.target === $('board')) $('board').close(); });
+
   /* ---------- keeping progress ---------- */
-  const openSave = () => PokemonStore.openSave(state, drawSave);
+  const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });
   ['save', 'start-save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
   // Changes from another device arrive quietly, without interrupting a trip.
@@ -340,7 +425,7 @@
     state = PokemonStore.load();
     if (state.scale !== scale) openStart();   // another device switched scales
   };
-  addEventListener('pageshow', e => { if (e.persisted) openStart(); });
+  addEventListener('pageshow', e => { if (e.persisted) { if (playing) resume(); else openStart(); } });
   addEventListener('hashchange', () => PokemonStore.receive(loaded));
 
   fit();
@@ -348,5 +433,9 @@
   requestAnimationFrame(drawMotes);
   memoryOnly = !PokemonStore.canKeep();
   drawStart();
+  if (location.hash === '#play') {
+    history.replaceState(null, '', location.pathname);
+    resume();
+  } else if (!location.hash && stayed()) resume();
   PokemonStore.start(updated, drawSave);
 })();

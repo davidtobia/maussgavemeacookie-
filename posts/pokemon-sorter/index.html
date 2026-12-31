@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=6">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=6">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=7">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=7">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
@@ -24,6 +24,7 @@
     <div class="top-row">
       <button type="button" id="open-filter" class="filter-button"></button>
       <input type="search" id="search" placeholder="Find by name" aria-label="Find by name" autocomplete="off">
+      <a class="link game-link" href="game.html#play">Game</a>
     </div>
     <div class="views" id="views" role="group" aria-label="Show"></div>
   </header>
@@ -108,7 +109,6 @@
 
   <dialog id="more-dialog" aria-labelledby="more-title">
     <h2 id="more-title">More</h2>
-    <a class="wide-button link" href="game.html">Game</a>
     <label class="check"><input type="checkbox" id="show-names"> Show names under the icons</label>
     <button type="button" class="wide-button" id="rest-meh"></button>
     <button type="button" class="wide-button" id="copy-list">Copy my lists as text</button>
@@ -119,8 +119,8 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="data.js?v=6"></script>
-  <script src="../../js/posts/pokemon-store.js?v=6"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=6"></script>
+  <script src="data.js?v=7"></script>
+  <script src="../../js/posts/pokemon-store.js?v=7"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=7"></script>
 </body>
 </html>
