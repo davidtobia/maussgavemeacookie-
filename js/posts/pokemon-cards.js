@@ -98,6 +98,16 @@ const PokemonCards = (() => {
     return `rgb(${[n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(by > 0 ? v + (255 - v) * by : v * (1 + by))).join(' ')})`;
   };
 
+  /* For the sillier cards. Heights in meters. */
+  const LANDMARKS = [['a giraffe', 5.5], ['the Hollywood sign', 13.7], ['Niagara Falls', 51], ['the Statue of Liberty', 93], ['the Great Pyramid', 139], ['the Space Needle', 184], ['the Eiffel Tower', 330], ['the Empire State Building', 443], ['the Burj Khalifa', 828]];
+  // For each Myers-Briggs type, the Pokemon most like it and why.
+  const MATCHES = {
+    INTJ: [150, 'Has a plan. Prefers to be left alone.'], INTP: [199, 'Always thinking. Never in a hurry.'], ENTJ: [395, 'Proud, and in charge.'], ENTP: [94, 'Starts trouble for fun.'],
+    INFJ: [282, 'Knows how you feel before you do.'], INFP: [778, 'Just wants to be liked.'], ENFJ: [242, 'Looks after everyone.'], ENFP: [39, 'Sings, even when nobody asked.'],
+    ISTJ: [400, 'Gets the work done.'], ISFJ: [59, 'Loyal. Always shows up.'], ESTJ: [68, 'Does four things at once.'], ESFJ: [468, 'Shows up with good news.'],
+    ISTP: [658, 'Quiet. Gone before you notice.'], ISFP: [235, 'Would rather be painting.'], ESTP: [6, 'Looking for a challenge.'], ESFP: [272, 'Hears music, starts dancing.']
+  };
+
   /* ---------- the cards ---------- */
   function build(state, ids, title) {
     const mine = ids.filter(id => marks(state)[id]), keys = Object.keys(labels(state)), tiers = state.scale === 'tiers';
@@ -307,6 +317,128 @@ const PokemonCards = (() => {
       });
     }
 
+    /* ---------- the sillier ones ---------- */
+    const total = (list, n) => list.reduce((sum, id) => sum + POKEMON[id - 1][n], 0) / 10, share = list => list.length ? list.filter(id => liked.includes(id)).length / list.length : 0;
+    if (liked.length > 2) {
+      // Everyone they liked, standing on each other.
+      const meters = total(liked, 5), beat = LANDMARKS.filter(([, m]) => m < meters).at(-1), pile = shuffle(liked).slice(0, 14);
+      add('tower', pile, (c, t) => {
+        ground(c, '#56b8ff');
+        SHAPES.rays(c, ['#6cc3ff'], t);
+        const lean = Math.sin(t * 9) * .035 * (1.25 - t), up = t * pile.length * 1.35, step = 112;
+        c.fillStyle = '#37c978';
+        c.fillRect(0, 1790, W, 140);
+        pile.forEach((id, i) => { const p = clamp(up - i); if (p > 0) mon(c, id, 800 + Math.sin(i * 2.4) * 26 + lean * i * 90, 1720 - i * step - (1 - ease(p)) * 260, 300, .35 + p * .65, Math.sin(i * 1.7) * .1 + lean); });
+        small(c, t, NIGHT);
+        rise(c, part(t, .05, .4), () => ['Stacked', 'on top of', 'each other'].forEach((s, i) => say(c, s, 80, 290 + i * 118, { size: 118, head: true, room: 540 })));
+        rise(c, part(t, .3, .6), () => { say(c, 'the ones you liked are', 80, 690, { size: 48, room: 500 }); say(c, `${number(Math.round(meters * 3.28084 * ease(part(t, .3, .9))))} ft`, 80, 830, { size: 170, head: true, room: 520 }); say(c, `(${number(Math.round(meters))} m)`, 84, 940, { size: 54, room: 500 }); });
+        if (beat) rise(c, part(t, .75, 1), () => { say(c, 'Taller than', 80, 1100, { size: 56, room: 500 }); say(c, beat[0], 80, 1180, { size: 72, weight: 800, room: 520 }); });
+      });
+      // What they weigh, counted in Snorlax, or in Pikachu when that's not even one.
+      const kilos = total(liked, 6), unit = kilos >= total([143], 6) * 1.5 ? 143 : 25, many = Math.max(1, Math.round(kilos / total([unit], 6))), shown = Math.min(many, 60);
+      add('weight', [unit], (c, t) => {
+        ground(c, '#ff9a3c');
+        SHAPES.waves(c, ['#ffab59', '#ff8a1f'], t);
+        small(c, t, NIGHT);
+        rise(c, part(t, .05, .4), () => { say(c, 'Everyone you liked', 80, 270, { size: 104, head: true }); say(c, `weighs ${number(Math.round(kilos * 2.20462))} lb`, 80, 390, { size: 104, head: true }); say(c, `(${number(Math.round(kilos))} kg)`, 84, 490, { size: 54 }); });
+        crowd(c, Array(shown).fill(unit), { x: 60, y: 580, w: W - 120, h: 900, most: 640 }, t);
+        rise(c, part(t, .6, .9), () => { say(c, 'The same as', 80, 1580, { size: 60 }); say(c, `${number(many)} ${POKEMON[unit - 1][0]}`, 80, 1710, { size: 170, head: true }); });
+      });
+      // Every color they liked, stirred together.
+      const pots = COLOR_NAMES.map((name, i) => [i, liked.filter(id => colorOf(id) === i).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+      const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      const mixed = '#' + [0, 1, 2].map(i => Math.round(Math.sqrt(pots.reduce((sum, [at, n]) => sum + n * rgb(PAINT[at])[i] ** 2, 0) / liked.length)).toString(16).padStart(2, '0')).join('');
+      if (pots.length > 1) add('mix', [], (c, t) => {
+        const ink = inkOn(mixed), mid = 1010, stir = ease(part(t, .15, .8));
+        ground(c, CREAM);
+        small(c, t, NIGHT);
+        rise(c, part(t, .05, .4), () => { say(c, 'Mix together every', 80, 260, { size: 104, head: true }); say(c, 'color you liked', 80, 380, { size: 104, head: true }); });
+        // the pot, with the colors twisting in towards the middle
+        c.save();
+        c.translate(W / 2, mid);
+        let from = -Math.PI / 2;
+        pots.forEach(([at, n]) => {
+          const wide = n / liked.length * Math.PI * 2;
+          c.fillStyle = PAINT[at];
+          c.beginPath();
+          for (let r = 0; r <= 470; r += 10) { const a = from + stir * 3.4 * (1 - r / 470); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+          c.arc(0, 0, 470, from, from + wide + .01);
+          for (let r = 470; r >= 0; r -= 10) { const a = from + wide + .01 + stir * 3.4 * (1 - r / 470); c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+          c.fill();
+          from += wide;
+        });
+        c.fillStyle = mixed;
+        c.beginPath();
+        c.arc(0, 0, 300 * pop(part(t, .5, .85)), 0, 7);
+        c.fill();
+        rise(c, part(t, .7, .95), () => say(c, mixed.toUpperCase(), 0, 6, { size: 96, weight: 800, color: ink, align: 'center', room: 520 }));
+        c.restore();
+        rise(c, part(t, .65, .95), () => { c.fillStyle = mixed; c.fillRect(0, 1600, W, 400); say(c, 'and you get this.', W / 2, 1750, { size: 104, head: true, color: ink, align: 'center' }); }, 200);
+      });
+    }
+
+    /* Their Myers-Briggs type, from what they liked, and the Pokemon with the same one. */
+    let me = '';
+    if (mine.length >= 10) {
+      const typed = names => mine.filter(id => POKEMON[id - 1][3].some(n => names.includes(TYPES[n][0])));
+      const odd = share(typed(['Psychic', 'Ghost', 'Dragon'])), plain = share(typed(['Normal', 'Bug', 'Rock']));
+      const byHeight = [...mine].sort((a, b) => POKEMON[a - 1][5] - POKEMON[b - 1][5]), half = byHeight.length >> 1, little = share(byHeight.slice(0, half)), large = share(byHeight.slice(-half));
+      const middle = (tiers ? of.B.length + of.C.length : of.meh.length) / mine.length, percent = n => `${Math.round(n * 100)}%`;
+      const rows = [
+        share(mine) >= .5 ? ['E', 'Extraverted', `You liked ${percent(share(mine))} of them`] : ['I', 'Introverted', `You only liked ${percent(share(mine))} of them`],
+        odd > plain ? ['N', 'Intuitive', 'You prefer Psychic, Ghost, Dragon'] : ['S', 'Sensing', 'You prefer Normal, Bug, Rock'],
+        little > large ? ['F', 'Feeling', 'You prefer the small ones'] : ['T', 'Thinking', 'You prefer the big ones'],
+        middle < (tiers ? .34 : .25) ? ['J', 'Judging', tiers ? `Only ${percent(middle)} went in B or C` : `You were neutral on only ${percent(middle)}`] : ['P', 'Perceiving', tiers ? `You put ${percent(middle)} in B or C` : `You were neutral on ${percent(middle)}`]
+      ];
+      if (odd === plain) rows[1][2] = 'You like every type equally';
+      if (little === large) rows[2][2] = 'You like big and small equally';
+      me = rows.map(r => r[0]).join('');
+      const paints = ['#ffd23f', '#3ddc84', '#56a8ff', '#ff94c8'];
+      add('myers-briggs', [], (c, t) => {
+        ground(c, '#7a3cf0');
+        SHAPES.checks(c, ['#8850f7'], t);
+        small(c, t, CREAM);
+        rise(c, part(t, .05, .35), () => say(c, 'Your Myers-Briggs', 80, 260, { size: 112, head: true, color: CREAM }));
+        [...me].forEach((letter, i) => {
+          // each one spins through the alphabet before it stops
+          const p = part(t, .1 + i * .1, .4 + i * .12), spin = p < 1 ? String.fromCharCode(65 + Math.floor(p * 40 + i * 7) % 26) : letter;
+          if (p > 0) say(c, spin, 180 + i * 240, 520, { size: 330, head: true, color: paints[i], align: 'center', room: 230 });
+        });
+        rows.forEach(([letter, word, why], i) => rise(c, part(t, .4 + i * .12, .65 + i * .12), () => {
+          const y = 760 + i * 262;
+          c.fillStyle = CREAM;
+          c.beginPath();
+          c.roundRect(60, y, W - 120, 236, 40);
+          c.fill();
+          c.fillStyle = paints[i];
+          c.beginPath();
+          c.roundRect(84, y + 24, 188, 188, 30);
+          c.fill();
+          say(c, letter, 178, y + 124, { size: 140, head: true, align: 'center' });
+          say(c, word, 310, y + 84, { size: 76, weight: 800, room: 660 });
+          say(c, why, 310, y + 164, { size: 44, weight: 600, room: 670 });
+        }));
+      });
+      const flip = { E: 'I', I: 'E', N: 'S', S: 'N', F: 'T', T: 'F', J: 'P', P: 'J' };
+      const [twin, like] = MATCHES[me], [foe] = MATCHES[[...me].map(l => flip[l]).join('')], put = marks(state)[twin];
+      const said = put && (tiers ? `You put it in ${labels(state)[put]}.` : { up: 'You gave it a thumbs up.', meh: 'You were neutral on it.', down: 'You gave it a thumbs down.' }[put]);
+      add('you', [twin, foe], (c, t) => {
+        ground(c, '#c8ff3e');
+        SHAPES.rings(c, ['#d8ff74', '#b6ee22'], t);
+        small(c, t, NIGHT);
+        rise(c, part(t, .05, .4), () => { say(c, 'The Pok\u00e9mon', 80, 260, { size: 124, head: true }); say(c, 'most like you', 80, 390, { size: 124, head: true }); });
+        // a silhouette first, then the reveal
+        const lit = t > .55;
+        c.save();
+        if (!lit) c.filter = 'brightness(0)';
+        mon(c, twin, W / 2, 860, 820 + (lit ? 60 * (1 - ease(part(t, .55, .75))) : 0), part(t, .15, .45));
+        c.restore();
+        rise(c, part(t, .58, .8), () => { say(c, POKEMON[twin - 1][0], W / 2, 1340, { size: 150, head: true, align: 'center' }); say(c, like, W / 2, 1450, { size: 54, align: 'center', room: W - 100 }); if (said) say(c, said, W / 2, 1530, { size: 48, weight: 800, align: 'center' }); });
+        rise(c, part(t, .72, .95), () => { c.fillStyle = NIGHT; c.fillRect(0, 1620, W, 400); say(c, 'Your opposite', 80, 1712, { size: 54, color: CREAM, room: 620 }); say(c, POKEMON[foe - 1][0], 80, 1812, { size: 96, head: true, color: CREAM, room: 640 }); }, 200);
+        mon(c, foe, 890, 1765, 290, part(t, .8, 1));
+      });
+    }
+
     /* someone's own categories */
     state.groups.forEach((g, i) => { const list = ids.filter(id => g.members.includes(id)); if (list.length) group(g.name, '', list, ['#ff9a3c', '#56a8ff', '#c8ff3e', '#ff8fd0'][i % 4], shapes[(i + 3) % 6]); });
 
@@ -335,8 +467,8 @@ const PokemonCards = (() => {
         mark(c, k, x + wide / 2, 1412, 74, NIGHT);
         say(c, number(of[k].length), x + wide / 2, 1505, { size: 84, head: true, align: 'center', room: wide - 20 });
       }));
-      const lines = [best.length > 1 && ['Types', best.slice(0, 3).map(l => l.name).join(', ')], favorite?.counts[0] && ['Color', favorite.name]].filter(Boolean);
-      lines.forEach(([k, v], i) => rise(c, part(t, .6 + i * .07, .9 + i * .07), () => { say(c, k, 80, 1660 + i * 110, { size: 54, color: '#a99fd0' }); say(c, v, 300, 1660 + i * 110, { size: 62, weight: 800, color: CREAM, room: W - 380 }); }));
+      const lines = [best.length > 1 && ['Types', best.slice(0, 3).map(l => l.name).join(', ')], favorite?.counts[0] && ['Color', favorite.name], me && ['Myers-Briggs', me]].filter(Boolean), gap = lines.length > 2 ? 92 : 110;
+      lines.forEach(([k, v], i) => rise(c, part(t, .6 + i * .07, .9 + i * .07), () => { say(c, k, 80, 1650 + i * gap, { size: 50, color: '#a99fd0', room: 330 }); say(c, v, me ? 430 : 300, 1650 + i * gap, { size: 60, weight: 800, color: CREAM, room: W - 80 - (me ? 430 : 300) }); }));
     });
     return cards;
   }

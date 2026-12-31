@@ -108,12 +108,13 @@ const PokemonMusic = (() => {
   }
   buttons.forEach(b => b.addEventListener('click', open));
   drawButtons();
-  // Starts with the opening. Without one, with the first tap in the game itself, not on the welcome page.
+  // The opening asks for music, which is heard from the first tap or key on. Without an opening, that first tap in the game starts it.
   function first(e) {
     if (document.documentElement.matches('.welcome, .intro') || e.target.closest?.('a')) return;
     document.removeEventListener('click', first);
     play().catch(() => {});
   }
   document.addEventListener('click', first);
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(kind => document.addEventListener(kind, () => { if (ctx?.state === 'suspended' && !document.hidden) ctx.resume(); }, true));
   return { choose, fanfare, wake, play, small, grow, full, fetch: () => choice !== 'off' && fetch(`music/${choice}.mp3?v=1`).catch(() => {}), get off() { return choice === 'off'; }, get playing() { return now?.style || null; } };
 })();

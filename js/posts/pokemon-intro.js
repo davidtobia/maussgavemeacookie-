@@ -1,6 +1,6 @@
 /* Opening the game: a DS on a park bench is picked up, opened, and the game is on its screen.
    The head of game.html decides whether it plays (once per tab) by putting 'intro' on <html>.
-   Browsers only allow sound after a tap, so it waits on the bench for one, unless sound is already allowed or turned off. */
+   Browsers hold back sound until a tap or a key, so whatever has happened by then is silent and the rest is heard. */
 (() => {
   const root = document.documentElement;
   if (!root.classList.contains('intro')) return;
@@ -26,24 +26,18 @@
     clearTimeout(window.introTimer);   // that one is for when this never gets to run
 
     // Where it lies on the bench, measured from the seat in the drawing.
-    let small, lying;
-    function lie() {
-      ds.style.transform = '';
-      const seat = $('#bench-spot').getBoundingClientRect(), base = ds.getBoundingClientRect();
-      small = Math.min(seat.width / base.width, .5);
-      ds.style.transform = lying = `translate(${seat.x + seat.width / 2 - base.x - base.width / 2}px, ${seat.y + seat.height / 2 - base.y - base.height * .75}px) scale(${small}) rotateX(64deg) rotateZ(-9deg)`;
-    }
+    const seat = $('#bench-spot').getBoundingClientRect(), base = ds.getBoundingClientRect();
+    const small = Math.min(seat.width / base.width, .5);
+    const lying = `translate(${seat.x + seat.width / 2 - base.x - base.width / 2}px, ${seat.y + seat.height / 2 - base.y - base.height * .75}px) scale(${small}) rotateX(64deg) rotateZ(-9deg)`;
     ds.style.transformOrigin = '50% 75%';
-    lie();
-    const heard = await tapped(lie);
-    ds.style.transform = '';
     // Turning the phone ends it. A browser bar sliding away also counts as a resize, and shouldn't.
     const width = innerWidth;
     addEventListener('resize', () => { if (innerWidth !== width) end(); });
-    const { ctx, out } = heard ? PokemonMusic.wake() : {}, sound = (name, ...more) => { if (heard) PokemonIntroSound[name](ctx, out, ctx.currentTime + .02, ...more); };
-    const wait = 350;
-    sound('park');
-    if (heard) setTimeout(() => sound('pickUp'), wait);
+    PokemonMusic.fetch();
+    const { ctx, out } = PokemonMusic.off ? {} : PokemonMusic.wake(), sound = (name, ...more) => { if (ctx?.state === 'running') PokemonIntroSound[name](ctx, out, ctx.currentTime + .02, ...more); };
+    const wait = 650;
+    setTimeout(() => sound('park'), 60);
+    setTimeout(() => sound('pickUp'), wait);
     play($('#bench'), { transform: ['none', 'scale(1.35) translateY(-3%)'], filter: ['none', 'blur(5px) brightness(.5)'] }, { delay: wait, duration: 1300, easing: 'ease-in-out' });
     play($('#ds-shadow'), { opacity: [.5, 0], transform: ['none', 'translateY(40px) scale(1.5)'] }, { delay: wait, duration: 600, easing: 'ease-in' });
     await play(ds, [
@@ -67,7 +61,7 @@
     await play(game, { opacity: [0, 1], transform: [small2, small2], clipPath: [clip, clip] }, { duration: 300 });
     ds.style.transformOrigin = `${at[0] - d.x}px ${at[1] - d.y}px`;
     PokemonWelcome.start();
-    if (heard) {
+    if (ctx) {
       PokemonMusic.small();
       PokemonMusic.grow(.7, 1.5);
       PokemonMusic.play().catch(() => {});
@@ -79,24 +73,6 @@
     await play(game, { opacity: [1, 1], transform: [small2, 'translate(0px, 0px) scale(1)'], clipPath: [clip, 'inset(0px 0px 0px 0px round 0px)'] }, zoom);
     PokemonWelcome.watch(2600);
     end();
-  }
-  // Waits for the tap that lets sound play. Answers whether there will be any.
-  function tapped(lie) {
-    if (PokemonMusic.off) return Promise.resolve(false);
-    PokemonMusic.fetch();
-    return new Promise(done => {
-      const go = () => {
-        removeEventListener('resize', lie);
-        stage.removeEventListener('click', go);
-        stage.classList.remove('waiting');
-        $('#intro-start').remove();
-        try { PokemonMusic.wake(); done(true); } catch { done(false); }
-      };
-      addEventListener('resize', lie);
-      stage.addEventListener('click', go);
-      stage.classList.add('waiting');
-      $('#intro-start').focus({ preventScroll: true, focusVisible: false });
-    });
   }
   run().catch(end);   // ending it early cancels what is running, which also lands here
 })();

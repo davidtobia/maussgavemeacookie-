@@ -8,12 +8,13 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let state = PokemonStore.load();
-  let trip = { scene: 0, again: false, met: [], next: [], skipped: [], card: false, system: false };   // next: who is up, for coming back from the sorter
+  let trip = { scene: 0, again: false, met: [], next: [], skipped: [], card: false, system: false, goal: null };   // next: who is up, for coming back from the sorter
   try {
     const t = JSON.parse(localStorage.getItem(GAME_KEY));
     if (SCENES[t.scene]) trip.scene = t.scene;
     trip.again = t.again === true;
     trip.card = t.card === true;
+    if (t.goal?.left > 0 && t.goal.total >= t.goal.left) trip.goal = { left: t.goal.left, total: t.goal.total };   // how many they said they'd do
     trip.system = t.system === true;   // has chosen between thumbs and tiers
     ['met', 'next', 'skipped'].forEach(key => { if (Array.isArray(t[key])) trip[key] = t[key].filter(n => Number.isInteger(n) && POKEMON[n - 1]); });
   } catch { /* first visit */ }
@@ -153,7 +154,7 @@
     $('undo').disabled = !undoList.length;
   }
   function drawCount() {
-    const total = pool().length, left = waiting().length;
+    const { total, left } = trip.goal || { total: pool().length, left: waiting().length };
     $('progress-text').textContent = `${(total - left).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`;
     $('progress-fill').style.width = `${(total - left) / total * 100}%`;
   }
@@ -185,6 +186,7 @@
     if (rating === 'skip') skipped.add(id);
     else change(s => { marks(s)[id] = rating; });
     if (trip.again && rating !== 'skip') { trip.met.push(id); keepTrip(); }
+    if (trip.goal && rating !== 'skip' && !--trip.goal.left) return finish();
     if (!queue.length) return travel();
     $('scene').classList.remove('walk');
     void $('scene').offsetWidth;
@@ -211,7 +213,9 @@
     if (!undoList.length) return;
     const [id, before] = undoList.pop();
     if (current) queue.unshift(current);
-    if (!skipped.delete(id)) change(s => { if (before) marks(s)[id] = before; else delete marks(s)[id]; });
+    const passed = skipped.delete(id);
+    if (trip.goal && !passed) trip.goal.left++;
+    if (!passed) change(s => { if (before) marks(s)[id] = before; else delete marks(s)[id]; });
     trip.met = trip.met.filter(n => n !== id);
     keepTrip();
     show(id);
@@ -307,7 +311,9 @@
   function drawGo() {
     const n = waiting().length;
     $('go').disabled = !n;
-    $('go').textContent = n ? `Start (${n.toLocaleString('en-US')})` : picked().length ? 'Everything here is sorted' : 'Start';
+    slide($('limit'), n);
+    $('limit').hidden = n <= 10;
+    $('go').textContent = n ? `Start (${amount($('limit'), n).toLocaleString('en-US')})` : picked().length ? 'Everything here is sorted' : 'Start';
   }
   ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
   // The first time, ask. After that it can be switched on the packs screen or while playing.
@@ -344,6 +350,35 @@
   // Reloading, or the browser's back button, returns to the game rather than the packs.
   const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
   const stayed = () => { try { return sessionStorage.getItem('pokemon-game-playing') === '1'; } catch { return false; } };
+  /* ---------- how many ----------
+     A slider from 10 to everyone left. At the far end there's no limit. */
+  const aim = n => { trip.goal = n < waiting().length ? { left: n, total: n } : null; keepTrip(); };
+  const amount = (box, n) => n <= 10 ? n : +box.querySelector('input').value;
+  function slide(box, n) {
+    const input = box.querySelector('input'), out = box.querySelector('output');
+    if (+input.max !== n) { input.min = 10; input.max = n; input.value = n; }
+    const v = +input.value;
+    out.textContent = v === n ? `All ${n.toLocaleString('en-US')}` : v.toLocaleString('en-US');
+    input.style.setProperty('--at', `${(v - 10) / Math.max(1, n - 10) * 100}%`);
+  }
+  $('limit').addEventListener('input', drawGo);
+  // While playing, or to carry on after the ending.
+  function askHowMany(go) {
+    const n = waiting().length, done = pool().some(id => marks(state)[id]);
+    const box = $('limit').cloneNode(true), input = box.querySelector('input');
+    box.removeAttribute('id');
+    box.hidden = n <= 10;
+    input.removeAttribute('max');
+    slide(box, n);
+    if (trip.goal) { input.value = Math.max(10, trip.goal.left); slide(box, n); }
+    box.addEventListener('input', () => slide(box, n));
+    const act = (label, className, run) => PokemonStore.button(label, className, () => { d.close(); run(); });
+    const faster = make('a', { href: './', className: 'wide-button', textContent: 'Faster sorter' });
+    const d = PokemonStore.dialog('How many more?', box, act('Keep going', 'main-button', () => { aim(amount(box, n)); go(); }),
+      ...(playing && done ? [act('Jump to the end', 'wide-button', finish)] : []), faster, PokemonStore.button('Cancel', 'plain wide', () => d.close()));
+    d.classList.add('how-many');
+  }
+  $('how-many').addEventListener('click', () => askHowMany(drawCount));
   function openPlay() {
     playing = true;
     stay(true);
@@ -356,6 +391,7 @@
   }
   $('go').addEventListener('click', () => {
     skipped.clear();
+    aim(amount($('limit'), waiting().length));
     openPlay();
     travel(true);
   });
@@ -388,6 +424,7 @@
     $('finish').hidden = $('play').hidden = true;
     skipped.clear();
     trip.next = [];
+    trip.goal = null;
     keepTrip();
     // Ratings made in the sorter, or brought by a link, already say which system is in use.
     trip.system ||= state.scale === 'tiers' || Object.keys(state.ratings).length > 0;
@@ -405,13 +442,15 @@
   function finish() {
     playing = false;
     stay(false);
+    current = 0;
     trip.next = [];
+    trip.goal = null;
     if (trip.again) trip.met = [];
     keepTrip();
     $('mon').classList.remove('ready');
     setTimeout(() => { if (!playing && $('start').hidden) celebrate(state); }, 450);
   }
-  let shown = null;   // whose ratings the ending is about
+  let more = 0, shown = null;   // whose ratings the ending is about
   function celebrate(what) {
     shown = what;
     const ids = pool().filter(id => marks(shown)[id]), next = PokemonProgress.nextGen(state);
@@ -419,14 +458,16 @@
     $('finish-line').hidden = !skipped.size;
     $('finish-line').textContent = `${skipped.size} passed`;
     $('finish-cards').hidden = !ids.length;
-    $('finish-next').hidden = !next;
-    $('finish-next').textContent = `Next: Generation ${next}`;
+    // Stopped early: carry on with the rest. Otherwise the next generation.
+    more = what === state ? waiting().length : 0;
+    $('finish-next').hidden = !next && !more;
+    $('finish-next').textContent = more ? `Keep going (${more.toLocaleString('en-US')} left)` : `Next: Generation ${next}`;
     $('finish').hidden = false;
     if (ids.length) PokemonFinale.play({ state: shown, ids, title: PokemonStore.packName(shown), note: `${ids.length.toLocaleString('en-US')} of ${pool().length.toLocaleString('en-US')}` });
   }
   $('finish-cards').addEventListener('click', () => PokemonCards.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
   $('finish-share').addEventListener('click', () => PokemonStore.openShare());
-  $('finish-next').addEventListener('click', () => playGen(PokemonProgress.nextGen(state)));
+  $('finish-next').addEventListener('click', () => more ? askHowMany(() => { openPlay(); travel(true); }) : playGen(PokemonProgress.nextGen(state)));
   // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.
   function preview() {
     const sample = structuredClone(state), ids = pool(), keys = Object.keys(labels(state));
@@ -436,6 +477,7 @@
   function playGen(n) {
     change(s => { s.by = 'gen'; s.gens = [n]; });
     trip.met = [];
+    trip.goal = null;
     skipped.clear();
     if (!waiting().length) return openStart();
     openPlay();

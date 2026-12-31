@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=25">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=25">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=26">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=26">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
@@ -48,7 +48,6 @@
       <div class="lid"><div class="shell"></div><div class="inside"><div class="lcd"><div class="top-lit"><canvas class="top-scene" width="256" height="192"></canvas><img src="art/25.webp" alt=""></div></div></div></div>
       <div class="base"><div class="hinge"></div><div class="pad"></div><div class="lcd touch"></div><div class="keys"><i></i><i></i><i></i><i></i></div></div>
     </div></div>
-    <button type="button" id="intro-start">Tap the DS</button>
   </div>
 
   <div id="game">
@@ -97,6 +96,7 @@
       <p id="hint"></p>
       <div class="looks">
       <button type="button" id="settings">Settings</button>
+      <button type="button" id="how-many">How many more?</button>
       <button type="button" id="pass" data-rate="skip">Pass</button>
       </div>
       <div class="choices" id="choices">
@@ -132,6 +132,7 @@
     <div class="packs" id="packs"></div>
     <label class="check"><input type="checkbox" id="again"> Include already sorted</label>
     <div class="sheet-foot">
+      <label class="limit" id="limit" hidden><span>How many <output></output></span><input type="range"></label>
       <button type="button" class="main-button" id="go"></button>
       <button type="button" class="plain wide save-button" id="start-save">Save</button>
     </div>
@@ -155,27 +156,27 @@
       <div id="welcome-text">
         <h1>POKEMON SORTER</h1>
         <div>
-          <button type="button" id="welcome-play">Play Game</button>
-          <a href="./">Sort Pokemon</a>
+          <button type="button" id="welcome-play">Play Game <small>(sort one by one)</small></button>
+          <a href="./">Sort Pokemon <small>(sort faster)</small></a>
           <a href="top.html">Make Top Fives</a>
         </div>
       </div>
     </section>
   </div>
 
-  <script src="data.js?v=25"></script>
-  <script src="../../js/posts/pokemon-store.js?v=25"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=25"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=25"></script>
-  <script src="../../js/posts/pokemon-settings.js?v=25"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=25"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=25"></script>
-  <script src="../../js/posts/pokemon-music.js?v=25"></script>
-  <script src="../../js/posts/pokemon-cards.js?v=25"></script>
-  <script src="../../js/posts/pokemon-finale.js?v=25"></script>
-  <script src="../../js/posts/pokemon-game.js?v=25"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=25"></script>
-  <script src="../../js/posts/pokemon-intro-sound.js?v=25"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=25"></script>
+  <script src="data.js?v=26"></script>
+  <script src="../../js/posts/pokemon-store.js?v=26"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=26"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=26"></script>
+  <script src="../../js/posts/pokemon-settings.js?v=26"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=26"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=26"></script>
+  <script src="../../js/posts/pokemon-music.js?v=26"></script>
+  <script src="../../js/posts/pokemon-cards.js?v=26"></script>
+  <script src="../../js/posts/pokemon-finale.js?v=26"></script>
+  <script src="../../js/posts/pokemon-game.js?v=26"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=26"></script>
+  <script src="../../js/posts/pokemon-intro-sound.js?v=26"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=26"></script>
 </body>
 </html>
