@@ -74,9 +74,9 @@
     key: s => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; s.box(Math.cos(a) * .36, .9 + Math.sin(a) * .36, 0, .22, .22, .16, C.gold, { glow: .8 }); } s.box(0, -.3, 0, .18, .95, .16, C.gold, { glow: .8 }); s.box(.2, -.28, 0, .3, .16, .16, C.gold, { glow: .8 }); s.box(.2, .02, 0, .24, .14, .16, C.gold, { glow: .8 }); },
     ring: s => { for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, b = (i + 1) / 28 * 6.283, P = (q, r) => [Math.cos(q) * r, 0, Math.sin(q) * r]; s.quad(P(a, .93), P(a, 1), P(b, 1), P(b, .93), C.white, 1); } }
   };
-  S.how.sneak = { goal: 'Take the 5 scrolls and leave by the gate. Stay out of the guards\u2019 sight.', line: 'Take the scrolls, stay out of sight', rows: [
-    ['slide', 'Slide a little to walk quietly. Slide far to run', '\u2190 \u2191 \u2193 \u2192', 'Walk quietly. Hold Shift to run'], ['tap', 'Tap the ground to throw a stone. Guards go to the noise', 'Click', 'Throw a stone. Guards go to the noise'],
-    ['tap', 'Tap a lantern to put it out, or a gong to ring it', 'Click', 'Put out a lantern or ring a gong'], [['button', 'Hide', '#3f78d0'], 'Hide in a barrel. Bushes hide you too', 'X', 'Hide in a barrel. Bushes hide you too']] };
+  S.how.sneak = { goal: 'Find 5 scrolls and reach the gate.', line: 'Steal 5 scrolls', rows: [
+    ['slide', 'Slide to walk. Slide far to run', '\u2190 \u2191 \u2193 \u2192', 'Walk. Hold Shift to run'], ['tap', 'Tap to throw a stone', 'Click', 'Throw a stone'],
+    ['tap', 'Tap lanterns and gongs to hit them', 'Click', 'Hit lanterns and gongs'], [['button', 'Hide', '#3f78d0'], 'Hide in a barrel', 'X', 'Hide in a barrel']] };
 
   let learned = false;
   S.trainings.sneak = g => new Promise(done => {
@@ -133,14 +133,14 @@
     // The place on the ground under a finger.
     function ground(x, y) { let X = b.d, Z = b.z; for (let i = 0; i < 12; i++) { const s = world.spot(X, 0, Z), u = world.spot(X + .5, 0, Z), v = world.spot(X, 0, Z + .5); if (!s || !u || !v) return null; const ex = x / g.W - s[0], ey = y / 600 - s[1], a = u[0] - s[0], c = u[1] - s[1], d = v[0] - s[0], e = v[1] - s[1], D = a * e - d * c || 1e-6; X += hold((ex * e - ey * d) / D * .5, -8, 8); Z += hold((ey * a - ex * c) / D * .5, -8, 8); } return [X, Z]; }
     function touch(x, y) {
-      if (demo || over || clock < 0 || b.crawl > 0 || dark > 0) return; if (b.in) return tell('Get out first', '#ffd070'); if (rocks < 1) return tell('No stones left. Pick some up', '#ffd070');
+      if (demo || over || clock < 0 || b.crawl > 0 || dark > 0) return; if (b.in) return tell('Get out first', '#ffd070'); if (rocks < 1) return tell('No stones', '#ffd070');
       const lamp = [...lamps.filter(l => l.on), ...gongs].map(l => { const s = world.spot(l.x, 1.4, l.z); return { l, n: s ? Math.hypot(s[0] * g.W - x, s[1] * 600 - y) : 999 }; }).sort((p, q) => p.n - q.n)[0]; let p = ground(x, y), l = null; if (lamp?.n < 34) { l = lamp.l; p = [l.x, l.z]; } if (!p) return;
       const n = Math.hypot(p[0] - b.d, p[1] - b.z); if (n < 1.2 && !l) return; if (n > 17) { if (l) return tell('Too far away', '#ffd070'); p = [b.d + (p[0] - b.d) / n * 17, b.z + (p[1] - b.z) / n * 17]; }
       toss(p[0], p[1], l);
     }
     function toss(X, Z, lamp = null) { rocks--; b.face = Math.sign(X - b.d) || b.face; stones.push({ x: b.d, z: b.z, X, Z, t: 0, long: .35 + Math.min(17, Math.hypot(X - b.d, Z - b.z)) * .035, lamp }); M.sound('jump'); }
     function land(q) {
-      A.burst(q.X, .4, q.Z, 7, hex('#e8e4f4'), 6); if (q.lamp?.on) { q.lamp.on = false; light(); world.redo(0, 1); M.sound('punch'); for (let i = 0; i < 5; i++) A.chips.push({ x: q.X, y: 1.6, z: q.Z, vx: (say() - .5) * 7, vy: 3 + say() * 4, vz: (say() - .5) * 7, t: 0, spin: say() * 9, model: model.bit }); tell('Lantern out', '#a0c8ff'); } else if (gongs.includes(q.lamp)) { q.lamp.ring = 0; M.sound('gong'); shake = .5; demo || tell('The guards run to the gong', '#f8d038'); } else M.sound(wet(q.X, q.Z) ? 'gush' : 'clunk');
+      A.burst(q.X, .4, q.Z, 7, hex('#e8e4f4'), 6); if (q.lamp?.on) { q.lamp.on = false; light(); world.redo(0, 1); M.sound('punch'); for (let i = 0; i < 5; i++) A.chips.push({ x: q.X, y: 1.6, z: q.Z, vx: (say() - .5) * 7, vy: 3 + say() * 4, vz: (say() - .5) * 7, t: 0, spin: say() * 9, model: model.bit }); tell('Lantern out', '#a0c8ff'); } else if (gongs.includes(q.lamp)) { q.lamp.ring = 0; M.sound('gong'); shake = .5; } else M.sound(wet(q.X, q.Z) ? 'gush' : 'clunk');
       // A stone stays where it fell, so you can pick it up again.
       if (!wet(q.X, q.Z)) { const l = Math.hypot(q.x - q.X, q.z - q.Z) || 1, X = q.X + (q.lamp ? (q.x - q.X) / l * 1.5 : 0), Z = q.Z + (q.lamp ? (q.z - q.Z) / l * 1.5 : 0), p = wide(X, Z) ? near(X, Z) : [X, Z]; piles.push({ x: p[0], z: p[1], n: 1, back: 0, late: .8 }); }
       hear(q.X, q.Z, gongs.includes(q.lamp) ? 27 : 9, gongs.includes(q.lamp));
@@ -160,7 +160,7 @@
     const sight = f => f.near - g.num('kh') * .22 + (f.mode === 'chase' ? 3 : 0);
     function guard(f, dt) {
       const see = spies(f), l = Math.hypot(b.d - f.x, b.z - f.z), was = f.sure; f.t += dt; f.lost = see ? 0 : f.lost + dt;
-      if (f.mode !== 'chase') { f.sure = hold(f.sure + (see ? dt / (.32 + l / f.far * .85) * (b.in || b.bush ? .5 : 1) : -dt * .55), 0, 1); if (was < .3 && f.sure >= .3) M.sound('tick'); if (f.sure >= 1) { f.mode = 'chase'; f.path = null; f.t = 0; alarms++; M.sound('bad'); shake = .5; tell('They saw you. Run', '#ff8078'); if (f.id === 58) hear(f.x, f.z, 9); } else if (see && f.sure > .2) { f.a += hold(turn(f.a, Math.atan2(b.d - f.x, b.z - f.z)), -dt * 2.4, dt * 2.4); return; } }
+      if (f.mode !== 'chase') { f.sure = hold(f.sure + (see ? dt / (.32 + l / f.far * .85) * (b.in || b.bush ? .5 : 1) : -dt * .55), 0, 1); if (was < .3 && f.sure >= .3) M.sound('tick'); if (f.sure >= 1) { f.mode = 'chase'; f.path = null; f.t = 0; alarms++; M.sound('bad'); shake = .5; tell('They saw you', '#ff8078'); if (f.id === 58) hear(f.x, f.z, 9); } else if (see && f.sure > .2) { f.a += hold(turn(f.a, Math.atan2(b.d - f.x, b.z - f.z)), -dt * 2.4, dt * 2.4); return; } }
       if (f.mode === 'walk') { if (f.wait > 0) { f.wait -= dt; const base = f.stand ? f.stand[f.n % f.stand.length] : f.rest; f.a += hold(turn(f.a, base + Math.sin(f.t * 2.2) * (f.stand ? .25 : .7)), -dt * 2.2, dt * 2.2); return; } const p = at(...f.way[f.n % f.way.length]); if (go(f, p[0], p[1], 2.7 * f.slow, dt)) { f.n = f.stand ? f.n + 1 : (f.n + 1) % f.way.length; f.path = null; f.rest = f.a; f.t = 0; f.wait = f.stand ? 2.6 : 1.1; if (f.sleep) { f.mode = 'sleep'; f.a = 3.14; } } }
       else if (f.mode === 'check') { if (f.wait > 0) { f.wait -= dt; f.a += hold(turn(f.a, Math.atan2(f.to[0] - f.x, f.to[1] - f.z)), -dt * 7, dt * 7); return; } if (go(f, f.to[0], f.to[1], (f.rush ? 6.4 : 4.1) * f.slow, dt)) { f.mode = 'search'; f.t = 0; f.rest = f.a; } }
       else if (f.mode === 'search') { f.a += hold(turn(f.a, f.rest + Math.sin(f.t * 1.7) * 1.7), -dt * 3, dt * 3); if (f.t > (f.rush ? 5 : 3.6)) { f.mode = 'walk'; f.path = null; f.wait = 0; } }
@@ -184,7 +184,7 @@
       for (const q of coins) if (!q.got && Math.hypot(b.d - q.x, b.z - q.z) < 1.3) { q.got = true; money++; M.sound('coin'); A.burst(q.x, 1, q.z, 4, C.gold); }
       for (const q of [...piles]) { q.back -= dt; q.late -= dt; if (q.back > 0 || q.late > 0 || rocks >= MOST || b.in || Math.hypot(b.d - q.x, b.z - q.z) > 1.3) continue; rocks = Math.min(MOST, rocks + q.n); M.sound('tap'); A.burst(q.x, .5, q.z, 3, hex('#d8d4e4'), 4); A.pop(rocks === 1 ? '1 stone' : `${rocks} stones`, '#d8d4e4'); if (q.stay) q.back = 45; else piles.splice(piles.indexOf(q), 1); }
       const s = guards.find(f => f.sleep); if (!key && Math.hypot(b.d - s.x, b.z - s.z) < 2.6 && s.mode !== 'chase' && !b.in) { key = true; M.sound('chime'); A.pop('You have the key', '#f8d038'); A.burst(s.x, 1.5, s.z - 1, 12, C.gold); }
-      for (const [k, [[x, z]]] of Object.entries(things_)) { if (!(k in open) || open[k] || Math.hypot(b.d - x, b.z - z) > (k === 'G' ? 3.6 : 2)) continue; if (k === 'G') { tell('Get all 5 scrolls first', '#ffd070'); continue; } if (k === 'D' && !key) { tell('Locked. The sleeping guard has the key', '#ffd070'); continue; } if (k === 'B' && b.d > x || k === 'E' && b.z < z) { tell('Barred on the other side', '#ffd070'); continue; } open[k] = true; for (const f of guards) f.path = null; M.sound('clunk'); A.pop('Door open', '#7df0a0'); }
+      for (const [k, [[x, z]]] of Object.entries(things_)) { if (!(k in open) || open[k] || Math.hypot(b.d - x, b.z - z) > (k === 'G' ? 3.6 : 2)) continue; if (k === 'G') { tell('Find all 5 scrolls', '#ffd070'); continue; } if (k === 'D' && !key) { tell('The sleeping guard has the key', '#ffd070'); continue; } if (k === 'B' && b.d > x || k === 'E' && b.z < z) { tell('Barred on the other side', '#ffd070'); continue; } open[k] = true; for (const f of guards) f.path = null; M.sound('clunk'); A.pop('Door open', '#7df0a0'); }
       const tub = barrels.find(o => Math.hypot(o.x - b.d, o.z - b.z) < 1.9), hole = holes.find(h => Math.hypot(h[0] - b.d, h[1] - b.z) < 1.5);
       act = b.in ? { name: 'Get out', go() { b.in = null; M.sound('tap'); } } : tub ? { name: 'Hide', go() { b.in = tub; tub.from ||= [tub.x, tub.z]; if (!wide(tub.x, tub.z)) { b.d = tub.x; b.z = tub.z; } b.vd = b.vz = 0; known = guards.some(f => f.mode === 'chase' && f.lost < .45); M.sound('clunk'); } } : hole ? { name: 'Crawl', go() { b.crawl = 1; b.vd = b.vz = 0; known = false; M.sound('jump'); } } : null;
       if (b.z > (ROWS - 1) * 2 + .2) finish();
@@ -196,9 +196,9 @@
     // Three little scenes acted out in the garden itself, once per visit: a stone, a bush, a gong. Afterwards everything goes back where it was.
     // hero: where you start. cast: which guards are there, where, and which way they look. steps: [when, what]. go is where you're walking.
     const SCENES = [
-      { text: ['Tap the ground to throw a stone', 'Guards go to the noise'], when: 2.2, long: 7, hero: [0, 5], cast: [[0, 0, 16, 3.14, true]], tap: [5.5, 9, 0, .5], steps: [[1.3, () => toss(5.5, 9)], [3.9, d => { d.go = [0, 21]; }]] },
-      { text: ['Hide in a bush or a barrel', 'Guards walk past you'], when: 2.6, long: 6.6, hero: [-4, 6], cast: [[0, -13, 15, 1.57]], steps: [[.5, d => { d.go = [-4, 13]; }]] },
-      { text: ['Tap a gong to throw a stone at it', 'Every guard nearby runs to it'], when: 2.4, long: 6.2, up: 5, hero: [14, 9], cast: [[0, 6, 15, 1.57, true], [2, 20, 12, 3.6, true]], tap: [20, 21, 1.4, .5], steps: [[1.3, () => toss(20, 21, gongs.find(o => o.x === 20 && o.z === 21))]] }];
+      { text: ['Tap to throw a stone', 'Guards check the noise'], when: 2.2, long: 7, hero: [0, 5], cast: [[0, 0, 16, 3.14, true]], tap: [5.5, 9, 0, .5], steps: [[1.3, () => toss(5.5, 9)], [3.9, d => { d.go = [0, 21]; }]] },
+      { text: ['Hide in bushes and barrels', 'Guards walk past'], when: 2.6, long: 6.6, hero: [-4, 6], cast: [[0, -13, 15, 1.57]], steps: [[.5, d => { d.go = [-4, 13]; }]] },
+      { text: ['Tap a gong to hit it', 'Guards come running'], when: 2.4, long: 6.2, up: 5, hero: [14, 9], cast: [[0, 6, 15, 1.57, true], [2, 20, 12, 3.6, true]], tap: [20, 21, 1.4, .5], steps: [[1.3, () => toss(20, 21, gongs.find(o => o.x === 20 && o.z === 21))]] }];
     function teach(n) {
       const o = SCENES[n]; demo ||= { was: guards.map(f => ({ ...f })), rocks }; if (!o) return taught();
       Object.assign(demo, { n, o, t: 0, step: 0, go: null, cast: o.cast.map(([i, x, z, a, still]) => Object.assign(guards[i], { ...demo.was[i], x, z, a, rest: a, mode: 'walk', wait: still ? 99 : 0, n: 1, path: null })) });
@@ -275,7 +275,7 @@
       if (hidden() && clock > 0) k.text('Hidden', m, 545, 24, '#a0e8b0');
     }
     if (!learned && !S.still) teach(0);
-    g.stage((k, t, dt) => { if (demo) { acted(dt); show(k, t, dt); return; } clock += dt; if (clock > 0 && !over) { pad.tick(dt); move(dt); if (dark <= 0) for (const f of guards) guard(f, dt); } if (over) { b.z += 4 * dt; } show(k, t, dt); if (!over) A.words(k, dt, clock, ['Stay out of the guards\u2019 sight', 'Go around, hide or throw a stone']); }, pad.hands);
+    g.stage((k, t, dt) => { if (demo) { acted(dt); show(k, t, dt); return; } clock += dt; if (clock > 0 && !over) { pad.tick(dt); move(dt); if (dark <= 0) for (const f of guards) guard(f, dt); } if (over) { b.z += 4 * dt; } show(k, t, dt); if (!over) A.words(k, dt, clock, ['Don\u2019t be seen']); }, pad.hands);
     S.course.now = { kind: 'sneak', b, pad, T, guards, grid, get, at, cellOf, solid, blind, scrolls, holes, barrels, lamps, coins, open, bright, look, sight, spies, guard, hear, touch, world, hidden, piles, gongs, skip: taught, get demo() { return demo; }, get rocks() { return rocks; }, set rocks(v) { rocks = v; }, get act() { return act; }, get key() { return key; }, get hits() { return hits; }, get alarms() { return alarms; }, get got() { return got; }, get money() { return money; }, get clock() { return demo ? demo.n * 9 + demo.t - 40 : clock; }, set clock(v) { clock = v; } };
     function finish() { if (over) return; over = true; const n = 92 - alarms * 4 - hits * 8 - Math.max(0, clock - 300) / 15 + Math.min(12, money); A.end(done, hits > 9 ? Math.min(28, n) : Math.max(32, n)); }
   });
