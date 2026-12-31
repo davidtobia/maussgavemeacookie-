@@ -1,4 +1,4 @@
-/* Makes the game's music files from synth.js: node services/pokemon-music/build.cjs
+/* Makes the game's music files from synth.js: node services/pokemon-music/build.cjs [theme rap ...]
    Needs Playwright (with Chromium) and ffmpeg. */
 const { execFileSync, execSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -26,6 +26,6 @@ const EDGE = .15, OUT = path.join(__dirname, '../../posts/pokemon-sorter/music')
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', '44100', '-ac', '1', '-i', raw, '-af', `volume=${.84 / peak}`, '-c:a', 'libmp3lame', '-b:a', '96k', path.join(OUT, `${style}.mp3`)]);
     console.log(style, 'peak', peak.toFixed(2));
   };
-  await Promise.all(['chip', 'trap', 'dub'].map(make));
+  await Promise.all((process.argv.length > 2 ? process.argv.slice(2) : ['theme', 'chip', 'trap', 'dub', 'rap']).map(make));
   await browser.close();
 })();

@@ -1,11 +1,11 @@
-/* Music for the Pokemon game: one original tune, three ways. The files are made by services/pokemon-music. */
+/* Music for the Pokemon game, all of it original: a theme, another tune three ways, and a rap. The files are made by services/pokemon-music. */
 const PokemonMusic = (() => {
-  const KEY = 'pokemon-music';
-  const STYLES = { chip: 'Classic', trap: 'Trap', dub: 'Dubstep' };
+  const KEY = 'pokemon-song', OLD = 'pokemon-music';   // the old one is from when Classic came first
+  const STYLES = { theme: 'Theme', chip: 'Classic', trap: 'Trap', dub: 'Dubstep', rap: 'Rap' };
 
   /* ---------- playing it ---------- */
-  let choice = 'chip', ctx, now = null, turn = 0;
-  try { const kept = localStorage.getItem(KEY); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
+  let choice = 'theme', ctx, now = null, turn = 0;
+  try { const old = localStorage.getItem(OLD), kept = localStorage.getItem(KEY) || (old === 'chip' ? null : old); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
   // Everything goes through here. In the opening it first sounds like the DS's own little speakers.
   let low, high, out;
   // An iPhone treats a web page's sounds like a ringtone, so its silent switch mutes them. Asking to be treated
@@ -61,7 +61,8 @@ const PokemonMusic = (() => {
     source.stop(ctx.currentTime + .5);
   }
   // The files hold a little extra at each end, so looping between these points has no seam whatever the decoder adds.
-  const EDGE = .15, SECONDS = { chip: 16 * 4 * 60 / 112, trap: 24 * 4 * 60 / 140, dub: 24 * 4 * 60 / 140 };
+  const EDGE = .15, SECONDS = { theme: 28 * 4 * 60 / 144, rap: 16 * 4 * 60 / 100, chip: 16 * 4 * 60 / 112, trap: 24 * 4 * 60 / 140, dub: 24 * 4 * 60 / 140 };
+  const LOUD = { theme: .64, rap: .7, chip: .55, trap: .55, dub: .55 };
   const loaded = {};
   const load = style => loaded[style] ||= fetch(`music/${style}.mp3?v=1`)
     .then(r => { if (!r.ok) throw new Error('no music'); return r.arrayBuffer(); })
@@ -81,7 +82,7 @@ const PokemonMusic = (() => {
     source.loopStart = EDGE;
     source.loopEnd = EDGE + SECONDS[style];
     gain.gain.setValueAtTime(0, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(.55, ctx.currentTime + .3);
+    gain.gain.linearRampToValueAtTime(LOUD[style], ctx.currentTime + .3);
     source.connect(gain).connect(out);
     source.start(0, EDGE);
     now = { style, source, gain };
@@ -89,13 +90,13 @@ const PokemonMusic = (() => {
   // A short run of notes over the music when a set is finished.
   function fanfare() {
     if (!now || ctx.state !== 'running') return;
-    const t = ctx.currentTime + .03, level = now.gain.gain;
+    const t = ctx.currentTime + .03, level = now.gain.gain, key = now.style === 'theme' ? 466.16 / 392 : 349.23 / 392;   // to match the music
     level.setTargetAtTime(.16, t, .05);
-    level.setTargetAtTime(.55, t + 1.5, .4);
+    level.setTargetAtTime(LOUD[now.style], t + 1.5, .4);
     [[0, 392], [.11, 494], [.22, 587], [.33, 784], [.55, 659], [.66, 784], [.77, 988], [.77, 784], [.77, 587]].forEach(([at, pitch], i) => {
       const o = ctx.createOscillator(), g = ctx.createGain(), long = i > 5 ? .8 : .14;
       o.type = 'square';
-      o.frequency.value = pitch;
+      o.frequency.value = pitch * key;
       g.gain.setValueAtTime(i > 5 ? .07 : .12, t + at);
       g.gain.exponentialRampToValueAtTime(.001, t + at + long);
       o.connect(g).connect(ctx.destination);

@@ -9,16 +9,28 @@ const PokemonSynth = (() => {
     'C5 - A4 C5 F5 - G5 A5', 'G5 - E5 C5 E5 - D5 C5', 'D5 - Bb4 D5 F5 - D5 Bb4', 'C5 - - - - - . .'];
   const B = ['A5 - F5 - D5 - F5 A5', 'G5 - E5 - C5 - - -', 'F5 - D5 - Bb4 - D5 F5', 'A5 G5 F5 - C5 - - -',
     'Bb5 - G5 - D5 - G5 Bb5', 'A5 - E5 - C5 - E5 G5', 'F5 - G5 A5 Bb5 - A5 G5', 'G5 - E5 - C5 - . .'];
+  // The theme: a fanfare, the tune twice, and a middle part.
+  const T_OPEN = ['F4 Bb4 D5 F5 - - - -', 'Eb4 Ab4 C5 Eb5 - - - -', 'Db5 Gb5 Bb5 - - Ab5 Gb5 -', 'F5 - - - - - . .'];
+  const T_A = ['F5 - - D5 Bb4 - - -', 'C5 D5 C5 G4 Bb4 - - -', 'G5 - - Eb5 C5 - - -', 'Eb5 F5 Eb5 C5 A4 - C5 -',
+    'D5 - - Bb4 G5 - - -', 'F5 G5 F5 Eb5 D5 - Bb4 -', 'Eb5 - G5 - Bb5 - A5 G5', 'A5 - - - - F5 G5 A5'];
+  const T_A2 = [...T_A.slice(0, 6), 'C5 Eb5 Ab5 - G5 - Eb5 -', 'F5 - - - Bb5 - - .'];
+  const T_B = ['Bb5 - A5 G5 D5 - - -', 'A5 - F5 D5 A4 - - -', 'G5 - F5 Eb5 Bb4 - Eb5 G5', 'F5 - - - D5 - - -',
+    'Eb5 D5 Eb5 G5 C5 - - -', 'D5 C5 D5 G5 Bb5 - - -', 'Bb5 - - Gb5 Db5 - Eb5 Gb5', 'F5 - - - A5 - C6 -'];
+  const T_CHORDS = { Bb: [34, 58, 62, 65], Ab: [32, 56, 60, 63], Gb: [30, 58, 61, 66], F: [29, 57, 60, 65], Gm: [31, 58, 62, 67], Eb: [39, 58, 63, 67], Cm: [36, 60, 63, 67], Dm: [38, 57, 62, 65] };
+  // The rap: sixteen steps to a bar. The verse is a talking synth, the hook a tune.
+  const R_VERSE = ['D4 D4 F4 D4 . D4 F4 G4 F4 . D4 C4 D4 - . .', 'D4 F4 D4 D4 . C4 D4 F4 G4 - F4 . D4 . C4 .', 'G4 G4 A4 G4 . F4 G4 . F4 D4 F4 D4 C4 - . .', 'A4 . A4 G4 F4 . D4 F4 G4 . A4 . A4 - - .'];
+  const R_HOOK = ['D5 - . D5 F5 - D5 - . C5 - A4 C5 - . .', 'D5 - . D5 F5 - G5 - . F5 - D5 - - . .', 'G5 - . G5 A5 - G5 - . F5 - D5 F5 - . .', 'E5 - . E5 G5 - E5 - C#5 - E5 - A5 - . .'];
+  const R_CHORDS = { Dm: [38, 57, 62, 65], Gm: [31, 58, 62, 67], Bb: [34, 58, 62, 65], A: [33, 57, 61, 64] };
   // Chords as notes of the scale, lowest first.
   const CHORDS = { F: [41, 57, 60, 64], Dm: [38, 57, 60, 65], Bb: [34, 58, 62, 65], C: [36, 55, 60, 64], Am: [33, 55, 60, 64], Gm: [31, 58, 62, 65] };
   const A_CHORDS = ['F', 'Dm', 'Bb', 'C', 'F', 'Am', 'Bb', 'F'], B_CHORDS = ['Dm', 'Am', 'Bb', 'F', 'Gm', 'Am', 'Bb', 'C'];
   const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-  const pitch = name => 12 * (+name.at(-1) + 1) + STEP[name[0]] - (name[1] === 'b' ? 1 : 0);
+  const pitch = name => 12 * (+name.at(-1) + 1) + STEP[name[0]] - (name[1] === 'b' ? 1 : 0) + (name[1] === '#' ? 1 : 0);
   const hertz = n => 440 * 2 ** ((n - 69) / 12);
   // [eighth it starts on, how many it lasts, note]
   function read(bar) {
-    const notes = [];
-    bar.split(' ').forEach((s, i) => { if (s === '-') notes.at(-1)[1]++; else if (s !== '.') notes.push([i, 1, pitch(s)]); });
+    const notes = [], steps = bar.split(' '), one = 8 / steps.length;
+    steps.forEach((s, i) => { if (s === '-') notes.at(-1)[1] += one; else if (s !== '.') notes.push([i * one, one, pitch(s)]); });
     return notes;
   }
 
@@ -145,8 +157,93 @@ const PokemonSynth = (() => {
     return { ctx, out, master, bus, drums, ducked, echo, dirt, tone, pluck, bell, noise, kick, snare, clap, hat, riser, shaped, osc };
   }
 
-  /* ---------- the three versions ---------- */
+  /* ---------- the versions ---------- */
   const SCORES = {
+    // Big and heroic: brass over a march, with strings and a running bass.
+    theme: {
+      bpm: 144, bars: [
+        ...T_OPEN.map((m, i) => [m, ['Bb', 'Ab', 'Gb', 'F'][i], 'open']),
+        ...T_A.map((m, i) => [m, ['Bb', 'Gm', 'Eb', 'F', 'Gm', 'Eb', 'Cm', 'F'][i], 'a']),
+        ...T_A2.map((m, i) => [m, ['Bb', 'Gm', 'Eb', 'F', 'Gm', 'Eb', 'Ab', 'Bb'][i], 'a2']),
+        ...T_B.map((m, i) => [m, ['Gm', 'Dm', 'Eb', 'Bb', 'Cm', 'Gm', 'Gb', 'F'][i], 'b'])],
+      setUp(b, e) {
+        const brass = b.ctx.createBiquadFilter(), send = b.echo(e * 1.5);
+        brass.frequency.value = 4200;
+        brass.Q.value = .6;
+        brass.connect(b.ducked);
+        brass.connect(b.bus(.2, send));
+        b.master.gain.value = 1.1;
+        return { brass };
+      },
+      bar(b, { brass }, [melody, chord, part], n, t, e) {
+        const [root, ...notes] = T_CHORDS[chord], low = root < 32 ? root + 12 : root, open = part === 'open', soft = part === 'b';
+        // A horn section: two saws a little apart, one an octave down, and a pulse for the handheld edge.
+        read(melody).forEach(([at, len, note]) => {
+          const when = t + at * e, d = len * e * .93, o = { attack: .018, release: .07 };
+          [-7, 7].forEach(cents => b.tone('sawtooth', note, when, d, soft ? .11 : .15, brass, { ...o, detune: cents }));
+          b.tone('sawtooth', note - 12, when, d, soft ? .05 : .09, brass, o);
+          b.tone('thin', note, when, d, .1, brass, o);
+        });
+        // Strings hold the chord; short horns answer off the beat.
+        notes.forEach((note, i) => b.tone('sawtooth', note + (soft ? 12 : 0), t, e * 8, .02, b.ducked, { attack: .09, release: .12, detune: i * 8 - 8 }));
+        if (!open) [3, 6, 7].forEach(at => notes.forEach(note => b.tone('sawtooth', note, t + at * e, e * .5, soft ? .018 : .03, brass, { attack: .01, release: .04 })));
+        if (open) { b.tone('triangle', low, t, e * 7.5, .16, b.ducked, { release: .1 }); b.tone('sine', low, t, e * 7.5, .06, b.ducked, { release: .1 }); }
+        else for (let i = 0; i < 8; i++) { const note = low + (i === 3 || i === 6 ? 7 : i === 7 ? 12 : 0); b.tone('triangle', note, t + i * e, e * .8, .19); b.tone('thin', note + 12, t + i * e, e * .5, .05); }
+        // Marching drums, with a crash at each new part and a roll out of it.
+        const first = n === 0 || n === 4 || n === 12 || n === 20, last = n === 3 || n === 11 || n === 19 || n === 27;
+        if (first) { b.noise(t, 1.5, .3, 'highpass', 5200, .4); b.noise(t, .5, .16, 'bandpass', 3400, .5); }
+        if (open) {
+          b.kick(t, .9, .2);
+          b.kick(t + 3 * e, .7, .15);
+          if (last) for (let i = 0; i < 12; i++) b.snare(t + (2 + i / 2) * e, .1 + i * .03);
+          return;
+        }
+        (soft ? [0, 4, 5] : [0, 3, 4]).forEach(at => b.kick(t + at * e, .8, .2));
+        if (last) for (let i = 0; i < 8; i++) b.snare(t + (4 + i / 2) * e, .16 + i * .035);
+        else { [[2, .42], [6, .42], [6.5, .13], [7, .2], [7.5, .15]].forEach(([at, level]) => b.snare(t + at * e, level)); if (n % 2) [3, 3.5].forEach(at => b.snare(t + at * e, .12)); }
+        for (let i = 0; i < 8; i++) b.hat(t + i * e, i % 2 ? .08 : .13);
+      }
+    },
+    // Late nineties cartoon rap: a loose beat, a funky bass, band hits, and a synth that talks.
+    rap: {
+      bpm: 100, bars: [...R_VERSE, ...R_VERSE].map((m, i) => [m, ['Dm', 'Dm', 'Gm', 'A'][i % 4], 'verse']).concat([...R_HOOK, ...R_HOOK].map((m, i) => [m, ['Dm', 'Bb', 'Gm', 'A'][i % 4], 'hook'])),
+      setUp(b, e) {
+        const lead = b.bus(1, b.ducked), talk = b.dirt(2);
+        lead.connect(b.bus(.2, b.echo(e * 1.5)));
+        talk.connect(b.bus(.85, lead));
+        b.master.gain.value = 1.15;
+        return { lead, talk };
+      },
+      bar(b, { lead, talk }, [melody, chord, part], n, t, e) {
+        const [root, ...notes] = R_CHORDS[chord], low = root < 34 ? root + 12 : root, hook = part === 'hook';
+        const at = x => t + (x + (x * 2 % 2 === 1 ? .1 : 0)) * e;   // every other sixteenth a little late
+        read(melody).forEach(([x, len, note], i) => {
+          if (hook) { b.tone('thin', note, at(x), len * e * .9, .22, lead, { release: .05 }); b.tone('sawtooth', note - 12, at(x), len * e * .9, .05, lead, { detune: 6 }); return; }
+          // Two filters shaped like a mouth, moving from one vowel to the next.
+          const d = len * e * .85, g = b.shaped(at(x), d, .5, .008, .03, talk), vowels = [[730, 1090], [530, 1840], [570, 840], [300, 2100], [440, 1020]];
+          const from = vowels[(i + n) % 5], to = vowels[(i * 2 + n + 1) % 5];
+          [0, 1].forEach(k => {
+            const f = b.ctx.createBiquadFilter();
+            f.type = 'bandpass';
+            f.Q.value = 6;
+            f.frequency.setValueAtTime(from[k], at(x));
+            f.frequency.linearRampToValueAtTime(to[k], at(x) + d);
+            f.connect(g);
+            b.osc('sawtooth', hertz(note - 12), at(x), d, f, k * 8);
+          });
+        });
+        [[0, 1.4, 0], [1.5, .4, 0], [2.5, .8, 12], [3.5, .4, 10], [5, .8, 0], [6, .4, 7], [6.5, .4, 10], [7, .8, 12]].forEach(([x, len, up]) => { b.tone('triangle', low + up, at(x), len * e, .22); b.tone('square', low + up, at(x), len * e * .8, .04); });
+        (n % 2 ? [0, 1.5, 5, 5.5] : [0, 3.5, 5]).forEach(x => b.kick(at(x), .95, .25));
+        [2, 6].forEach(x => { b.snare(at(x), .6); b.clap(at(x), .22); });
+        for (let i = 0; i < 16; i++) b.hat(at(i / 2), i % 4 === 2 ? .2 : i % 2 ? .06 : .13);
+        // The whole band on one short chord.
+        const hit = (x, level) => { notes.concat(notes.map(v => v + 12)).forEach(note => b.pluck('sawtooth', note, at(x), .24, level)); b.noise(at(x), .1, level * 2, 'bandpass', 1800, .6); };
+        if (hook) { hit(0, .07); hit(3, .05); } else if (n % 2) hit(7, .05);
+        // A record pushed back and forth.
+        if (n % 4 === 3) [[6, 900, 2600], [6.5, 2600, 800], [7, 900, 3000], [7.5, 2800, 700]].forEach(([x, from, to]) => b.noise(at(x), .1, .5, 'bandpass', from, 3).frequency.exponentialRampToValueAtTime(to, at(x) + .1));
+        if (n % 8 === 0) b.noise(t, .9, .2, 'highpass', 5500, .4);
+      }
+    },
     // Bright and simple: two pulse voices, a round bass and light taps.
     chip: {
       bpm: 112, bars: [...A.map((m, i) => [m, A_CHORDS[i], 'a']), ...B.map((m, i) => [m, B_CHORDS[i], 'b'])],
