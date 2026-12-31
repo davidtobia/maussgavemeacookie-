@@ -10,19 +10,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=20">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=20">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=21">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=21">
   <script>
     // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
     // The opening before it plays once per tab; #intro always plays it.
     (() => {
-      const { classList } = document.documentElement, again = location.hash === '#intro';
-      let welcome = again || !location.hash, intro = again;
+      const { classList } = document.documentElement, home = location.hash === '#home', again = location.hash === '#intro';
+      let welcome = again || home || !location.hash, intro = again;
       try {
-        if (sessionStorage.getItem('pokemon-game-playing') === '1' && !again) welcome = false;
-        intro ||= welcome && !sessionStorage.getItem('pokemon-welcomed') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (sessionStorage.getItem('pokemon-game-playing') === '1' && !again && !home) welcome = false;
+        intro ||= welcome && !home && !sessionStorage.getItem('pokemon-welcomed') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
       } catch { /* storage is off: no opening, just the page */ }
-      if (again) history.replaceState(null, '', location.pathname);
+      if (again || home) history.replaceState(null, '', location.pathname);
       if (welcome) classList.add('welcome');
       if (intro) { classList.add('intro'); setTimeout(() => classList.remove('intro'), 12000); }
     })();
@@ -73,15 +73,16 @@
     </div>
     <header>
       <div class="top-bar">
+      <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
       <nav class="pages" aria-label="Pages">
         <a href="./">Sorter</a>
         <a aria-current="page">Game</a>
-        <a href="top.html">Top lists</a>
+        <a href="top.html">Top fives</a>
       </nav>
       <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
       </div>
       <div class="bar">
-        <button type="button" id="leave">Packs</button>
+        <button type="button" id="leave">Back</button>
         <button type="button" class="progress" id="see"><span class="see">See progress</span><span id="progress-text"></span><span class="track"><span id="progress-fill"></span></span></button>
         <button type="button" id="undo" disabled>Undo</button>
         <button type="button" id="save" class="save-button">Save</button>
@@ -118,10 +119,11 @@
 
   <section id="start" class="sheet">
     <div class="top-bar">
+    <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
     <nav class="pages" aria-label="Pages">
       <a href="./">Sorter</a>
       <a aria-current="page">Game</a>
-      <a href="top.html">Top lists</a>
+      <a href="top.html">Top fives</a>
     </nav>
     <button type="button" class="music" aria-label="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.300A4 4 0 1 0 11 17.700V8h8V3z"/><path class="slash" d="M3 3l18 18"/></svg></button>
     </div>
@@ -148,7 +150,8 @@
     <button type="button" class="main-button" id="finish-booth">Photo booth</button>
     <button type="button" class="wide-button" id="finish-next"></button>
     <div class="finish-more">
-      <button type="button" class="plain" id="finish-more">Packs</button>
+      <button type="button" class="plain" id="finish-more">Choose another</button>
+      <button type="button" class="plain" id="finish-share">Share</button>
       <button type="button" class="plain save-button" id="finish-save">Save</button>
     </div>
   </section>
@@ -166,17 +169,17 @@
     </section>
   </div>
 
-  <script src="data.js?v=20"></script>
-  <script src="../../js/posts/pokemon-store.js?v=20"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=20"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=20"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=20"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=20"></script>
-  <script src="../../js/posts/pokemon-music.js?v=20"></script>
-  <script src="../../js/posts/pokemon-booth.js?v=20"></script>
-  <script src="../../js/posts/pokemon-finale.js?v=20"></script>
-  <script src="../../js/posts/pokemon-game.js?v=20"></script>
-  <script src="../../js/posts/pokemon-welcome.js?v=20"></script>
-  <script src="../../js/posts/pokemon-intro.js?v=20"></script>
+  <script src="data.js?v=21"></script>
+  <script src="../../js/posts/pokemon-store.js?v=21"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=21"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=21"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=21"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=21"></script>
+  <script src="../../js/posts/pokemon-music.js?v=21"></script>
+  <script src="../../js/posts/pokemon-booth.js?v=21"></script>
+  <script src="../../js/posts/pokemon-finale.js?v=21"></script>
+  <script src="../../js/posts/pokemon-game.js?v=21"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=21"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=21"></script>
 </body>
 </html>

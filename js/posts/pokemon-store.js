@@ -310,13 +310,11 @@ const PokemonStore = (() => {
   const sorted = state => {
     const n = count(state);
     const tops = state.lists.length;
-    return `${n.toLocaleString('en-US')} sorted` + (tops ? `, ${tops} top ${tops === 1 ? 'list' : 'lists'}` : '') + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'category' : 'categories'}` : '');
+    return `${n.toLocaleString('en-US')} sorted` + (tops ? `, ${tops} top ${tops === 1 ? 'five' : 'fives'}` : '') + (state.groups.length ? `, ${state.groups.length} ${state.groups.length === 1 ? 'category' : 'categories'}` : '');
   };
 
-  async function openSave(state, done = () => {}) {
-    if (openSave.busy) return;
-    openSave.busy = true;
-    state = load();
+  // Make sure the service has this browser's progress.
+  async function upload(state) {
     try {
       if (!cloud()) {
         const data = encode(state);
@@ -324,34 +322,70 @@ const PokemonStore = (() => {
         setCloud(id, version, data);
         failing = false;
       } else await sync({ pull: true });
-    } catch { /* offer a link that carries the progress itself */ }
+    } catch { /* the link will carry the progress itself */ }
+  }
+  /* ---------- the link for friends: they can look, but not change anything ---------- */
+  async function openShare(done = () => {}) {
+    if (openSave.busy) return;
+    openSave.busy = true;
+    const state = load(), page = new URL('view.html', location.href.split('#')[0]).href;
+    let link = page + '#p=' + encode(state), live = false;
+    await upload(state);
+    try {
+      const c = cloud();
+      if (c && !failing) { link = page + '#v=' + (await call('POST', c.id + '/share', {})).share; live = true; }
+    } catch { /* the snapshot will do */ }
+    openSave.busy = false;
+    done();
+    const box = linkBox(link, 'Link for friends'), note = noteLine();
+    const copy = button('Copy link', 'main-button', () => copyFrom(box, note));
+    const d = dialog('Share', text(`Friends can see what you sorted and your top fives. They can\u2019t change anything.${live ? ' It stays up to date.' : ''}`),
+      box, copy, ...(navigator.share ? [button('Send', 'wide-button', () => navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }).catch(() => {}))] : []), note,
+      button('Done', 'plain wide', () => d.close()));
+    copy.focus();
+  }
+  const noteLine = () => { const p = make('p', { className: 'small' }); p.setAttribute('role', 'status'); return p; };
+  function linkBox(link, label) {
+    const box = make('input', { value: link, readOnly: true });
+    box.setAttribute('aria-label', label);
+    box.addEventListener('focus', () => box.select());
+    return box;
+  }
+  async function copyFrom(box, note) {
+    try { await navigator.clipboard.writeText(box.value); note.textContent = 'Copied.'; }
+    catch { box.focus(); box.select(); note.textContent = 'Copy the link above.'; }
+  }
+
+  async function openSave(state, done = () => {}) {
+    if (openSave.busy) return;
+    openSave.busy = true;
+    state = load();
+    await upload(state);
     openSave.busy = false;
     const c = cloud(), link = c ? cloudLink(c.id) : linkFor(state);
     done();
 
-    const box = make('input', { value: link, readOnly: true });
-    box.setAttribute('aria-label', 'Your save link');
-    box.addEventListener('focus', () => box.select());
-    const note = make('p', { className: 'small' });
-    note.setAttribute('role', 'status');
+    const box = linkBox(link, 'Your save link'), note = noteLine();
     if (c && failing) note.textContent = 'Offline. Changes will save when you reconnect.';
-    const saved = message => { markSaved(state); note.textContent = message; done(); };
-    const copy = button('Copy link', 'main-button', async () => {
-      try { await navigator.clipboard.writeText(link); saved('Copied.'); }
-      catch { box.focus(); box.select(); saved('Copy the link above.'); }
-    });
+    const saved = () => { markSaved(state); done(); };
+    const copy = button('Copy link', 'main-button', () => copyFrom(box, note).then(saved));
     const actions = make('div', { className: 'actions' }, copy);
-    if (navigator.share) actions.append(button('Share', 'wide-button', async () => {
-      try { await navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }); saved('Shared.'); } catch { /* cancelled */ }
-    }));
+    if (navigator.share) actions.append(button('Send', 'wide-button', () => navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }).then(saved).catch(() => { /* cancelled */ })));
     const d = dialog('Save link',
       text(c ? `${sorted(load())}. This link updates automatically.`
         : `${sorted(state)}. This link saves your progress up to now.`),
       box, actions, note,
-      make('p', { className: 'small', textContent: c ? 'Anyone with this link can change your progress.'
+      make('p', { className: 'small', textContent: c ? 'Keep this one for yourself. Anyone with it can change your progress.'
         : 'Can\u2019t connect, so this link won\u2019t update.' }),
+      button('Get a link for friends', 'wide-button', () => { d.close(); openShare(done); }),
       button('Done', 'plain wide', () => d.close()));
     copy.focus();
+  }
+  // What a link for friends shows.
+  async function lookAt(hash) {
+    const [, kind, code] = hash.match(/^#([pv])=(.+)$/) || [];
+    if (!kind) throw Object.assign(new Error('no link'), { status: 404 });
+    return decode(kind === 'p' ? decodeURIComponent(code) : (await call('GET', 'shared/' + code)).data);
   }
 
   function combine(mine, theirs) {
@@ -435,6 +469,10 @@ const PokemonStore = (() => {
     return stages;
   }
 
+  // What a preset top list is called. Its key is a word, 'gen1' or 'type9'.
+  const listName = key => ({ all: 'Favorites', starters: 'Starters', legendary: 'Legendary and Mythical' })[key]
+    || (key.startsWith('gen') ? `Generation ${key.slice(3)}` : TYPES[key.slice(4)]?.[0]);
+
   // A category someone named. Returns its id.
   function addGroup(state, name) {
     const n = 1 + Math.max(0, ...state.groups.map(g => +g.id.slice(1)));
@@ -451,5 +489,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
+  return { KEY, LISTS_KEY, saveLists, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor };
 })();

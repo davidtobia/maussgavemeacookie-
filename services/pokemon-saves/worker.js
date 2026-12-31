@@ -2,7 +2,10 @@
    POST /api/pokemon-saves        {data}          -> {id, version}
    GET  /api/pokemon-saves/<id>                   -> {data, version}
    PUT  /api/pokemon-saves/<id>   {data, version} -> {version}, or 409 {data, version} if someone saved first
-   The id is 128 random bits and works like a key: whoever has it can read and change that save. */
+   POST /api/pokemon-saves/<id>/share {}          -> {share}, the same one every time
+   GET  /api/pokemon-saves/shared/<share>         -> {data, version}
+   The id is 128 random bits and works like a key: whoever has it can read and change that save.
+   A share id is separate and random too. It only ever reads, and gives no way to find the id. */
 import { DurableObject } from 'cloudflare:workers';
 
 const BASE = '/api/pokemon-saves';
@@ -34,6 +37,17 @@ export class Save extends DurableObject {
     await this.ctx.storage.put('save', { data, version: version + 1 });
     return { version: version + 1 };
   }
+  // The id friends get to look with. Made the first time it's asked for.
+  async share(fresh) {
+    if (!await this.read()) return null;
+    const have = await this.ctx.storage.get('share');
+    if (have) return have;
+    await this.ctx.storage.put('share', fresh);
+    return fresh;
+  }
+  // One of these also exists per share id, and only knows which save it shows.
+  async pointTo(id) { await this.ctx.storage.put('of', id); }
+  async pointsTo() { return (await this.ctx.storage.get('of')) || null; }
   // A single extra one, named 'new-saves', counts how many saves were made today.
   async allowNew() {
     const day = new Date().toISOString().slice(0, 10);
@@ -48,13 +62,26 @@ export class Save extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const id = url.pathname.slice(BASE.length + 1);
-    if (id ? !(url.pathname.startsWith(BASE + '/') && /^[\w-]{22}$/.test(id)) : url.pathname.replace(/\/$/, '') !== BASE) return reply(404, { error: 'not found' });
+    const [, shared, id = '', share] = url.pathname.slice(BASE.length).match(/^\/(shared\/)?([\w-]{22})(\/share)?$/) || [];
+    if (id ? shared && share : url.pathname.replace(/\/$/, '') !== BASE) return reply(404, { error: 'not found' });
     // Browsers send Origin on writes: only this site's own pages may make them.
     const origin = request.headers.get('Origin');
     if (request.method !== 'GET' && origin !== url.origin) return reply(403, { error: 'wrong site' });
     const save = name => env.SAVES.get(env.SAVES.idFromName('save:' + name));
+    const door = name => env.SAVES.get(env.SAVES.idFromName('share:' + name));
     try {
+      if (shared) {
+        if (request.method !== 'GET') return reply(405, { error: 'not allowed' });
+        const of = await door(id).pointsTo(), found = of && await save(of).read();
+        return found ? reply(200, found) : reply(404, { error: 'no such save' });
+      }
+      if (share) {
+        if (request.method !== 'POST') return reply(405, { error: 'not allowed' });
+        const made = await save(id).share(newId());
+        if (!made) return reply(404, { error: 'no such save' });
+        await door(made).pointTo(id);
+        return reply(200, { share: made });
+      }
       if (id && request.method === 'GET') {
         const found = await save(id).read();
         return found ? reply(200, found) : reply(404, { error: 'no such save' });

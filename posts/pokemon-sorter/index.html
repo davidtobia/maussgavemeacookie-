@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=20">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=20">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=21">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=21">
   <script>
     // The front door is the welcome page in game.html. Once per tab, and never in the way of a save link.
     try {
@@ -22,11 +22,14 @@
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
   <header class="top">
     <h1 class="unseen">Pokémon Sorter</h1>
+    <div class="top-line">
+    <a class="home" href="game.html#home" aria-label="Welcome page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 11.500h3V21h5.500v-6h3v6H19v-9.500h3z"/></svg></a>
     <nav class="pages" aria-label="Pages">
       <a href="./" aria-current="page">Sorter</a>
       <a href="game.html#play">Game</a>
-      <a href="top.html">Top lists</a>
+      <a href="top.html">Top fives</a>
     </nav>
+    </div>
     <div class="top-row">
       <button type="button" id="open-filter" class="filter-button"></button>
       <button type="button" id="undo" class="plain" disabled>Undo</button>
@@ -130,13 +133,13 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="data.js?v=20"></script>
-  <script src="../../js/posts/pokemon-store.js?v=20"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=20"></script>
-  <script src="../../js/posts/pokemon-mover.js?v=20"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=20"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=20"></script>
-  <script src="../../js/posts/pokemon-booth.js?v=20"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=20"></script>
+  <script src="data.js?v=21"></script>
+  <script src="../../js/posts/pokemon-store.js?v=21"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=21"></script>
+  <script src="../../js/posts/pokemon-mover.js?v=21"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=21"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=21"></script>
+  <script src="../../js/posts/pokemon-booth.js?v=21"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=21"></script>
 </body>
 </html>

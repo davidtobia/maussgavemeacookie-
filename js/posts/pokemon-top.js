@@ -9,13 +9,13 @@
 
   /* ---------- categories ---------- */
   const PRESETS = [
-    ['', [['all', 'Favorites', () => true],
-      ['starters', 'Starters', id => FIRST.some(n => id >= n && id < n + 9)],
-      ['legendary', 'Legendary and Mythical', id => POKEMON[id - 1][7] > 0]]],
-    ['By generation', REGIONS.map((r, i) => ['gen' + (i + 1), `Generation ${i + 1}`, id => POKEMON[id - 1][1] === i + 1])],
-    ['By type', TYPES.map(([t], i) => ['type' + i, t, id => POKEMON[id - 1][3].includes(i)])]
+    ['', [['all', () => true],
+      ['starters', id => FIRST.some(n => id >= n && id < n + 9)],
+      ['legendary', id => POKEMON[id - 1][7] > 0]]],
+    ['By generation', REGIONS.map((r, i) => ['gen' + (i + 1), id => POKEMON[id - 1][1] === i + 1])],
+    ['By type', TYPES.map((t, i) => ['type' + i, id => POKEMON[id - 1][3].includes(i)])]
   ];
-  const presets = new Map(PRESETS.flatMap(([, list]) => list).map(([key, name, has]) => [key, { name, has }]));
+  const presets = new Map(PRESETS.flatMap(([, list]) => list).map(([key, has]) => [key, { name: PokemonStore.listName(key), has }]));
 
   let lists = PokemonStore.load().lists, open = null;
   const saved = key => lists.find(l => l.key === key);
@@ -106,15 +106,27 @@
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const words = POKEMON.map(p => plainText([p[0], ...p[3].map(t => TYPES[t][0])].join('\n')));
   const tiles = new Map();
+  let heads = [];
   function openPicker() {
     const has = presets.get(open)?.has || (() => true);
     tiles.clear();
-    $('tiles').replaceChildren(...all.filter(has).map(id => {
+    // Best rated first, under a heading for each rating, then everyone else.
+    const state = PokemonStore.load(), marked = PokemonStore.marks(state), can = all.filter(has);
+    const parts = [...Object.entries(PokemonStore.labels(state)).map(([r, label]) => [label, can.filter(id => marked[id] === r)]), ['Not sorted yet', can.filter(id => !marked[id])]].filter(([, ids]) => ids.length);
+    heads = [];
+    $('tiles').replaceChildren(...parts.flatMap(([label, ids]) => {
+      const tilesHere = ids.map(tile);
+      if (parts.length < 2) return tilesHere;
+      const head = make('h3', { textContent: label });
+      heads.push([head, tilesHere]);
+      return [head, ...tilesHere];
+    }));
+    function tile(id) {
       const b = make('button', { type: 'button', className: 'tile' }, sprite(id), make('span', { textContent: POKEMON[id - 1][0] }));
       b.dataset.id = id;
       tiles.set(id, b);
       return b;
-    }));
+    }
     $('picker-title').textContent = nameOf(open);
     $('search').value = '';
     search();
@@ -126,6 +138,7 @@
     const q = plainText($('search').value.trim());
     let any = false;
     tiles.forEach((b, id) => { b.hidden = !words[id - 1].split('\n').some((w, i) => i ? w.startsWith(q) : w.includes(q)); any ||= !b.hidden; });
+    heads.forEach(([head, under]) => { head.hidden = under.every(b => b.hidden); });
     $('empty').hidden = any;
   }
   function drawPicks() {

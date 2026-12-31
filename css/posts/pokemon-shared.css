@@ -54,7 +54,11 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The way between the three pages: the same bar at the top of each. */
 .pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: #e6dccb; }
-.pages a { display: grid; place-items: center; min-height: 42px; border-radius: 9px; color: var(--color-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pages a { display: grid; place-items: center; min-height: 42px; border-radius: 9px; color: var(--color-text); font-size: clamp(.8rem, 4vw, 1rem); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.home { flex: none; display: grid; place-items: center; width: 44px; border-radius: 12px; background: #e6dccb; color: var(--color-text); }
+.home svg { width: 24px; fill: currentColor; }
+.top-line { display: flex; gap: .4rem; max-width: 36rem; }
+.top-line .pages { flex: 1; min-width: 0; }
 .pages a:not([aria-current]):active { background: rgb(255 255 255 / .6); }
 .pages [aria-current] { background: var(--color-accent); color: #fff; font-weight: 700; }
 /* See progress: everything sorted so far, one row per rating. */

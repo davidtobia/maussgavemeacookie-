@@ -439,7 +439,7 @@
   let swap = false;
   function fresh(on) { $('start').classList.toggle('fresh', on); swap = on; drawTitle(); }
   function drawTitle() {
-    $('start-title').textContent = !$('start').classList.contains('fresh') ? 'Sort Pokemon' : state.by === 'gen' ? 'Choose Your Generation' : 'Choose Your Game';
+    $('start-title').textContent = state.by === 'gen' ? 'Choose Your Generation' : 'Choose Your Game';
   }
   function openStart() {
     playing = false;
@@ -488,6 +488,7 @@
     if (ids.length) PokemonFinale.play({ state: shown, ids, title: PokemonStore.packName(shown), note: `${ids.length.toLocaleString('en-US')} of ${pool().length.toLocaleString('en-US')}` });
   }
   $('finish-booth').addEventListener('click', () => PokemonBooth.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
+  $('finish-share').addEventListener('click', () => PokemonStore.openShare());
   $('finish-next').addEventListener('click', () => playGen(PokemonProgress.nextGen(state)));
   // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.
   function preview() {
@@ -530,7 +531,7 @@
     if (state.scale !== scale) openStart();   // another device switched scales
   };
   addEventListener('pageshow', e => { if (e.persisted) { if (playing) resume(); else openStart(); } });
-  addEventListener('hashchange', () => PokemonStore.receive(loaded));
+  addEventListener('hashchange', () => { if (location.hash === '#home') location.reload(); else PokemonStore.receive(loaded); });
 
   $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); fresh(true); });
 

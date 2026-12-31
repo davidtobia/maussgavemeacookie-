@@ -523,6 +523,12 @@
       `${title} (${ids.length})\n${ids.map(id => POKEMON[id - 1][0]).join(', ')}`).join('\n\n') || 'Nothing sorted yet.', 'Lists copied.');
   });
   $('reset').addEventListener('click', () => {
+    const d = PokemonStore.dialog('Clear all my choices?',
+      make('p', { textContent: 'This clears your ratings and categories here and in your save link. Your top fives stay.' }),
+      PokemonStore.button('Clear all', 'main-button', () => { d.close(); clearAll(); }),
+      PokemonStore.button('Cancel', 'plain wide', () => d.close()));
+  });
+  function clearAll() {
     remember();
     state.ratings = {};
     state.tiers = {};
@@ -530,7 +536,7 @@
     refreshAll();
     save();
     say('Cleared. Undo is at the top of the page until you close it.');
-  });
+  }
 
   /* ---------- keeping progress ---------- */
   const reload = () => {
