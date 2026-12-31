@@ -18,6 +18,10 @@ const PokemonStore = (() => {
     ['Bug', '#5f7012'], ['Ghost', '#5d4a86'], ['Steel', '#57667a'], ['Fire', '#b8480f'], ['Water', '#2b62b8'], ['Grass', '#33752f'],
     ['Electric', '#8a6a00'], ['Psychic', '#b8325f'], ['Ice', '#23757a'], ['Dragon', '#5334c0'], ['Dark', '#54443a'], ['Fairy', '#a8457a']];
 
+  const COLOR_NAMES = ['Red', 'Pink', 'Purple', 'Blue', 'Green', 'Yellow', 'Brown', 'White', 'Gray', 'Black'];
+  const COLOR_AT = [9, 3, 6, 8, 4, 1, 2, 0, 7, 5];   // data color 1-10 to its place in COLOR_NAMES
+  const colorOf = id => COLOR_AT[POKEMON[id - 1][9] - 1];
+
   const make = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
     el.append(...kids);
@@ -439,5 +443,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
+  return { KEY, LISTS_KEY, saveLists, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
 })();

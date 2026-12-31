@@ -387,7 +387,7 @@
   function openStart() {
     playing = false;
     stay(false);
-    if ($('board').open) $('board').close();
+    PokemonProgress.close();
     current = 0;
     state = PokemonStore.load();
     $('finish').hidden = $('play').hidden = true;
@@ -418,32 +418,14 @@
   }
 
   /* ---------- see progress ---------- */
-  $('see').addEventListener('click', () => {
-    state = PokemonStore.load();
-    const ids = pool(), rated = marks(state);
-    $('board-title').textContent = `${ids.filter(id => rated[id]).length.toLocaleString('en-US')} of ${ids.length.toLocaleString('en-US')}`;
-    $('board-rows').replaceChildren(...Object.entries(labels(state)).map(([r, label]) => {
-      const mine = ids.filter(id => rated[id] === r);
-      const faces = mine.map(id => {
-        const face = small(id);
-        face.title = POKEMON[id - 1][0];
-        face.setAttribute('role', 'img');
-        face.setAttribute('aria-label', POKEMON[id - 1][0]);
-        return face;
-      });
-      const row = make('div', { className: 'rank' }, make('div', { title: label }, icon(r), make('small', { textContent: mine.length })), make('p', {}, ...faces));
-      row.dataset.rating = r;
-      return row;
-    }));
-    $('board').showModal();
-    $('board').scrollTop = 0;
-  });
-  PokemonPicture.button($('board-picture'), () => {
-    const ids = pool(), rated = marks(state), title = PokemonStore.packName(state);
-    return [PokemonPicture.board(title, $('board-title').textContent, Object.keys(labels(state)).map(mark => ({ mark, ids: ids.filter(id => rated[id] === mark) }))), title];
-  });
-  $('board-close').addEventListener('click', () => $('board').close());
-  $('board').addEventListener('click', e => { if (e.target === $('board')) $('board').close(); });
+  $('see').addEventListener('click', () => PokemonProgress.open({ main: 'Back to game', pick: n => {
+    change(s => { s.by = 'gen'; s.gens = [n]; });
+    trip.met = [];
+    skipped.clear();
+    if (!waiting().length) return openStart();
+    openPlay();
+    travel(true);
+  } }));
 
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=10">
-  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=10">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=12">
+  <link rel="stylesheet" href="../../css/posts/pokemon-sorter.css?v=12">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
@@ -28,6 +28,7 @@
       <button type="button" id="open-more" class="plain">More</button>
     </div>
     <div class="views" id="views" role="group" aria-label="Show"></div>
+    <div class="done-bar" id="done-bar" role="progressbar" aria-label="Sorted" aria-valuemin="0"><div></div></div>
   </header>
 
   <p class="notice" id="notice" hidden>This browser isn't keeping your choices. Tap Save and copy your link before you leave.</p>
@@ -51,9 +52,10 @@
       <button type="button" data-scale="thumbs">Thumbs</button>
       <button type="button" data-scale="tiers">Tiers</button>
     </div>
+    <button type="button" class="plain" id="see-progress">See progress</button>
   </div>
   <main id="grid"></main>
-  <p class="empty" id="empty" hidden></p>
+  <div class="empty" id="empty" hidden><p id="empty-text"></p><button type="button" class="wide-button" id="see-results">See progress</button></div>
 
   <footer class="tools">
     <p class="hint" id="hint" role="status"></p>
@@ -114,7 +116,6 @@
     <h2 id="more-title">More</h2>
     <label class="check"><input type="checkbox" id="show-names"> Show names under the icons</label>
     <button type="button" class="wide-button" id="rest-meh"></button>
-    <button type="button" class="wide-button" id="picture">Save picture of my ratings</button>
     <button type="button" class="wide-button" id="copy-list">Copy my lists as text</button>
     <textarea id="list-text" rows="4" aria-label="My lists" readonly hidden></textarea>
     <button type="button" class="wide-button danger" id="reset">Clear all my choices</button>
@@ -123,9 +124,10 @@
     <button type="button" class="main-button" data-close>Done</button>
   </dialog>
 
-  <script src="data.js?v=10"></script>
-  <script src="../../js/posts/pokemon-store.js?v=10"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=10"></script>
-  <script src="../../js/posts/pokemon-sorter.js?v=10"></script>
+  <script src="data.js?v=12"></script>
+  <script src="../../js/posts/pokemon-store.js?v=12"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=12"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=12"></script>
+  <script src="../../js/posts/pokemon-sorter.js?v=12"></script>
 </body>
 </html>

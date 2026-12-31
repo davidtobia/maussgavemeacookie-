@@ -63,17 +63,6 @@ header .pages { pointer-events: auto; }
 @media (max-width: 420px) { .bar .progress { grid-template-columns: 1fr; justify-items: center; gap: 0; } .progress .track { width: 100%; } }
 .progress .track, .progress .track span { display: block; }
 .see { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* See progress: everything sorted so far, one row per rating. */
-#board { max-height: 94dvh; }
-.rank { display: grid; grid-template-columns: 52px 1fr; margin-bottom: 6px; border-radius: 10px; overflow: hidden; background: #fff; }
-.rank > div { display: grid; place-content: center; justify-items: center; min-height: 60px; background: var(--c); color: #fff; font-size: 1.35rem; }
-.rank svg { width: 26px; height: 26px; fill: currentColor; }
-.rank > div small { font-size: .8rem; font-weight: 600; }
-.rank[data-rating=up] { --c: var(--up); }
-.rank[data-rating=meh] { --c: var(--meh); }
-.rank[data-rating=down] { --c: var(--down); }
-.rank p { display: flex; flex-wrap: wrap; align-content: center; margin: 0; padding: 4px; }
-.rank i { width: 48px; height: 48px; margin: 0 -3px; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 1536px auto no-repeat; }
 .track { height: 5px; border-radius: 5px; background: rgb(255 255 255 / .25); overflow: hidden; }
 #progress-fill, .pack .track div { height: 100%; width: 0; background: #f4c553; transition: width .3s; }
 .plate { width: fit-content; max-width: 100%; margin: .45rem auto 0; padding: .4rem 1.25rem .6rem; border-radius: 14px; background: rgb(250 246 239 / .94); text-align: center; }
@@ -129,5 +118,4 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
   .gone { transition-duration: .01s; }
 }
 .plate:has(h1:empty) { visibility: hidden; }
-@media (min-width: 700px) { #board { width: 44rem; } }
 @media (max-width: 360px) { .bar .progress { padding: .2rem .25rem; font-size: .72rem; } .bar button { padding: 0 .45rem; } }

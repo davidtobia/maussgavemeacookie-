@@ -1,5 +1,5 @@
 /* Pokemon sorter: written for a phone first, widened at the bottom of the file. */
-body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding-bottom: 9.5rem; }
+body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding-bottom: 11rem; }
 
 .top { position: sticky; top: 0; z-index: 2; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: calc(.5rem + env(safe-area-inset-top)) .75rem 0; }
 .top-row { display: flex; align-items: center; gap: .5rem; margin: .5rem 0 0; }
@@ -14,22 +14,28 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding
 .views { margin: 0 -.75rem; padding: 0 .75rem; }
 .views button { flex: none; min-height: 44px; padding: 0 .6rem; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--color-text-light); white-space: nowrap; }
 .views button[aria-pressed=true] { color: var(--color-text); font-weight: 700; border-color: var(--color-accent); }
+.done-bar { height: 4px; margin: 0 -.75rem; background: var(--color-border); }
+.done-bar div { height: 100%; width: 0; background: var(--up); transition: width .35s ease-out; }
 .views b { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .notice { margin: .75rem; padding: .75rem; background: var(--down-bg); border-radius: 8px; }
 .order-bar label { white-space: nowrap; }
 .order-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .75rem 0; font-size: .95rem; }
 .order-bar #search { min-width: 8rem; }
+#see-progress { margin-left: auto; }
 #tidy { order: 1; flex-basis: 100%; text-align: left; padding: 0; }
 .order-bar select { width: 8.6rem; min-height: 44px; padding: 0 .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; color: inherit; font: 600 1rem var(--font-sans); }
 .group-bar { padding: .25rem .25rem 0; }
+.empty button { max-width: 16rem; margin: 1rem auto 0; color: var(--color-text); }
 .empty { padding: 3rem 1.5rem; text-align: center; color: var(--color-text-light); }
 
 main { padding: 0 .5rem; }
 main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; }
 .mon { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: relative; min-width: 0; padding: 2px 1px 4px; border: 1px solid transparent; border-radius: 8px; background: var(--color-background-alt); overflow: hidden; }
-.mon i { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 2048px auto no-repeat; }
+.mon.left { visibility: hidden; }
+.flying { position: fixed; z-index: 5; pointer-events: none; }
+.mon i, .flying { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 2048px auto no-repeat; }
 .mon span { display: block; font-size: .69rem; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .no-names .mon span { display: none; }
 .mon svg { display: none; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 4px; border-radius: 50%; fill: #fff; }
@@ -51,6 +57,12 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .tool-row { margin: 0 -.75rem; padding: 3px .75rem; }
 .tool-row button { flex: none; min-width: 66px; max-width: 9rem; min-height: 56px; padding: .3rem .6rem; display: grid; place-items: center; gap: 2px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-background); font-size: .8rem; }
 .tool-row button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-row { padding-top: 11px !important; }
+.tool-row small { font-size: .78rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+/* Cards showing behind a pile. */
+.tool-row [data-pile="1"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c); }
+.tool-row [data-pile="2"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c), 0 -7px 0 -3px var(--color-background), 0 -7px 0 -2px var(--c); }
+.tool-row [data-pile="3"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c), 0 -7px 0 -3px var(--color-background), 0 -7px 0 -2px var(--c), 0 -10px 0 -4px var(--color-background), 0 -10px 0 -3px var(--c); }
 .tool-row svg { width: 24px; height: 24px; fill: var(--c); }
 .tool-row em { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
 .tool-row [data-tool=look] { --c: var(--color-text); min-width: 58px; }

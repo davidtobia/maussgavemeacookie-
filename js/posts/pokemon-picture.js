@@ -1,6 +1,6 @@
 /* Draws ratings, groups and top lists as a picture to keep or send. */
 const PokemonPicture = (() => {
-  const { icon } = PokemonStore;
+  const { icon, labels, marks, make } = PokemonStore;
   const W = 1080, EDGE = 48, CELL = 64;   // CELL: one Pokemon in icons.webp
   const COLORS = { up: '#2f6b3c', meh: '#6b5a1e', down: '#9a2f2f', S: '#b3282d', A: '#b8530f', B: '#8a6d00', C: '#2f6b3c', D: '#2b5fa8', F: '#6b4a8a' };
   const PAPER = '#faf6ef', INK = '#241d16', SOFT = '#6a5e52', ACCENT = '#a8421f';
@@ -127,5 +127,54 @@ const PokemonPicture = (() => {
     try { await save(...made); } catch { PokemonStore.toast('Couldn\u2019t make the picture. Try again.'); }
     b.disabled = false;
   });
-  return { board, top, button };
+  // groups: [[title, [{ name, total, share }]]], from PokemonProgress.
+  async function stats(title, note, names, groups) {
+    const type = await fonts(), ROW = 62, HEAD = 84, FILLS = ['#1f6b3a', '#cfc5b4', '#e07a5f'];
+    const [canvas, c] = sheet(262 + groups.reduce((n, [t, lines]) => n + (t ? HEAD : 0) + lines.length * ROW, 0) + EDGE);
+    heading(c, type, title, note);
+    let x = EDGE, y = 214;
+    names.forEach((name, i) => {
+      c.fillStyle = FILLS[i];
+      c.fillRect(x, y - 13, 26, 26);
+      write(c, name, x + 38, y + 1, 260, 30, 600, type.body, INK);
+      x += 38 + c.measureText(name).width + 44;
+    });
+    y += 48;
+    groups.forEach(([t, lines]) => {
+      if (t) { write(c, t, EDGE, y + 50, W, 40, 700, type.head, INK); y += HEAD; }
+      lines.forEach(l => {
+        const mid = y + ROW / 2, from = 420, wide = W - EDGE - 100 - from;
+        write(c, l.name, EDGE, mid, 270, 32, 600, type.body, INK);
+        c.textAlign = 'right';
+        write(c, l.share[0] + '%', from - 16, mid, 90, 30, 700, type.body, INK);
+        write(c, l.share[2] + '%', W - EDGE, mid, 90, 30, 700, type.body, INK);
+        c.textAlign = 'left';
+        let at = from;
+        l.counts.forEach((n, i) => {
+          const w = n / l.total * wide;
+          c.fillStyle = FILLS[i];
+          if (n) c.fillRect(at, mid - 13, Math.max(2, w - 3), 26);
+          at += w;
+        });
+        y += ROW;
+      });
+    });
+    return canvas;
+  }
+
+  // The same thing on the page: one row per rating.
+  const rows = (state, ids) => Object.entries(labels(state)).map(([r, label]) => {
+    const mine = ids.filter(id => marks(state)[id] === r);
+    const faces = mine.map(id => {
+      const face = make('i', { title: POKEMON[id - 1][0] });
+      face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
+      face.setAttribute('role', 'img');
+      face.setAttribute('aria-label', POKEMON[id - 1][0]);
+      return face;
+    });
+    const row = make('div', { className: 'rank' }, make('div', { title: label }, icon(r), make('small', { textContent: mine.length })), make('p', {}, ...faces));
+    row.dataset.rating = r;
+    return row;
+  });
+  return { board, stats, rows, top, button };
 })();

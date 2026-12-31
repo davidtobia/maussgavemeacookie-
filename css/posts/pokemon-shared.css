@@ -57,3 +57,47 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .pages a { display: grid; place-items: center; min-height: 42px; border-radius: 9px; color: var(--color-text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .pages a:not([aria-current]):active { background: rgb(255 255 255 / .6); }
 .pages [aria-current] { background: var(--color-accent); color: #fff; font-weight: 700; }
+/* See progress: everything sorted so far, one row per rating. */
+.progress-screen { max-height: 94dvh; height: 94dvh; }
+.progress-screen h2 { margin: .9rem 0 .6rem; }
+.progress-panel { min-height: calc(94dvh - 17rem); }
+.three { grid-template-columns: repeat(3, 1fr); }
+.three button + button { border-left: 1px solid var(--color-accent); }
+/* Generations: a check once everyone in it is sorted. */
+.gen { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: .2rem .7rem; width: 100%; min-height: 60px; margin-bottom: 6px; padding: .5rem .8rem .6rem .6rem; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; text-align: left; }
+.gen > b { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--color-border); border-radius: 50%; color: #fff; font-size: 1.15rem; line-height: 1; }
+.gen strong { margin-right: .45rem; }
+.gen small { color: var(--color-text-light); font-size: .85rem; }
+.gen-count { font-variant-numeric: tabular-nums; }
+.gen-track { grid-column: 2 / -1; height: 5px; border-radius: 5px; background: var(--color-border); overflow: hidden; }
+.gen-track span { display: block; height: 100%; background: var(--up); }
+.gen.full { border-color: var(--up); background: var(--up-bg); }
+.gen.full > b { border-color: var(--up); background: var(--up); }
+.gen.just > b { animation: stamp .55s .25s ease-out backwards; }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.6) rotate(-25deg); } 60% { opacity: 1; transform: scale(.88); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gen.just > b { animation: none; } }
+/* Stats: share liked on the left, share disliked on the right, for each kind. */
+.progress-panel h3 { margin: 1.2rem 0 .3rem; }
+.stat-key { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: 0 0 .5rem; font-size: .9rem; }
+.stat-key span { display: flex; align-items: center; gap: .4rem; }
+.stat-key i { width: 14px; height: 14px; border-radius: 3px; background: #1f6b3a; }
+.stat-key span:nth-child(2) i, .stat-bar .side1 { background: #cfc5b4; }
+.stat-key span:nth-child(3) i, .stat-bar .side2 { background: #e07a5f; }
+.stat { display: grid; grid-template-columns: minmax(0, 7rem) 2.7rem 1fr 2.7rem; align-items: center; gap: .4rem; min-height: 44px; }
+.stat-name { font-weight: 600; line-height: 1.2; }
+.stat-name small { display: block; color: var(--color-text-light); font-size: .78rem; font-weight: 400; }
+.stat-share { font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.stat-bar { display: flex; gap: 2px; height: 16px; border-radius: 4px; overflow: hidden; }
+.stat-bar span { flex-basis: 0; background: #1f6b3a; }
+.rank { display: grid; grid-template-columns: 52px 1fr; margin-bottom: 6px; border-radius: 10px; overflow: hidden; background: #fff; }
+.rank > div { display: grid; place-content: center; justify-items: center; min-height: 60px; background: var(--c); color: #fff; font-size: 1.35rem; }
+.rank svg { width: 26px; height: 26px; fill: currentColor; }
+.rank > div small { font-size: .8rem; font-weight: 600; }
+.rank[data-rating=up] { --c: var(--up); }
+.rank[data-rating=meh] { --c: var(--meh); }
+.rank[data-rating=down] { --c: var(--down); }
+.rank p { display: flex; flex-wrap: wrap; align-content: center; margin: 0; padding: 4px; }
+.rank i { width: 48px; height: 48px; margin: 0 -3px; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 1536px auto no-repeat; }
+@media (min-width: 700px) { .progress-screen { width: 44rem; height: 88dvh; } }
+.progress-screen .main-button { box-shadow: 0 1.2rem 0 .4rem var(--color-background); }
+@media (max-width: 360px) { .three button { font-size: .88rem; } }

@@ -1,7 +1,7 @@
 /* Pokemon sorter. Pick what a tap does at the bottom, then tap icons.
    Choices are kept by PokemonStore, which the game shares. */
 (() => {
-  const { labels, marks, REGIONS, COLORS, TYPES, make, icon } = PokemonStore;
+  const { labels, marks, REGIONS, COLORS, TYPES, COLOR_NAMES, colorOf, make, icon } = PokemonStore;
   const $ = id => document.getElementById(id);
 
   let state = PokemonStore.load();
@@ -14,7 +14,7 @@
   }
 
   let tool = 'up';
-  let view = 'all';
+  let view = 'none';
   const history = [];
   const remember = () => {
     history.push(JSON.stringify([state.ratings, state.groups, state.tiers]));
@@ -34,15 +34,13 @@
   });
 
   // Each order lists its headings and says which heading a Pokemon goes under.
-  const COLOR_NAMES = ['Red', 'Pink', 'Purple', 'Blue', 'Green', 'Yellow', 'Brown', 'White', 'Gray', 'Black'];
-  const COLOR_AT = [9, 3, 6, 8, 4, 1, 2, 0, 7, 5];   // data color 1-10 to its place in COLOR_NAMES
   const ORDERS = {
     number: { heads: REGIONS.map((r, i) => `Generation ${i + 1}: ${r}`), under: id => POKEMON[id - 1][1] - 1 },
     rating: {
       get heads() { return [...Object.values(labels(state)), 'Not sorted yet']; },
       under: id => { const keys = Object.keys(labels(state)), at = keys.indexOf(marks(state)[id]); return at < 0 ? keys.length : at; }
     },
-    color: { heads: COLOR_NAMES, under: id => COLOR_AT[POKEMON[id - 1][9] - 1] },
+    color: { heads: COLOR_NAMES, under: colorOf },
     type: { heads: TYPES.map(t => t[0]), under: id => POKEMON[id - 1][3][0] },
     name: { heads: [''], under: () => 0, compare: (a, b) => POKEMON[a - 1][0].localeCompare(POKEMON[b - 1][0]) }
   };
@@ -78,12 +76,14 @@
     return state.by === 'gen' ? state.gens.includes(gen) : games.some(g => state.games.includes(g));
   };
   const pool = () => POKEMON.map((_, i) => i + 1).filter(included);
+  const left = () => pool().filter(id => !marks(state)[id]).length;
   const inView = (id, v) => v === 'all' || (v === 'none' ? !marks(state)[id]
     : labels(state)[v] ? marks(state)[id] === v : !!groupOf(v)?.members.includes(id));
 
   // Which icons are on screen. Not re-run on each tap, so icons never jump under a thumb.
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function refreshGrid() {
+    settled();
     arrange();
     const q = plainText($('search').value.trim());
     let shown = 0;
@@ -94,14 +94,15 @@
     });
     sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
     $('empty').hidden = shown > 0;
-    $('empty').textContent = !pool().length ? 'No Pokémon selected yet. Use the button at the top left to choose some.'
+    $('see-results').hidden = !(pool().length && !q && view === 'none');
+    $('empty-text').textContent = !pool().length ? 'No Pokémon selected yet. Use the button at the top left to choose some.'
       : q ? 'No match in this view.' : view === 'none' ? 'Everything here is sorted.' : 'Nothing here yet.';
   }
 
   function refreshBars() {
     const ids = pool();
-    const views = [['all', 'All'], ['none', 'Unsorted'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
-    if (!views.some(([v]) => v === view)) view = 'all';
+    const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
+    if (!views.some(([v]) => v === view)) view = left() ? 'none' : 'all';
     if (tool !== 'look' && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
@@ -112,12 +113,18 @@
       if (g) b.style.setProperty('--c', g.color);
       b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && !g && t !== 'look' ? [] : [make('span', { textContent: label })]));
       b.setAttribute('aria-label', label);
+      if (t === 'look') return;
+      // Each rating or group is a pile: a count, and up to three cards showing behind.
+      const size = ids.filter(id => inView(id, t)).length;
+      b.append(make('small', { textContent: size }));
+      b.dataset.pile = size > 30 ? 3 : size > 8 ? 2 : size ? 1 : 0;
+      b.setAttribute('aria-label', `${label}, ${size}`);
     });
     if (!$('add-group')) {
       $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Group' }));
     } else $('tools').append($('add-group'));
 
-    $('open-filter').textContent = PokemonStore.packName(state) || 'Choose Pokémon';
+    $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
     $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
       : `Tap to ${state.scale === 'tiers' ? 'put in ' + labels(state)[tool] : 'mark ' + labels(state)[tool].toLowerCase()}. Hold to see its card.`;
     $('order').value = state.order;
@@ -125,9 +132,12 @@
     $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
-    const left = ids.filter(id => !marks(state)[id]).length;
-    $('rest-meh').textContent = `Mark the ${left} unsorted as neutral`;
-    $('rest-meh').disabled = !left;
+    const todo = left(), bar = $('done-bar');
+    bar.firstElementChild.style.width = `${ids.length ? (ids.length - todo) / ids.length * 100 : 0}%`;
+    bar.setAttribute('aria-valuemax', ids.length);
+    bar.setAttribute('aria-valuenow', ids.length - todo);
+    $('rest-meh').textContent = `Mark the ${todo} unsorted as neutral`;
+    $('rest-meh').disabled = !todo;
     $('rest-meh').hidden = state.scale === 'tiers';
     document.querySelectorAll('[data-scale]').forEach(b => b.setAttribute('aria-pressed', b.dataset.scale === state.scale));
     $('filter-done').textContent = `Show ${ids.length} Pokémon`;
@@ -162,7 +172,7 @@
   });
   // Put a rating or group on one Pokemon, or take it off if it is already there.
   function mark(id, tool) {
-    const group = groupOf(tool);
+    const group = groupOf(tool), before = left();
     remember();
     if (group) {
       const at = group.members.indexOf(id);
@@ -172,7 +182,81 @@
     paint(id);
     refreshBars();
     save();
+    react(id, tool, group ? group.members.includes(id) : marks(state)[id] === tool);
+    if (before && !left()) { finishDue = true; lastMarked = id; setTimeout(finish, calm.matches ? 0 : 750); }
   }
+
+  /* ---------- clearing the board ----------
+     A Pokemon that no longer belongs in this view flies to its pile and leaves a gap. The gaps
+     close once tapping pauses, so nothing moves under a thumb that is still going. */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let gapTimer;
+  const gaps = () => $('grid').querySelectorAll('.left');
+  function closeSoon() { clearTimeout(gapTimer); if (gaps().length) gapTimer = setTimeout(closeGaps, 600); }
+  function settled() { clearTimeout(gapTimer); gaps().forEach(c => c.classList.remove('left')); }
+  function react(id, tool, added) {
+    const cell = cells[id], leaving = !inView(id, view);
+    const pile = [...$('tools').children].find(b => b.dataset.tool === tool);
+    if (!calm.matches && !document.querySelector('dialog[open]')) {
+      if (added && leaving) fly(cell, pile);
+      else {
+        cell.animate({ transform: ['scale(.9)', 'scale(1.08)', 'none'] }, { duration: 220, easing: 'ease-out' });
+        if (added) bump(pile);
+      }
+    }
+    cell.classList.toggle('left', leaving);
+    closeSoon();
+  }
+  const bump = pile => pile?.animate({ transform: ['none', 'translateY(-5px) scale(1.09)', 'none'] }, { duration: 240, easing: 'ease-out' });
+  function fly(cell, pile) {
+    const from = cell.querySelector('i').getBoundingClientRect(), to = pile.getBoundingClientRect();
+    const sprite = make('i', { className: 'flying' });
+    sprite.style.cssText = `left:${from.x}px;top:${from.y}px;background-position:${cell.querySelector('i').style.backgroundPosition}`;
+    document.body.append(sprite);
+    const x = Math.max(20, Math.min(innerWidth - 20, to.x + to.width / 2)) - from.x - 32, y = to.y + to.height / 2 - from.y - 32;
+    sprite.animate([
+      { transform: 'none', easing: 'ease-out' },
+      { transform: `translate(${x * .12}px, -26px) scale(1.2)`, offset: .3, easing: 'ease-in' },
+      { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: .7 }
+    ], { duration: 430 }).finished.catch(() => {}).then(() => { sprite.remove(); bump(pile); });
+  }
+  function closeGaps() {
+    if (!gaps().length || document.querySelector('dialog[open]')) return;
+    const near = () => [...$('grid').querySelectorAll('.mon:not([hidden]):not(.left), h2')]
+      .map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.bottom > -100 && r.top < innerHeight + 300);
+    const was = calm.matches ? [] : near();
+    gaps().forEach(c => { c.hidden = true; });
+    settled();
+    sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
+    if (sections.every(s => s.hidden)) return refreshGrid();
+    was.forEach(([el, r]) => {
+      const now = el.getBoundingClientRect(), x = r.x - now.x, y = r.y - now.y;
+      if (now.width && (x || y)) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration: 260, easing: 'ease-out' });
+    });
+  }
+  $('grid').addEventListener('pointerdown', () => clearTimeout(gapTimer));
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, closeSoon));
+  addEventListener('scroll', closeSoon, { passive: true });
+
+  /* ---------- finishing a set ---------- */
+  let finishDue = false, lastMarked = 0;
+  function finish() {
+    if (!finishDue || document.querySelector('dialog[open]')) return;
+    finishDue = false;
+    if (!left()) seeProgress(state.by === 'gen' ? 'gens' : 'sorted', state.by === 'gen' && state.gens.includes(POKEMON[lastMarked - 1][1]) ? POKEMON[lastMarked - 1][1] : 0);
+  }
+  function seeProgress(tab, just = 0) {
+    PokemonProgress.open({ tab, just, main: 'Close', pick: n => {
+      state.by = 'gen';
+      view = 'none';
+      setPicked([n]);
+      if (!left()) { view = 'all'; refreshAll(); }
+      scrollTo(0, 0);
+    } }).addEventListener('close', closeSoon);
+  }
+  $('see-results').addEventListener('click', () => seeProgress('gens'));
+  $('see-progress').addEventListener('click', () => seeProgress('gens'));
+  $('card-dialog').addEventListener('close', () => { finish(); closeSoon(); });
 
   /* ---------- the card ---------- */
   let cardId = 0;
@@ -337,15 +421,15 @@
       ? 'A generation is the set of new Pokémon added in one era of the games. Turning one off never loses your choices.'
       : 'Shows every Pokémon in that game\u2019s own Pokédex, including expansions. Many appear in more than one game.';
     const options = byGen
-      ? REGIONS.map((r, i) => [i + 1, `Generation ${i + 1}: ${r}`, POKEMON.filter(p => p[1] === i + 1).length])
-      : POKEMON_GAMES.map(([name], i) => [i, name, POKEMON.filter(p => p[2].includes(i)).length]);
+      ? REGIONS.map((r, i) => [i + 1, `Generation ${i + 1}: ${r}`, POKEMON.map((_, j) => j + 1).filter(id => POKEMON[id - 1][1] === i + 1)])
+      : POKEMON_GAMES.map(([name], i) => [i, name, POKEMON.map((_, j) => j + 1).filter(id => POKEMON[id - 1][2].includes(i))]);
     const picked = byGen ? state.gens : state.games;
-    $('options').replaceChildren(...options.map(([value, label, count]) => {
+    $('options').replaceChildren(...options.map(([value, label, ids]) => {
       const box = make('input', { type: 'checkbox', checked: picked.includes(value) });
       box.addEventListener('change', () => {
         setPicked(box.checked ? [...current(), value].sort((a, b) => a - b) : current().filter(v => v !== value));
       });
-      return make('label', {}, box, label, make('span', { textContent: count }));
+      return make('label', {}, box, label, make('span', { textContent: ids.length + (ids.every(id => marks(state)[id]) ? ' \u2713' : '') }));
     }));
   }
   const current = () => state.by === 'gen' ? state.gens : state.games;
@@ -425,12 +509,6 @@
     save();
     say('Done. Undo is at the top of the page.');
   });
-  PokemonPicture.button($('picture'), () => {
-    const ids = pool(), rated = marks(state), done = ids.filter(id => rated[id]).length;
-    if (!done) { say('Nothing sorted yet.'); return; }
-    return [PokemonPicture.board(PokemonStore.packName(state), `${done} of ${ids.length}`,
-      Object.keys(labels(state)).map(mark => ({ mark, ids: ids.filter(id => rated[id] === mark) }))), PokemonStore.packName(state)];
-  });
   PokemonPicture.button($('group-picture'), () => {
     const { name, members } = groupOf(view), ids = [...members].sort((a, b) => a - b);
     return ids.length && [PokemonPicture.board(name, String(ids.length), [{ ids }]), name];
@@ -463,6 +541,7 @@
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
   addEventListener('hashchange', () => PokemonStore.receive(reload));
 
+  if (!left()) view = 'all';
   refreshAll();
   $('notice').hidden = PokemonStore.canKeep();
   PokemonStore.start(reload, drawSave);
