@@ -1,0 +1,90 @@
+/* Pokemon sorter: written for a phone first, widened at the bottom of the file. */
+:root {
+  --up: #2f6b3c; --up-bg: #d9ead6;
+  --meh: #6b5a1e; --meh-bg: #f3e6b5;
+  --down: #9a2f2f; --down-bg: #f3d3cd;
+}
+[hidden] { display: none !important; }
+body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding-bottom: 9.5rem; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+
+.top { position: sticky; top: 0; z-index: 2; background: var(--color-background); border-bottom: 1px solid var(--color-border); padding: calc(.5rem + env(safe-area-inset-top)) .75rem 0; }
+.top-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+.top h1 { font-size: 1.35rem; margin: 0 auto 0 0; white-space: nowrap; }
+.plain { min-height: 44px; padding: 0 .6rem; background: none; border: 0; color: var(--color-accent); font-weight: 600; }
+.plain:disabled { color: var(--color-text-light); opacity: .55; cursor: default; }
+.filter-button, #search { flex: 1 1 0; min-width: 0; min-height: 44px; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; padding: 0 .75rem; }
+.filter-button { text-align: left; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.filter-button::after { content: ' \25BE'; color: var(--color-accent); }
+
+.views, .tool-row { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
+.views::-webkit-scrollbar, .tool-row::-webkit-scrollbar { display: none; }
+.views { margin: 0 -.75rem; padding: 0 .75rem; }
+.views button { flex: none; min-height: 44px; padding: 0 .6rem; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--color-text-light); white-space: nowrap; }
+.views button[aria-pressed=true] { color: var(--color-text); font-weight: 700; border-color: var(--color-accent); }
+.views b { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.notice { margin: .75rem; padding: .75rem; background: var(--down-bg); border-radius: 8px; }
+.group-bar { padding: .25rem .25rem 0; }
+.empty { padding: 3rem 1.5rem; text-align: center; color: var(--color-text-light); }
+
+main { padding: 0 .5rem; }
+main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
+.cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; }
+.mon { position: relative; min-width: 0; padding: 2px 1px 4px; border: 1px solid transparent; border-radius: 8px; background: var(--color-background-alt); overflow: hidden; }
+.mon i { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp) 0 0 / 2048px auto no-repeat; }
+.mon span { display: block; font-size: .69rem; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.no-names .mon span { display: none; }
+.mon svg { display: none; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 4px; border-radius: 50%; fill: #fff; }
+.mon[data-rating] svg { display: block; }
+.mon[data-rating=up] { background: var(--up-bg); border-color: var(--up); }
+.mon[data-rating=up] svg { background: var(--up); }
+.mon[data-rating=meh] { background: var(--meh-bg); border-color: var(--meh); }
+.mon[data-rating=meh] svg { background: var(--meh); }
+.mon[data-rating=down] { background: var(--down-bg); border-color: var(--down); }
+.mon[data-rating=down] svg { background: var(--down); }
+.mon[data-rating=down] i { opacity: .55; }
+.dots { position: absolute; top: 4px; left: 4px; display: grid; gap: 2px; }
+.dots u { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; }
+
+.tools { position: fixed; inset: auto 0 0; z-index: 2; background: #fff; border-top: 1px solid var(--color-border); padding: .4rem .75rem calc(.6rem + env(safe-area-inset-bottom)); }
+.hint { font-size: .85rem; color: var(--color-text-light); margin-bottom: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tool-row { margin: 0 -.75rem; padding: 3px .75rem; }
+.tool-row button { flex: none; min-width: 66px; max-width: 9rem; min-height: 56px; padding: .3rem .6rem; display: grid; place-items: center; gap: 2px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-background); font-size: .8rem; }
+.tool-row button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tool-row svg { width: 24px; height: 24px; fill: var(--c); }
+.tool-row em { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+.tool-row [data-tool=up] { --c: var(--up); } .tool-row [data-tool=meh] { --c: var(--meh); } .tool-row [data-tool=down] { --c: var(--down); }
+.tool-row button[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 700; }
+.tool-row button[aria-pressed=true] svg { fill: #fff; }
+.tool-row button[aria-pressed=true] em { background: #fff; }
+.tool-row .add { border-style: dashed; color: var(--color-accent); font-weight: 600; }
+
+dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; overflow-y: auto; border: 0; border-radius: 16px 16px 0 0; background: var(--color-background); color: var(--color-text); padding: 1.25rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+dialog::backdrop { background: rgb(36 29 22 / .5); }
+dialog h2 { font-size: 1.4rem; margin-bottom: .75rem; }
+dialog h3 { font-size: 1.1rem; margin: 1.25rem 0 .25rem; }
+dialog label { display: block; margin: .5rem 0 .25rem; }
+dialog input:not([type=checkbox]), textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+.small { font-size: .85rem; color: var(--color-text-light); margin: .4rem 0; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--color-accent); border-radius: 8px; overflow: hidden; }
+.switch button { min-height: 44px; border: 0; background: none; }
+.switch button[aria-pressed=true] { background: var(--color-accent); color: #fff; font-weight: 700; }
+.options { display: grid; gap: .4rem; margin-bottom: .75rem; }
+.options label, .check { display: flex; align-items: center; gap: .75rem; min-height: 48px; margin: 0; padding: .25rem .75rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; }
+.options span { margin-left: auto; color: var(--color-text-light); font-size: .85rem; }
+input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--color-accent); }
+.main-button, .wide-button { display: block; width: 100%; min-height: 48px; margin-top: .6rem; border-radius: 8px; font-weight: 600; }
+.main-button { position: sticky; bottom: 0; border: 0; background: var(--color-accent); color: #fff; }
+.wide-button { border: 1px solid var(--color-border); background: #fff; }
+.wide { width: 100%; }
+.danger { color: var(--down); }
+
+@media (min-width: 700px) {
+  .top, main, .group-bar, .tools { padding-left: max(1.5rem, calc(50vw - 36rem)); padding-right: max(1.5rem, calc(50vw - 36rem)); }
+  .cells { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  dialog { inset: 0; margin: auto; width: 30rem; height: fit-content; border-radius: 16px; }
+  .mon:hover { border-color: var(--color-text-light); }
+}
