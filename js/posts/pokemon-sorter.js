@@ -1,58 +1,13 @@
 /* Pokemon sorter. Pick what a tap does at the bottom, then tap icons.
-   Choices live in localStorage under KEY; a future game mode can share them. */
+   Choices are kept by PokemonStore, which the game shares. */
 (() => {
-  const KEY = 'pokemon-sorter-v1';
-  const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
-  const REGIONS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
-  const COLORS = ['#2b5fa8', '#8a3f9e', '#0f7580', '#b0511a', '#b03070', '#4b4fb5', '#5f6b18', '#6d5140'];
-  const TYPES = [['Normal', '#6b6b58'], ['Fighting', '#a8322b'], ['Flying', '#5a6fb0'], ['Poison', '#8a3d8c'], ['Ground', '#8a6420'], ['Rock', '#7a6a2c'],
-    ['Bug', '#5f7012'], ['Ghost', '#5d4a86'], ['Steel', '#57667a'], ['Fire', '#b8480f'], ['Water', '#2b62b8'], ['Grass', '#33752f'],
-    ['Electric', '#8a6a00'], ['Psychic', '#b8325f'], ['Ice', '#23757a'], ['Dragon', '#5334c0'], ['Dark', '#54443a'], ['Fairy', '#a8457a']];
+  const { RATINGS, REGIONS, COLORS, TYPES, make, icon } = PokemonStore;
   const $ = id => document.getElementById(id);
-  const make = (tag, props = {}, ...kids) => {
-    const el = Object.assign(document.createElement(tag), props);
-    el.append(...kids);
-    return el;
-  };
-  const icon = name => {
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('aria-hidden', 'true');
-    const use = document.createElementNS(NS, 'use');
-    use.setAttribute('href', '#i-' + name);
-    svg.append(use);
-    return svg;
-  };
 
-  /* ---------- saved state ---------- */
-  // Rebuild from untrusted JSON (storage or a pasted backup), keeping only what is valid.
-  function clean(raw) {
-    const s = { ratings: {}, groups: [], by: 'gen', gens: [1], games: [], names: true };
-    if (!raw || typeof raw !== 'object') return s;
-    const validId = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
-    for (const [id, r] of Object.entries(raw.ratings || {})) {
-      if (validId(+id) && Object.hasOwn(RATINGS, r)) s.ratings[+id] = r;
-    }
-    if (Array.isArray(raw.groups)) raw.groups.forEach(g => {
-      if (!g || typeof g.name !== 'string' || !g.name.trim() || !Array.isArray(g.members)) return;
-      s.groups.push({
-        id: 'g' + (s.groups.length + 1),
-        name: g.name.trim().slice(0, 24),
-        color: COLORS.includes(g.color) ? g.color : COLORS[s.groups.length % COLORS.length],
-        members: [...new Set(g.members.filter(validId))]
-      });
-    });
-    if (raw.by === 'game') s.by = 'game';
-    if (Array.isArray(raw.gens)) s.gens = raw.gens.filter(n => Number.isInteger(n) && n >= 1 && n <= 9);
-    if (Array.isArray(raw.games)) s.games = raw.games.filter(n => Number.isInteger(n) && POKEMON_GAMES[n]);
-    s.names = raw.names !== false;
-    return s;
-  }
-  let state;
-  try { state = clean(JSON.parse(localStorage.getItem(KEY))); } catch { state = clean(null); }
+  let state = PokemonStore.load();
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); $('notice').hidden = true; }
-    catch { $('notice').hidden = false; }
+    $('notice').hidden = PokemonStore.save(state);
+    $('save').classList.toggle('due', PokemonStore.unsaved(state) >= 20);
   }
 
   let tool = 'up';
@@ -414,14 +369,15 @@
   async function copy(text, done) {
     try { await navigator.clipboard.writeText(text); say(done); }
     catch {
-      $('backup-text').value = text;
-      $('backup-text').select();
+      $('list-text').hidden = false;
+      $('list-text').value = text;
+      $('list-text').select();
       say('Copying was blocked, so the text is in the box above for you to copy.');
     }
   }
   $('open-more').addEventListener('click', () => {
     say('');
-    $('backup-text').value = '';
+    $('list-text').hidden = true;
     $('show-names').checked = state.names;
     $('more-dialog').showModal();
   });
@@ -438,17 +394,6 @@
     copy(lists.filter(l => l[1].length).map(([title, ids]) =>
       `${title} (${ids.length})\n${ids.map(id => POKEMON[id - 1][0]).join(', ')}`).join('\n\n') || 'Nothing sorted yet.', 'Lists copied.');
   });
-  $('copy-backup').addEventListener('click', () => copy(JSON.stringify(state), 'Backup copied. Paste it somewhere safe, like a note.'));
-  $('restore').addEventListener('click', () => {
-    let raw;
-    try { raw = JSON.parse($('backup-text').value); } catch { /* handled below */ }
-    if (!raw || typeof raw.ratings !== 'object' || !Array.isArray(raw.groups)) return say('That doesn\u2019t look like a backup from this page. Nothing changed.');
-    remember();
-    state = clean(raw);
-    refreshAll();
-    $('show-names').checked = state.names;
-    say('Backup restored.');
-  });
   $('reset').addEventListener('click', () => {
     remember();
     state.ratings = {};
@@ -457,5 +402,18 @@
     say('Cleared. Undo is at the top of the page until you close it.');
   });
 
+  /* ---------- keeping progress ---------- */
+  const reload = () => {
+    state = PokemonStore.load();
+    history.length = 0;
+    refreshAll();
+  };
+  $('save').addEventListener('click', () => PokemonStore.openSave(state, save));
+  // The game may have sorted more while this page sat in another tab or behind the Back button.
+  addEventListener('storage', e => { if (e.key === PokemonStore.KEY) reload(); });
+  addEventListener('pageshow', e => { if (e.persisted) reload(); });
+  addEventListener('hashchange', () => PokemonStore.receive(reload));
+
   refreshAll();
+  PokemonStore.receive(reload);
 })();

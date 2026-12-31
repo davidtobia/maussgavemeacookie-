@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#14102a">
+  <title>Pokémon Field Trip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=3">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=3">
+</head>
+<body>
+  <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="drift" aria-hidden="true"></canvas>
+
+  <main id="play" hidden>
+    <div id="field">
+      <div id="mon">
+        <div class="shadow"></div>
+        <img id="art" width="400" height="400" alt="" draggable="false">
+      </div>
+      <div class="stamp" id="stamp-down" aria-hidden="true"></div>
+      <div class="stamp" id="stamp-up" aria-hidden="true"></div>
+    </div>
+    <header>
+      <div class="bar">
+        <button type="button" id="leave">Packs</button>
+        <div class="progress"><span id="progress-text"></span><div class="track"><div id="progress-fill"></div></div></div>
+        <button type="button" id="undo" disabled>Undo</button>
+        <button type="button" id="save" class="save-button">Save</button>
+      </div>
+      <div class="plate">
+        <h1 id="name" aria-live="polite"></h1>
+        <p id="kind"></p>
+        <div class="types" id="types"></div>
+      </div>
+    </header>
+    <footer>
+      <p id="hint">Swipe right for thumbs up, left for thumbs down</p>
+      <div class="choices">
+        <button type="button" data-rate="down" aria-label="Thumbs down"></button>
+        <button type="button" data-rate="meh">Pass</button>
+        <button type="button" data-rate="up" aria-label="Thumbs up"></button>
+      </div>
+    </footer>
+  </main>
+
+  <section id="arrival" hidden aria-live="polite">
+    <h2 id="arrival-name"></h2>
+    <p id="arrival-line"></p>
+    <div id="arrival-save" hidden>
+      <p id="arrival-note"></p>
+      <button type="button" class="main-button" id="arrival-link">Save my progress</button>
+      <button type="button" class="wide-button" id="arrival-go">Keep going</button>
+    </div>
+  </section>
+
+  <section id="start" class="sheet">
+    <h1>Pokémon Field Trip</h1>
+    <p>Travel from place to place and meet Pokémon one at a time. Pick which packs to bring.</p>
+    <div class="switch" role="group" aria-label="Choose by">
+      <button type="button" id="by-gen">By generation</button>
+      <button type="button" id="by-game">By game</button>
+    </div>
+    <div class="packs" id="packs"></div>
+    <label class="check"><input type="checkbox" id="again"> Meet ones I've already sorted too</label>
+    <div class="sheet-foot">
+      <button type="button" class="main-button" id="go"></button>
+      <div class="pair">
+        <button type="button" class="plain save-button" id="start-save">Save progress</button>
+        <a class="plain link" href="./">Open the sorter</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="finish" class="sheet" hidden>
+    <h1>You met them all</h1>
+    <p id="finish-line"></p>
+    <button type="button" class="main-button" id="finish-save">Save my progress</button>
+    <button type="button" class="wide-button" id="finish-more">Choose more packs</button>
+    <a class="wide-button link" href="./">See my lists</a>
+  </section>
+
+  <script src="data.js?v=3"></script>
+  <script src="../../js/posts/pokemon-store.js?v=3"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=3"></script>
+  <script src="../../js/posts/pokemon-game.js?v=3"></script>
+</body>
+</html>

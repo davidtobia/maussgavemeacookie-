@@ -1,0 +1,86 @@
+/* Pokemon game: one full screen, built for a thumb. The ground line matches pokemon-scenes.js (72% down). */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; background: #14102a; min-height: 0; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#scene { transform: translateX(var(--pan, 0)) scale(1.07); transition: opacity .35s; }
+#scene.walk { animation: walk .5s ease-out; }
+@keyframes walk { 40% { transform: translateY(6px) scale(1.1); } }
+
+#play, #field { position: fixed; inset: 0; }
+#field { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#mon { --size: min(82vw, 42dvh, 420px); position: absolute; left: 50%; top: calc(73dvh - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
+#mon img { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 95%; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
+#mon.ready img { opacity: 1; animation: appear .5s ease-out, breathe 3.2s .5s ease-in-out infinite; }
+#mon.hop img { animation: hop .4s ease-out; }
+.shadow { position: absolute; left: 16%; right: 16%; bottom: 1%; height: 9%; border-radius: 50%; background: rgb(10 6 24 / .38); filter: blur(4px); opacity: 0; transition: opacity .3s; }
+#mon.ready .shadow { opacity: 1; }
+@keyframes appear { 0% { opacity: 0; transform: translateY(14%) scale(.55); filter: brightness(0); } 55% { opacity: 1; transform: translateY(-3%) scale(1.03); filter: brightness(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes breathe { 50% { transform: scale(1.012, .985); } }
+@keyframes hop { 40% { transform: translateY(-11%) scale(.98, 1.03); } }
+.gone { position: fixed; z-index: 1; pointer-events: none; transition: transform .38s ease-in, opacity .38s ease-in; }
+
+.stamp { position: absolute; top: 40dvh; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; border: 4px solid #fff; opacity: 0; pointer-events: none; }
+.stamp svg { width: 46px; fill: #fff; }
+#stamp-up { right: 6vw; background: var(--up); }
+#stamp-down { left: 6vw; background: var(--down); }
+
+header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; pointer-events: none; }
+.bar { display: flex; align-items: center; gap: .4rem; pointer-events: auto; }
+.bar button { min-height: 44px; padding: 0 .8rem; border: 0; border-radius: 10px; background: rgb(250 246 239 / .92); font-weight: 600; }
+.bar button:disabled { color: rgb(36 29 22 / .45); cursor: default; }
+.progress { flex: 1; min-width: 0; min-height: 44px; display: grid; align-content: center; gap: 5px; padding: 0 .7rem; border-radius: 10px; background: rgb(20 14 36 / .72); color: #fff; font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track { height: 5px; border-radius: 5px; background: rgb(255 255 255 / .25); overflow: hidden; }
+#progress-fill, .pack .track div { height: 100%; width: 0; background: #f4c553; transition: width .3s; }
+.plate { width: fit-content; max-width: 100%; margin: .6rem auto 0; padding: .55rem 1.25rem .7rem; border-radius: 14px; background: rgb(250 246 239 / .94); text-align: center; }
+.plate h1 { font-size: 1.7rem; margin: 0; }
+.plate p { margin: 0; font-size: .85rem; color: var(--color-text-light); }
+.types { display: flex; justify-content: center; gap: .35rem; margin-top: .3rem; }
+.types span { padding: .1rem .7rem; border-radius: 99px; color: #fff; font-size: .8rem; font-weight: 600; }
+
+footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(safe-area-inset-bottom)); pointer-events: none; }
+#hint { width: fit-content; margin: 0 auto .7rem; padding: .35rem .9rem; border-radius: 99px; background: rgb(20 14 36 / .78); color: #fff; font-size: .85rem; }
+.choices { display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
+.choices button { pointer-events: auto; width: 76px; height: 76px; display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; touch-action: manipulation; }
+.choices button:active { transform: scale(.92); }
+.choices svg { width: 34px; fill: #fff; }
+.choices [data-rate=up] { background: var(--up); } .choices [data-rate=meh] { background: var(--meh); width: 66px; height: 66px; } .choices [data-rate=down] { background: var(--down); }
+#play :focus-visible, #arrival :focus-visible { outline: 3px solid #f4c553; outline-offset: 2px; }
+
+#arrival { position: fixed; inset: 0; z-index: 3; display: grid; align-content: center; justify-items: center; padding: 1.5rem; background: rgb(14 9 28 / .62); color: #fff; text-align: center; animation: fade .35s; }
+#arrival h2 { font-size: 2.6rem; margin: 0 0 .4rem; }
+#arrival p { font-size: 1.1rem; }
+#arrival-save { width: min(100%, 22rem); margin-top: 1.75rem; }
+#arrival .main-button { position: static; }
+#arrival .wide-button { color: var(--color-text); }
+@keyframes fade { from { opacity: 0; } }
+
+.sheet { position: fixed; inset: auto 0 0; z-index: 4; max-height: 86dvh; overflow-y: auto; padding: 1.4rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--color-background); }
+.sheet h1 { font-size: 1.8rem; margin-bottom: .3rem; }
+.sheet > p { margin-bottom: 1rem; color: var(--color-text-light); }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .5rem; margin: .75rem 0; }
+.pack { position: relative; padding: .5rem .6rem .7rem; border: 2px solid var(--color-border); border-radius: 12px; background: #fff; text-align: left; }
+.pack[aria-pressed=true] { border-color: var(--color-accent); background: #fbeade; }
+.pack[aria-pressed=true]::after { content: '\2713'; position: absolute; top: .4rem; right: .5rem; width: 22px; height: 22px; border-radius: 50%; background: var(--color-accent); color: #fff; font-size: .8rem; line-height: 22px; text-align: center; }
+.pack .faces { display: flex; height: 48px; }
+.pack .faces i { width: 48px; height: 48px; margin-right: -10px; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 1536px auto no-repeat; }
+.pack strong { display: block; font-size: .95rem; line-height: 1.25; }
+.pack small { display: block; margin: .1rem 0 .4rem; color: var(--color-text-light); font-size: .8rem; }
+.pack .track { background: var(--color-border); }
+.pack .track div { background: var(--up); }
+.sheet-foot { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); margin: .5rem -1rem calc(-1rem - env(safe-area-inset-bottom)); padding: .3rem 1rem calc(.5rem + env(safe-area-inset-bottom)); background: var(--color-background); border-top: 1px solid var(--color-border); }
+.sheet-foot .main-button:disabled { opacity: .5; cursor: default; }
+.pair { display: flex; justify-content: space-around; }
+.pair .link { color: var(--color-accent); }
+
+@media (min-width: 700px) {
+  .sheet { inset: 0; margin: auto; width: 40rem; height: fit-content; border-radius: 18px; }
+}
+@media (max-height: 560px) {
+  .plate h1 { font-size: 1.2rem; } #kind, #hint { display: none; }
+  .choices button, .choices [data-rate=meh] { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #scene.walk, #mon.ready img, #mon.hop img, #arrival { animation: none; }
+  .gone { transition-duration: .01s; }
+}
+.plate:has(h1:empty) { visibility: hidden; }

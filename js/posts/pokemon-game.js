@@ -1,0 +1,321 @@
+/* Pokemon game: meet them one at a time in different settings, and swipe.
+   Ratings go straight into PokemonStore, so the sorter always shows the same choices. */
+(() => {
+  const { REGIONS, TYPES, make, icon } = PokemonStore;
+  const { SCENES } = PokemonScenes;
+  const GAME_KEY = 'pokemon-game-v1', STINT = 8, NUDGE = 25;
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let state = PokemonStore.load();
+  let trip = { scene: 0, again: false, met: [] };
+  try {
+    const t = JSON.parse(localStorage.getItem(GAME_KEY));
+    if (SCENES[t.scene]) trip.scene = t.scene;
+    trip.again = t.again === true;
+    if (Array.isArray(t.met)) trip.met = t.met.filter(n => Number.isInteger(n) && POKEMON[n - 1]);
+  } catch { /* first visit */ }
+  const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
+
+  let queue = [], current = 0, playing = false, arriveTimer, nudgedAt = 0;
+  const undoList = [];
+
+  const inPack = (id, by, value) => by === 'gen' ? POKEMON[id - 1][1] === value : POKEMON[id - 1][2].includes(value);
+  const picked = () => state.by === 'gen' ? state.gens : state.games;
+  const all = POKEMON.map((_, i) => i + 1);
+  const pool = () => all.filter(id => picked().some(v => inPack(id, state.by, v)));
+  const waiting = () => {
+    const met = new Set(trip.met);
+    return pool().filter(id => trip.again ? !met.has(id) : !state.ratings[id]);
+  };
+
+  // Read fresh before each change, so a sorter open in another tab is never overwritten.
+  function change(edit) {
+    const fresh = PokemonStore.load();
+    if (memoryOnly) fresh.ratings = state.ratings;
+    state = fresh;
+    edit(state);
+    memoryOnly = !PokemonStore.save(state);
+    drawSave();
+  }
+  let memoryOnly = false;
+  function drawSave() {
+    const due = PokemonStore.unsaved(state) >= 20 || memoryOnly;
+    $('save').classList.toggle('due', due);
+    $('start-save').classList.toggle('due', due);
+  }
+
+  /* ---------- the setting ---------- */
+  function paintScene() { PokemonScenes.paint($('scene'), trip.scene, innerWidth, innerHeight); }
+  let motes = [];
+  function resetMotes() {
+    const { drift } = SCENES[trip.scene];
+    motes = Array.from({ length: 30 }, () => ({ x: Math.random(), y: Math.random(), s: 1.2 + Math.random() * 2.4, v: 0.5 + Math.random(), p: Math.random() * 7, color: drift[Math.floor(Math.random() * drift.length)] }));
+  }
+  let lastTime = 0;
+  function drawMotes(now) {
+    requestAnimationFrame(drawMotes);
+    if (now - lastTime < 32) return;
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    const canvas = $('drift'), c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
+    c.clearRect(0, 0, W, H);
+    if (calm.matches) return;
+    const { motion } = SCENES[trip.scene];
+    motes.forEach(m => {
+      m.y += dt * m.v * (motion === 'fall' ? 0.09 : motion === 'rise' ? -0.09 : -0.012);
+      m.x += Math.sin(now / 1500 + m.p) * dt * 0.02;
+      m.y = (m.y + 1) % 1;
+      m.x = (m.x + 1) % 1;
+      c.globalAlpha = motion === 'fall' ? 0.8 : 0.35 + 0.35 * Math.sin(now / 700 + m.p);
+      c.fillStyle = m.color;
+      c.beginPath();
+      c.arc(m.x * W, m.y * H, m.s, 0, 7);
+      c.fill();
+    });
+  }
+  function fit() {
+    $('drift').width = innerWidth;
+    $('drift').height = innerHeight;
+    paintScene();
+  }
+  let fitTimer;
+  addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 120); });
+
+  /* ---------- going somewhere new ---------- */
+  const lives = (id, scene) => POKEMON[id - 1][3].some(t => SCENES[scene].types.includes(t)) || (scene === 0 && POKEMON[id - 1][7] > 0);
+  const shuffle = list => {
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    return list;
+  };
+  function travel(first) {
+    const left = waiting();
+    if (!left.length) return finish();
+    let options = SCENES.map((_, i) => ({ i, ids: left.filter(id => lives(id, i)) })).filter(o => o.ids.length);
+    if (options.length > 1) options = options.filter(o => o.i !== trip.scene);
+    // Fuller places are likelier, so no setting is left with a long tail at the end.
+    let roll = Math.random() * options.reduce((n, o) => n + o.ids.length, 0);
+    const next = options.find(o => (roll -= o.ids.length) < 0) || options[0];
+    trip.scene = next.i;
+    keepTrip();
+    queue = shuffle(next.ids).slice(0, STINT);
+    queue.forEach(preload);
+
+    const due = PokemonStore.unsaved(state);
+    const nudge = !first && due >= NUDGE && due - nudgedAt >= NUDGE;
+    if (nudge) nudgedAt = due;
+    current = 0;
+    $('mon').classList.remove('ready');
+    $('arrival-name').textContent = SCENES[trip.scene].name;
+    $('arrival-line').textContent = SCENES[trip.scene].arrive;
+    $('arrival-save').hidden = !nudge;
+    $('arrival-note').textContent = `You have ${due} choices that aren\u2019t in a save link yet.`;
+    $('arrival').hidden = false;
+    $('scene').style.opacity = 0;
+    setTimeout(() => { fit(); resetMotes(); $('scene').style.opacity = 1; }, 300);
+    clearTimeout(arriveTimer);
+    if (!nudge) arriveTimer = setTimeout(arrive, 1700);
+  }
+  function arrive() {
+    clearTimeout(arriveTimer);
+    if ($('arrival').hidden) return;
+    $('arrival').hidden = true;
+    if (playing) show(queue.shift());
+  }
+  $('arrival').addEventListener('click', e => { if (!e.target.closest('button') && $('arrival-save').hidden) arrive(); });
+  $('arrival-go').addEventListener('click', arrive);
+  $('arrival-link').addEventListener('click', () => PokemonStore.openSave(state, () => { nudgedAt = 0; drawSave(); }));
+
+  /* ---------- one Pokemon ---------- */
+  const cache = new Map();
+  function preload(id) {
+    if (cache.has(id)) return;
+    const img = new Image();
+    img.src = `art/${id}.webp`;
+    cache.set(id, img);
+    if (cache.size > 24) cache.delete(cache.keys().next().value);
+  }
+  function show(id) {
+    current = id;
+    const [name, , , types, kind] = POKEMON[id - 1];
+    const mon = $('mon'), art = $('art');
+    place(0, 0);
+    mon.classList.remove('ready', 'hop');
+    art.alt = name;
+    art.onload = () => { if (current === id) { void mon.offsetWidth; mon.classList.add('ready'); } };
+    art.src = '';
+    art.src = `art/${id}.webp`;
+    $('name').textContent = name;
+    $('kind').textContent = kind;
+    $('types').replaceChildren(...types.map(t => {
+      const chip = make('span', { textContent: TYPES[t][0] });
+      chip.style.background = TYPES[t][1];
+      return chip;
+    }));
+    const total = pool().length, left = waiting().length;
+    $('progress-text').textContent = `${(total - left).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`;
+    $('progress-fill').style.width = `${(total - left) / total * 100}%`;
+    $('undo').disabled = !undoList.length;
+  }
+  function place(x, y) {
+    $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 22}deg)` : '';
+    $('scene').style.setProperty('--pan', `${Math.max(-10, Math.min(10, -x / 14))}px`);
+    $('stamp-up').style.opacity = Math.max(0, Math.min(1, (x - 25) / 65));
+    $('stamp-down').style.opacity = Math.max(0, Math.min(1, (-x - 25) / 65));
+  }
+  function choose(rating) {
+    if (!current || !$('arrival').hidden) return;
+    const id = current;
+    current = 0;
+    leaveScreen(rating);
+    undoList.push([id, state.ratings[id]]);
+    change(s => { s.ratings[id] = rating; });
+    if (trip.again) { trip.met.push(id); keepTrip(); }
+    $('hint').hidden = true;
+    if (!queue.length) return travel();
+    $('scene').classList.remove('walk');
+    void $('scene').offsetWidth;
+    $('scene').classList.add('walk');
+    show(queue.shift());
+  }
+  // A copy flies off, so the next one can step up straight away.
+  function leaveScreen(rating) {
+    const art = $('art');
+    if (!$('mon').classList.contains('ready')) return;
+    const box = $('mon').getBoundingClientRect(), size = $('mon').offsetWidth;
+    const copy = make('img', { className: 'gone', src: art.src, alt: '' });
+    copy.style.cssText = `width:${size}px;height:${size}px;left:${box.x + (box.width - size) / 2}px;top:${box.y + (box.height - size) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
+    $('field').append(copy);
+    void copy.offsetWidth;
+    copy.style.transform = rating === 'up' ? 'translateX(110vw) rotate(24deg)' : rating === 'down' ? 'translateX(-110vw) rotate(-24deg)' : 'translateY(-18%) scale(.45)';
+    copy.style.opacity = rating === 'meh' ? 0 : 0.9;
+    setTimeout(() => copy.remove(), 420);
+  }
+  function undo() {
+    if (!undoList.length || !$('arrival').hidden) return;
+    const [id, before] = undoList.pop();
+    if (current) queue.unshift(current);
+    change(s => { if (before) s.ratings[id] = before; else delete s.ratings[id]; });
+    trip.met = trip.met.filter(n => n !== id);
+    keepTrip();
+    show(id);
+  }
+
+  /* ---------- swiping ---------- */
+  let drag = null;
+  $('field').addEventListener('pointerdown', e => {
+    if (!current || drag || e.button) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+    $('field').setPointerCapture(e.pointerId);
+  });
+  $('field').addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id || !current) return;
+    place(e.clientX - drag.x, (e.clientY - drag.y) * 0.35);
+  });
+  $('field').addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, speed = Math.abs(dx) / Math.max(1, e.timeStamp - drag.t);
+    drag = null;
+    if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && speed > 0.45))) return choose(dx > 0 ? 'up' : 'down');
+    place(0, 0);
+    if (Math.hypot(dx, dy) < 8) {
+      $('mon').classList.remove('hop');
+      void $('mon').offsetWidth;
+      $('mon').classList.add('hop');
+    }
+  });
+  $('field').addEventListener('pointercancel', () => { drag = null; place(0, 0); });
+  document.querySelectorAll('[data-rate]').forEach(b => {
+    if (b.dataset.rate !== 'meh') b.append(icon(b.dataset.rate));
+    b.addEventListener('click', () => choose(b.dataset.rate));
+  });
+  ['up', 'down'].forEach(r => $('stamp-' + r).append(icon(r)));
+  $('undo').addEventListener('click', undo);
+  addEventListener('keydown', e => {
+    if (!playing || document.querySelector('dialog[open]')) return;
+    const rating = { ArrowRight: 'up', ArrowLeft: 'down', ArrowDown: 'meh', ArrowUp: 'meh' }[e.key];
+    if (rating && !e.repeat) { e.preventDefault(); choose(rating); }
+  });
+
+  /* ---------- packs ---------- */
+  const FACES = [[25, 6, 143], [152, 175, 249], [258, 280, 384], [393, 448, 487], [495, 570, 643], [656, 700, 716], [722, 778, 791], [816, 831, 888], [906, 921, 1007]];
+  function drawStart() {
+    const byGen = state.by === 'gen';
+    $('by-gen').setAttribute('aria-pressed', byGen);
+    $('by-game').setAttribute('aria-pressed', !byGen);
+    const packs = byGen ? REGIONS.map((r, i) => [i + 1, `Generation ${i + 1}`, r]) : POKEMON_GAMES.map(([name], i) => [i, name, '']);
+    $('packs').replaceChildren(...packs.map(([value, title, region]) => {
+      const ids = all.filter(id => inPack(id, state.by, value)), done = ids.filter(id => state.ratings[id]).length;
+      const fill = make('div');
+      fill.style.width = `${done / ids.length * 100}%`;
+      const b = make('button', { type: 'button', className: 'pack' });
+      if (byGen) b.append(make('div', { className: 'faces' }, ...FACES[value - 1].map(id => {
+        const face = make('i');
+        face.style.backgroundPosition = `${-((id - 1) % 32) * 48}px ${-Math.floor((id - 1) / 32) * 48}px`;
+        return face;
+      })));
+      b.append(make('strong', { textContent: title }), make('small', { textContent: `${region ? region + ', ' : ''}${done} of ${ids.length} sorted` }), make('div', { className: 'track' }, fill));
+      b.setAttribute('aria-pressed', picked().includes(value));
+      b.addEventListener('click', () => {
+        const key = state.by === 'gen' ? 'gens' : 'games';
+        const list = state[key].includes(value) ? state[key].filter(v => v !== value) : [...state[key], value].sort((x, y) => x - y);
+        change(s => { s[key] = list; });
+        b.setAttribute('aria-pressed', list.includes(value));
+        drawGo();
+      });
+      return b;
+    }));
+    $('again').checked = trip.again;
+    drawGo();
+    drawSave();
+  }
+  function drawGo() {
+    const n = waiting().length;
+    $('go').disabled = !n;
+    $('go').textContent = n ? `Head out and meet ${n.toLocaleString('en-US')}` : picked().length ? 'All sorted. Pick another pack.' : 'Pick a pack to start';
+  }
+  ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
+  $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
+  $('go').addEventListener('click', () => {
+    playing = true;
+    undoList.length = 0;
+    $('start').hidden = true;
+    $('play').hidden = false;
+    travel(true);
+  });
+  function openStart() {
+    playing = false;
+    current = 0;
+    clearTimeout(arriveTimer);
+    state = memoryOnly ? state : PokemonStore.load();
+    $('arrival').hidden = $('finish').hidden = $('play').hidden = true;
+    $('start').hidden = false;
+    drawStart();
+  }
+  $('leave').addEventListener('click', openStart);
+  $('finish-more').addEventListener('click', openStart);
+  function finish() {
+    playing = false;
+    if (trip.again) { trip.met = []; keepTrip(); }
+    const ids = pool(), count = r => ids.filter(id => state.ratings[id] === r).length;
+    $('finish-line').textContent = `From these packs: ${count('up')} thumbs up, ${count('meh')} neutral and ${count('down')} thumbs down.`;
+    $('play').hidden = true;
+    $('finish').hidden = false;
+  }
+
+  /* ---------- keeping progress ---------- */
+  const openSave = () => PokemonStore.openSave(state, () => { nudgedAt = 0; drawSave(); });
+  ['save', 'start-save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
+  const loaded = incoming => {
+    openStart();
+    if (incoming) { state = incoming; drawStart(); }
+  };
+  addEventListener('pageshow', e => { if (e.persisted) openStart(); });
+  addEventListener('hashchange', () => PokemonStore.receive(loaded));
+
+  fit();
+  resetMotes();
+  requestAnimationFrame(drawMotes);
+  drawStart();
+  PokemonStore.receive(loaded);
+})();
