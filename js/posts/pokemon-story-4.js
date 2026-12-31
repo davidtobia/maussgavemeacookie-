@@ -52,7 +52,7 @@
   S.scene('fly', { skip: true, chapter: 2, step: 27, name: 'Flying out', async run(g) {
     const LONG = 24, h = hearts(g, 3 + Math.floor(g.num('kf') / 2)), towers = [], cops = [], left = make('span', {});
     let y = 250, vy = 0, held = false, x = 0, next = 700, copAt = 5, over_ = false, playing = false;
-    g.goal('Hold to go up. Let go to go down.');
+    g.goal('Hold to go up.');
     g.tools = [...g.tools, left];
     g.stage((k, t, dt) => {
       const { c } = k, v = g.W, hx = Math.min(150, v * .3), q = Math.min(1, x / (LONG * 230)), dusk = Math.min(1, q * 1.4);
@@ -76,7 +76,7 @@
     g.skip = () => { over_ = true; playing = false; g.layer.replaceChildren(); g.skip = () => 0; where(); };
     async function where() {
       await g.say('fly.where', g.hero);
-      const to = await g.ask('', [['ski', 'Land on Mount Fuji and ski'], ['boat', 'Land by the ocean and take a boat'], ['train', 'Skydive onto a train'], ['bike', 'Skydive onto a motorcycle']]);
+      const to = await g.ask('', [['ski', 'Ski down Mount Fuji'], ['boat', 'Take a boat'], ['train', 'Skydive onto a train'], ['bike', 'Skydive onto a motorcycle']]);
       if (to === 'ski' || to === 'boat') return g.go(to);
       g.unflag('totrain', 'tobike'); g.flag('to' + to); g.go('dive');
     }
@@ -142,7 +142,7 @@
       mark(g, key);
       const LONG = 26, h = hearts(g, 3 + Math.floor(g.num('ka') / 2)), b = bar(g), left = make('span', {}), list = [], shots = [], coins = make('span', { className: 'yen' });
       let x = 0, to = 0, lean = 0, dist = 0, time = 0, next = 6, from = null, moved = false, ready = 0, end = false, playing = false, got = 0;
-      g.goal('Drag to steer. Tap to use your move.');
+      g.goal('Drag to steer. Tap to attack.');
       g.tools = [...g.tools, left];
       const HZ = 230, Y = z => HZ + 350 / z, HERO_Z = 1.22, half = () => Math.min(g.W * .4, 300) * HERO_Z;
       const keys = e => { if (!b.el.isConnected) return removeEventListener('keydown', keys); if (e.key === 'ArrowLeft') to = Math.max(-1, to - .3); if (e.key === 'ArrowRight') to = Math.min(1, to + .3); if (e.key === ' ') { e.preventDefault(); fire(); } };

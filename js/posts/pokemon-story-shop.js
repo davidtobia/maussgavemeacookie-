@@ -3,10 +3,10 @@
 (() => {
   const S = PokemonStory, M = PokemonMinis, { make, button, dialog, any, nameOf } = M, { KINDS, SKILLS, moves } = S;
   const STYLES = M.STYLES, n_ = n => n.toLocaleString('en-US'), MOST = 300;
-  const NOTES = { ka: 'Move faster', ki: 'Easier locks, stronger in battles', ks: 'More hearts', kf: 'Attack faster', kh: 'Harder to see' };
+  const NOTES = { ka: 'Move faster', ki: 'Easier locks and stronger moves', ks: 'More hearts', kf: 'Attack faster', kh: 'Harder to see' };
   const PACKS = [
     { key: 'deck', name: 'Deck pack', note: 'Three cards of Pok\u00e9mon in your deck', cost: 500, color: '#3f78d0' },
-    { key: 'best', name: 'Favorites pack', note: 'Three cards of Pok\u00e9mon you rated highest', cost: 900, color: '#d8486a' },
+    { key: 'best', name: 'Favorites pack', note: 'Three cards of your highest rated Pok\u00e9mon', cost: 900, color: '#d8486a' },
     { key: 'rare', name: 'Rare pack', note: 'One card is always Holo or Gold', cost: 1800, color: '#8a5ad0' }
   ];
   const wait = ms => new Promise(done => setTimeout(done, ms)), star = () => M.suitMark(4);
@@ -29,8 +29,8 @@
   function album(root, redraw) {
     const all = Object.entries(owned()).map(([id, v]) => [+id, ...v]).sort((a, b) => a[0] - b[0]), total = all.reduce((n, [, mask]) => n + STYLES.filter((_, i) => mask & 1 << i).length, 0);
     root.append(make('h3', { textContent: `Your cards: ${total}` }));
-    if (!all.length) return root.append(make('p', { className: 'small', textContent: 'Cards from packs are kept here. They show up in every card game.' }));
-    root.append(make('p', { className: 'small', textContent: 'Tap one to pick the style used in card games.' }), make('div', { className: 'album' }, ...all.map(([id, mask, used]) => {
+    if (!all.length) return root.append(make('p', { className: 'small', textContent: 'Your cards show up in every card game.' }));
+    root.append(make('p', { className: 'small', textContent: 'Tap one to choose its style.' }), make('div', { className: 'album' }, ...all.map(([id, mask, used]) => {
       const b = cardOf(id, used ? used - 1 : null, 'button'), n = STYLES.filter((_, i) => mask & 1 << i).length; if (n > 1) b.append(make('b', { className: 'card-count', textContent: n }));
       b.addEventListener('click', () => choose(id, mask, redraw)); return b;
     })));
@@ -74,7 +74,7 @@
           make('h3', { textContent: 'Moves' }), ...Object.entries(KINDS).map(([k, v]) => { const n = g.num('p' + k), has = known.includes(k), row = has ? line(v.name, 'Stronger attacks', n < 3 && price('+1', priceOfPower(n), () => g.num('p' + k, n + 1)), pips(n, 3)) : line(v.name, v.note, price('Learn', 1500, () => g.flag('g' + k))); row.style.setProperty('--k', v.color); row.classList.add('move-row'); return row; }));
       },
       cards: () => { body.append(...PACKS.map(p => { const r = line(p.name, p.note, price('Buy', p.cost, () => {})), mini = make('span', { className: 'pack mini' }, make('span', { className: 'pack-top' }), make('span', { className: 'pack-body' }, star())); mini.style.setProperty('--k', p.color); r.prepend(mini); r.classList.add('pack-row'); const b = r.querySelector('.buy'), fresh = b.cloneNode(true); fresh.addEventListener('click', () => buy(g, p, draw)); b.replaceWith(fresh); return r; })); const box = make('div'); album(box, draw); body.append(box); },
-      save: () => { const have = g.num('pnt'), amounts = [...new Set([100, 500, 1000, 5000, have])].filter(n => n > 0 && n <= have).sort((a, b) => a - b); body.append(make('p', { textContent: `You have \u00a5${n_(g.story.money)}. Each point becomes \u00a510.` }), ...amounts.map(n => { const b = button('', 'wide-button save-row', () => pay(n, () => g.pay(-n * 10))); b.append(make('span', {}, star(), n === have ? `All ${n_(n)}` : n_(n)), make('span', { textContent: `\u00a5${n_(n * 10)}` })); return b; }), ...(have ? [] : [make('p', { className: 'small', textContent: 'No points yet. Play the getaways, floors and battles to earn them.' })])); }
+      save: () => { const have = g.num('pnt'), amounts = [...new Set([100, 500, 1000, 5000, have])].filter(n => n > 0 && n <= have).sort((a, b) => a - b); body.append(make('p', { textContent: `You have \u00a5${n_(g.story.money)}. Each point becomes \u00a510.` }), ...amounts.map(n => { const b = button('', 'wide-button save-row', () => pay(n, () => g.pay(-n * 10))); b.append(make('span', {}, star(), n === have ? `All ${n_(n)}` : n_(n)), make('span', { textContent: `\u00a5${n_(n * 10)}` })); return b; }), ...(have ? [] : [make('p', { className: 'small', textContent: 'No points yet. Play the story to earn some.' })])); }
     };
     function draw() {
       top.replaceChildren(star(), `${n_(g.num('pnt'))} points`); g.hud();

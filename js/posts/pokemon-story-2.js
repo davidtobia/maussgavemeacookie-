@@ -20,8 +20,8 @@
 
   /* ---------- moves ---------- */
   const KINDS = {
-    fire: { name: 'Fire', color: '#ff8038', note: 'Spreads to people close by. The smoke blocks their view.' }, water: { name: 'Water', color: '#4aa4f8', note: 'Soaks everyone close by and slows them down.' }, ice: { name: 'Ice', color: '#8ce8f0', note: 'Freezes someone, and anyone wet beside them.' },
-    spark: { name: 'Electric', color: '#ffe048', note: 'Jumps from person to person. Much stronger if they\u2019re wet.' }, mind: { name: 'Mystery', color: '#e878d8', note: 'Confuses someone so they turn on the others.' }, force: { name: 'Force', color: '#f0e8d0', note: 'Hits one person hard.' }
+    fire: { name: 'Fire', color: '#ff8038', note: 'Spreads. The smoke hides you.' }, water: { name: 'Water', color: '#4aa4f8', note: 'Soaks and slows everyone nearby.' }, ice: { name: 'Ice', color: '#8ce8f0', note: 'Freezes one person. Spreads to anyone wet.' },
+    spark: { name: 'Electric', color: '#ffe048', note: 'Jumps between people. Stronger if they\u2019re wet.' }, mind: { name: 'Mystery', color: '#e878d8', note: 'Confuses one person.' }, force: { name: 'Force', color: '#f0e8d0', note: 'Hits one person hard.' }
   };
   const OWN = ['force', 'force', 'force', 'mind', 'force', 'force', 'mind', 'mind', 'force', 'fire', 'water', 'force', 'spark', 'mind', 'ice', 'fire', 'mind', 'mind'];
   const own = id => OWN[POKEMON[id - 1][3][0]];
@@ -180,7 +180,7 @@
         // Someone outside the door, sooner the more they want you.
         noise += dt; const near = Math.max(0, Math.sin(noise * .9)); if (g.num('want') > 1) k.box(`rgba(20,20,30,${near * .5})`, 1462, 480, 40, 6);
       },
-      hint: () => g.has('rope') ? 'I can climb out of the window with the rope, or go out the door.' : 'The curtains in the closet could make a rope. Or I could go out the door.',
+      hint: () => g.has('rope') ? 'Use the rope or go out the door.' : 'Make a rope from the curtains or go out the door.',
       things: () => [{ x: 310, y: 60, box: [186, 70, 446, 352], exit: true, next: g.has('rope'), label: 'Window', run: win }, { x: 775, y: 230, box: [660, 292, 890, 486], label: g.has('clips') ? 'Desk' : 'Search the desk', run: desk }, { x: 1035, y: 56, box: [940, 110, 1130, 486], label: 'Books', run: books }, { x: 1210, y: 330, box: [1174, 390, 1246, 488], label: g.has('lit') ? 'Fire' : 'Wastebasket', run: basket }, { x: 1355, y: 70, box: [1290, 130, 1420, 486], next: !g.has('rope'), label: 'Closet', run: closet }, { x: 1500, y: 70, box: [1450, 132, 1550, 486], exit: true, label: 'Door', run: door }] });
     g.useRope = () => place.busy(win);
     g.lightIt = () => { if (!g.has('lit') && Math.abs(place.x - 1210) < 90) place.busy(basket); };
@@ -217,7 +217,7 @@
       if (g.has('lit')) return;
       await g.say('room.fire', g.hero);
       if (!g.has('lighter') && own(g.hero) !== 'fire' && !g.has('mfire')) return g.flash('You need something to light it with.');
-      if (await g.ask('It will set off the alarm, and bring some of them here.', [['yes', 'Light a fire'], ['no', 'Leave it']]) !== 'yes') return;
+      if (await g.ask('It will set off the alarm.', [['yes', 'Light a fire'], ['no', 'Leave it']]) !== 'yes') return;
       await kindle(g);
       fire = 1;
       g.flag('lit');
@@ -240,7 +240,7 @@
   // Four marks in a book light up. Repeat them.
   function study(g, kind) {
     return new Promise(done => {
-      const hint = g.panel(make('p', { textContent: 'Watch, then tap them in the same order.' })), back = g.hold(), col = KINDS[kind].color;
+      const hint = g.panel(make('p', { textContent: 'Watch and repeat the order.' })), back = g.hold(), col = KINDS[kind].color;
       hint.classList.add('low');
       let order = [], at = 0, lit = -1, off = 0, watching = true, round = 0;
       const spots = () => { const m = g.W / 2, s = Math.min(g.W * .21, 105); return [[m - s, 190], [m + s, 190], [m - s, 360], [m + s, 360]]; };
@@ -288,7 +288,7 @@
   // Hold to blow on the sparks, and keep the heat in the green until it catches.
   function kindle(g) {
     return new Promise(done => {
-      const hint = g.panel(make('p', { textContent: 'Hold to blow. Keep the heat in the green.' })), back = g.hold();
+      const hint = g.panel(make('p', { textContent: 'Hold to blow. Stay in the green.' })), back = g.hold();
       hint.classList.add('low');
       let heat = .1, speed = 0, held = false, kept = 0, end = false;
       g.stage((k, t, dt) => {
@@ -406,7 +406,7 @@
   }
   const rope = dir => async g => {
     const name = dir > 0 ? 'down' : 'up';
-    g.goal('Tap a window to use your move. Drag to swing. Tap an open window to climb in.');
+    g.goal('Drag to swing. Tap a window to attack or climb in.');
     climb(g, dir, name);
     g.wait(7000).then(() => { g.goalText = ''; const keep = g.tools; g.tools = keep; });
   };

@@ -135,6 +135,6 @@
   S.nudge = async (g, place, left) => {
     if (left < 2 || told.has(place)) return false;
     told.add(place);
-    return await g.ask('You can still find more money and skills here.', [['stay', 'Keep looking'], ['go', 'Leave']]) === 'stay';
+    return await g.ask('There\u2019s more money and skills here.', [['stay', 'Keep looking'], ['go', 'Leave']]) === 'stay';
   };
 })();

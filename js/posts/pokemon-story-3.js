@@ -240,7 +240,7 @@
       map.forEach((r, y) => r.forEach((q, x) => { if (q !== 'T' && q !== 'U') return; const X = mid(x) - camX, Y = mid(y) - camY; if (X > 0 && X < v && Y > 60 && Y < 510) return; const a = Math.atan2(Y - 290, X - v / 2), R = Math.min(v / 2 - 34, 340), px = v / 2 + Math.cos(a) * R, py = 290 + Math.sin(a) * 200; c.save(); c.translate(px, py); c.rotate(a); k.poly('#22222b', [26, 0], [-16, -20], [-16, 20]); k.poly('#48d070', [20, 0], [-12, -14], [-12, 14]); c.restore(); k.text(q === 'U' ? 'Up' : 'Down', px - Math.cos(a) * 44, py - Math.sin(a) * 34, 19, '#fff'); }));
     }, { down: tap });
     await g.wait(300);
-    if (first) { await g.say('floors.start', g.hero); g.flash('Stay out of the light. Tap someone to use your move.', 2600); }
+    if (first) { await g.say('floors.start', g.hero); g.flash('Stay out of the light. Tap to attack.', 2600); }
     paused = false;
   } });
 

@@ -448,7 +448,7 @@ const PokemonStory = (() => {
         button('Continue', 'main-button', () => g.go(last)), button(`Points: ${g.num('pnt').toLocaleString('en-US')}`, 'wide-button', () => g.shop().then(menu)), button('Write the dialogue', 'wide-button', allWords),
         make('p', { className: 'mini-status', textContent: 'Under construction. Every scene can be opened for testing.' }),
         ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...parts(ch).map(([key, s]) => button(s.name, 'wide-button', () => to(ch, key)))))),
-        button('Start over', 'plain wide', () => { const d = dialog('Start over?', make('p', { textContent: 'The story goes back to the beginning. Your dialogue stays.' }), button('Start over', 'main-button', () => { d.close(); begin(); }), button('Cancel', 'plain wide', () => d.close())); })));
+        button('Start over', 'plain wide', () => { const d = dialog('Start over?', make('p', { textContent: 'You\u2019ll go back to the beginning. Your dialogue stays.' }), button('Start over', 'main-button', () => { d.close(); begin(); }), button('Cancel', 'plain wide', () => d.close())); })));
     }
     frame = requestAnimationFrame(loop);
     menu();
@@ -466,7 +466,7 @@ const PokemonStory = (() => {
     return () => { live = false; token++; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
-  M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
+  M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Tap where you want to go.'], start: open,
     icon: ['............', '.....##.....', '....####....', '...######...', '..########..', '.##########.', '..########..', '..##.##.##..', '..##.##.##..', '..######.#..', '..######.#..', '............'] });
   return { slots, items, FUNDS, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
 })();

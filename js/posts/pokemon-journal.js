@@ -38,17 +38,17 @@ const PokemonJournal = (() => {
   /* ---------- the side quests ---------- */
   const toDojo = k => () => {
     if (k.step >= 40) return follow('minis.html#play=story.dojo');
-    const d = PokemonStore.dialog('Go to the dojo?', make('p', { textContent: 'It\u2019s in Chapter 3. Going there now moves your story ahead.' }), button('Go to the dojo', 'main-button', () => { d.close(); follow('minis.html#play=story.dojo'); }), button('Play the story first', 'wide-button', () => { d.close(); follow(k.story ? 'minis.html#play=story.now' : 'minis.html#play=story'); }), button('Cancel', 'plain wide', () => d.close()));
+    const d = PokemonStore.dialog('Go to the dojo?', make('p', { textContent: 'This moves your story to Chapter 3.' }), button('Go to the dojo', 'main-button', () => { d.close(); follow('minis.html#play=story.dojo'); }), button('Play the story first', 'wide-button', () => { d.close(); follow(k.story ? 'minis.html#play=story.now' : 'minis.html#play=story'); }), button('Cancel', 'plain wide', () => d.close()));
   };
   const SIDE = [
     { name: 'Rate with tiers', face: 65, of: k => [Object.keys(k.s.tiers).length, 1], more: 'A to F instead of thumbs', go: () => './#boxes' },
-    { name: 'Make a category', face: 137, of: k => [k.s.groups.length, 1], more: 'Any group you like, with your own name', go: () => () => seeProgress() },
-    { name: 'Go out', face: 113, of: k => [new Set(k.s.party.who.map(w => w.at)).size, 3], more: 'Take Pok\u00e9mon to the club, the rave and camping', go: () => 'out.html' },
+    { name: 'Make a category', face: 137, of: k => [k.s.groups.length, 1], more: 'With any name you like', go: () => () => seeProgress() },
+    { name: 'Go out', face: 113, of: k => [new Set(k.s.party.who.map(w => w.at)).size, 3], more: 'Take Pok\u00e9mon out', go: () => 'out.html' },
     { name: 'Make a song', face: 441, of: k => [Object.keys(k.s.party.songs).length + (k.s.songs?.length || 0), 1], more: 'For the club, the rave or camping', go: () => 'out.html#studio=club' },
     { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo in the story', go: toDojo },
     { name: 'Have 1,000 points', face: 52, of: k => [k.num('pnt'), 1000], more: 'Earn them in the story', go: k => k.story ? 'minis.html#play=story.now' : 'minis.html#play=story' },
-    { name: 'Win all 8 card styles', face: 80, of: k => [k.styles.size, STYLES], more: 'From card packs, which cost points', go: k => k.story ? 'minis.html#play=story.points' : 'minis.html#play=story' },
-    { name: 'Save your progress with a link', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Opens on any phone or computer', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
+    { name: 'Win all 8 card styles', face: 80, of: k => [k.styles.size, STYLES], more: 'From card packs', go: k => k.story ? 'minis.html#play=story.points' : 'minis.html#play=story' },
+    { name: 'Save your progress with a link', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
   ];
   // Categories are made on the Progress screen, which every page has.
   const seeProgress = () => document.querySelector('#see, #see-progress').click();

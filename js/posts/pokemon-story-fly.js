@@ -146,7 +146,7 @@
       const w = Math.min(v - 40, 380), x0 = m - w / 2; k.round('rgba(20,24,44,.55)', x0 - 4, 66, w + 8, 10, 5); k.box('#8cb4f0', x0, 68, w * hold(b.z / LONG, 0, 1), 6); riders.forEach(r => k.oval(['#3f8ae0', '#38b060', '#e8a820'][r.i], x0 + hold(r.z / LONG, 0, 1) * w, 71, 5, 5)); k.oval('#fff', x0 + hold(b.z / LONG, 0, 1) * w, 71, 7, 7); k.oval('#e0402f', x0 + hold(b.z / LONG, 0, 1) * w, 71, 5, 5);
       if (over) return;
       pad.draw(k); if (count) k.text(count, m, 205, count === 'Go' ? 84 : 76, '#fff');
-      if (!playing || pad.still > 2.5 && b.z < 160) ['Slide anywhere to fly there', 'Moves go off by themselves'].forEach((s, i) => k.text(s, m, 262 + i * 31, 23));
+      if (!playing || pad.still > 2.5 && b.z < 160) ['Slide to fly', 'Attacks are automatic'].forEach((s, i) => k.text(s, m, 262 + i * 31, 23));
     }
     g.stage((k, t, dt) => {
       if (playing && !over) { pad.tick(dt); fly(dt, t); } else if (!playing) { b.z += b.v * dt * .4; b.x = line(b.z) + b.d; b.y = high(b.z) + b.h + Math.sin(t * 2) * .3; b.slope = (high(b.z + 12) - high(b.z)) / 12; }
@@ -279,7 +279,7 @@
   async function where(g) {
     g.layer.replaceChildren();
     await g.say('fly.where', g.hero);
-    const to = await g.ask('', [['ski', 'Land on Mount Fuji and ski'], ['boat', 'Land by the ocean and take a boat'], ['train', 'Skydive onto a train'], ['bike', 'Skydive onto a motorcycle']]);
+    const to = await g.ask('', [['ski', 'Ski down Mount Fuji'], ['boat', 'Take a boat'], ['train', 'Skydive onto a train'], ['bike', 'Skydive onto a motorcycle']]);
     if (to === 'ski' || to === 'boat') return g.go(to);
     g.unflag('totrain', 'tobike'); g.flag('to' + to); g.go('dive');
   }

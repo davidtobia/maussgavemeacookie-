@@ -32,7 +32,7 @@
   const DRILLS = {
     /* Swing from vine to vine. A tap lets go; the next one is caught by itself. */
     vines: g => new Promise(done => {
-      const ui = setup(g, 'Tap to let go. You catch the next vine by yourself.'), N = 22, vines = Array.from({ length: N }, (_, i) => ({ x: 200 + i * 225 + (i > 3 ? (i * 53 % 40) : 0), len: 300 - (i * 37 % 60), a: 0, w: 0 })), END = vines[N - 1].x + 260, f = floats(), coins = vines.slice(1).map((v, i) => ({ x: (v.x + vines[i].x) / 2 + 8, y: 262 - i % 3 * 22 }));
+      const ui = setup(g, 'Tap to let go.'), N = 22, vines = Array.from({ length: N }, (_, i) => ({ x: 200 + i * 225 + (i > 3 ? (i * 53 % 40) : 0), len: 300 - (i * 37 % 60), a: 0, w: 0 })), END = vines[N - 1].x + 260, f = floats(), coins = vines.slice(1).map((v, i) => ({ x: (v.x + vines[i].x) / 2 + 8, y: 262 - i % 3 * 22 }));
       let on = vines[0], th = -.85, om = 0, L = 250, x = 0, y = 0, vx = 0, vy = 0, last = on, falls_ = 0, got = 0, time = 0, over = false, cam = 0, spin = 0, held = .4; const P = 36, TOP = 20;
       const pos = () => { x = on.x + Math.sin(th) * L; y = TOP + Math.cos(th) * L; };
       pos();
@@ -60,7 +60,7 @@
 
     /* A picture in nine pieces with one missing. */
     tiles: g => new Promise(done => {
-      const ui = setup(g, 'Put the picture back together. Tap a piece to slide it.', [button('Stop', 'small-button quiet', () => { if (!over) { over = true; ui.end(100).then(() => done(0)); } })]), id = any(g.deck.who), order = [0, 1, 2, 3, 4, 5, 6, 7, 8], at = order.map(i => [i % 3, i / 3 | 0]);
+      const ui = setup(g, 'Tap a piece to slide it.', [button('Stop', 'small-button quiet', () => { if (!over) { over = true; ui.end(100).then(() => done(0)); } })]), id = any(g.deck.who), order = [0, 1, 2, 3, 4, 5, 6, 7, 8], at = order.map(i => [i % 3, i / 3 | 0]);
       let time = 0, over = false, moves = 0, last = -1; const near = i => { const h = order.indexOf(8), [a, b] = [i % 3 - h % 3, (i / 3 | 0) - (h / 3 | 0)]; return Math.abs(a) + Math.abs(b) === 1; };
       for (let i = 0; i < 44;) { const n = Math.floor(say() * 9); if (!near(n) || n === last) continue; const h = order.indexOf(8); [order[n], order[h]] = [order[h], order[n]]; last = h; i++; } if (order.every((n, i) => n === i)) [order[0], order[1], order[3], order[4]] = [order[1], order[4], order[0], order[3]];
       const pic = make('canvas', { width: 480, height: 480 }), x = pic.getContext('2d'), img = new Image(); let ready = false; img.onload = () => { const q = x.createRadialGradient(240, 240, 40, 240, 240, 330); q.addColorStop(0, '#fff4c8'); q.addColorStop(1, '#f0a860'); x.fillStyle = q; x.fillRect(0, 0, 480, 480); for (let i = 0; i < 12; i++) { x.fillStyle = 'rgba(255,255,255,.28)'; x.beginPath(); x.moveTo(240, 240); x.arc(240, 240, 400, i / 12 * TAU, i / 12 * TAU + .26); x.fill(); } x.drawImage(img, 22, 22, 436, 436); ready = true; }; img.src = `art/${id}.webp`;
@@ -76,7 +76,7 @@
     /* Get the red car out of the car park. */
     cars: g => new Promise(done => {
       const LOTS = [[[2, 1, 2, 0], [3, 4, 2, 0], [0, 5, 3, 1], [0, 2, 3, 0], [3, 3, 3, 1], [3, 0, 2, 1], [1, 0, 3, 0]], [[2, 0, 2, 0], [0, 2, 3, 1], [4, 2, 2, 0], [2, 4, 2, 1], [1, 4, 2, 0], [2, 5, 2, 1], [3, 1, 3, 1], [5, 4, 2, 0]], [[2, 1, 2, 0], [5, 2, 3, 0], [4, 2, 2, 0], [0, 2, 3, 0], [0, 0, 2, 1], [2, 4, 3, 1], [1, 3, 2, 1], [4, 1, 2, 1]], [[2, 0, 2, 0], [0, 2, 3, 0], [4, 0, 3, 0], [1, 2, 2, 1], [1, 4, 2, 1], [3, 5, 2, 1], [1, 5, 2, 1]]];
-      const ui = setup(g, 'Slide the cars out of the way. Get the red one out on the right.', [button('Start again', 'small-button quiet', () => { if (!over) { cars.forEach((q, i) => { q.at = first[i]; }); moves += 2; } }), button('Stop', 'small-button quiet', () => { if (!over) { over = true; ui.end(100).then(() => done(0)); } })]), COLORS = ['#e0402f', '#3f7ac8', '#e0a830', '#48a868', '#8a5ab0', '#e078a0', '#48b0b8', '#7a8498'], who = mix(g.deck.who.filter(id => id !== g.hero));
+      const ui = setup(g, 'Get the red car out on the right.', [button('Start again', 'small-button quiet', () => { if (!over) { cars.forEach((q, i) => { q.at = first[i]; }); moves += 2; } }), button('Stop', 'small-button quiet', () => { if (!over) { over = true; ui.end(100).then(() => done(0)); } })]), COLORS = ['#e0402f', '#3f7ac8', '#e0a830', '#48a868', '#8a5ab0', '#e078a0', '#48b0b8', '#7a8498'], who = mix(g.deck.who.filter(id => id !== g.hero));
       const cars = any(LOTS).map(([r, c, n, d], i) => ({ r, c, n, down: d, at: d ? r : c, x: d ? r : c, color: COLORS[i], id: i ? who[i % who.length] : g.hero })), first = cars.map(q => q.at);
       let over = false, moves = 0, time = 0, held = null, away = 0;
       // The fewest moves there are, to measure against.
@@ -99,7 +99,7 @@
 
     /* Hit the pads as the rings close. Red ones are left alone. */
     pads: g => new Promise(done => {
-      const ui = setup(g, 'Tap a pad when the ring reaches it. Leave the red ones.'), N = 40, f = floats(), pads = []; let next = 1.2, n = 0, points = 0, most = 0, over = false, last = -1, jab = 0, streak = 0, bump = 0; const LIFE = () => Math.max(.82, 1.35 - n * .014);
+      const ui = setup(g, 'Tap when the ring closes. Skip the red ones.'), N = 40, f = floats(), pads = []; let next = 1.2, n = 0, points = 0, most = 0, over = false, last = -1, jab = 0, streak = 0, bump = 0; const LIFE = () => Math.max(.82, 1.35 - n * .014);
       const spots = () => { const m = g.W / 2, a = Math.min(g.W * .32, 190); return [[m - a, 170], [m + a, 170], [m - a * 1.02, 290], [m + a * 1.02, 290], [m - a * .72, 408], [m + a * .72, 408]]; };
       const score = () => Math.round(hold(points / most * 100, 0, 100));
       g.stage((k, t, dt) => {
@@ -116,7 +116,7 @@
 
     /* Arm wrestling: hold to push. Keep the marker on the green and the arm goes down. */
     arm: g => new Promise(done => {
-      const ui = setup(g, 'Hold to push up, let go to drop. Stay on the green.'); let at = .3, v = 0, down = false, zone = .45, zt = .5, zv = 0, wait = 2.2, push = .45, time = 0, over = false, inside = false, clash = 0;
+      const ui = setup(g, 'Hold to push up. Stay on the green.'); let at = .3, v = 0, down = false, zone = .45, zt = .5, zv = 0, wait = 2.2, push = .45, time = 0, over = false, inside = false, clash = 0;
       g.stage((k, t, dt) => {
         const { c } = k, W = g.W, m = W / 2; g.lay('room', 0, W, room);
         if (!over && t > .5) { time += dt; v += ((down ? 2.5 : -2.3) - v * 1.5) * dt; at += v * dt; if (at < 0 || at > 1) { at = hold(at, 0, 1); v *= -.25; } if ((wait -= dt) < 0) { wait = .8 + say() * 1.2; zt = .13 + say() * .74; } zv += ((zt - zone) * 9 - zv * 3.6) * dt; zone = hold(zone + zv * dt, .1, .9); const half = .135 - Math.min(.045, time * .0016); inside = Math.abs(at - zone) < half; push = hold(push + (inside ? .083 : -.07) * dt, 0, 1); if (inside && Math.floor(time * 5) !== Math.floor((time - dt) * 5)) M.sound('tick'); if (push >= 1 || push <= 0 || time > 45) { over = true; const won = push >= .98; M.sound(won ? 'win' : 'bad'); ui.say(won ? 'You won' : 'You lost'); ui.end(1500).then(() => done(won ? Math.round(hold(103 - Math.max(0, time - 9) * 1.7, 52, 100)) : Math.round(hold(push * 60 + time * .5, 0, 48)))); } }
@@ -131,7 +131,7 @@
 
     /* Lifting: hold left or right to keep the bar level while the weights go on. */
     lift: g => new Promise(done => {
-      const ui = setup(g, 'Hold the left or right side to keep the bar level.'), f = floats(); let a = .05, w = 0, side = 0, time = 0, over = false, load = 1, gust = 0, wait = 1.5, rough = 0; const LONG = 32;
+      const ui = setup(g, 'Hold left or right to keep it level.'), f = floats(); let a = .05, w = 0, side = 0, time = 0, over = false, load = 1, gust = 0, wait = 1.5, rough = 0; const LONG = 32;
       const keys = e => { if (!ui.note.isConnected) { removeEventListener('keydown', keys); removeEventListener('keyup', keys); return; } if (e.key === 'ArrowLeft') side = e.type === 'keydown' ? -1 : 0; if (e.key === 'ArrowRight') side = e.type === 'keydown' ? 1 : 0; }; addEventListener('keydown', keys); addEventListener('keyup', keys);
       g.stage((k, t, dt) => {
         const { c } = k, W = g.W, m = W / 2; g.lay('room', 0, W, room);
@@ -162,7 +162,7 @@
 
     /* The waterfall: hold to breathe in and let go to breathe out, with the ring. */
     breath: g => new Promise(done => {
-      const ui = setup(g, 'Hold to breathe in, let go to breathe out. Follow the ring.'), LONG = 38, pass = []; let r = .4, down = false, time = 0, good = 0, over = false, calm = 0, next = 9, w = 1.15, ph = 0;
+      const ui = setup(g, 'Hold to breathe in. Follow the ring.'), LONG = 38, pass = []; let r = .4, down = false, time = 0, good = 0, over = false, calm = 0, next = 9, w = 1.15, ph = 0;
       g.stage((k, t, dt) => {
         const { c } = k, W = g.W, m = W / 2; g.lay('falls', 0, W, falls); const top = t > 1.2 && !over; if (top) { time += dt; w = 1.15 + Math.sin(time * .23) * .35 + time * .008; ph += w * dt; }
         const want = .5 - .34 * Math.cos(ph); if (top) { r = hold(r + (down ? .46 : -.46) * w * dt * 1.18, .05, .95); const ok = Math.abs(r - want) < .115; if (ok) good += dt; calm += ((ok ? 1 : 0) - calm) * Math.min(1, dt * 3); if (time > LONG) { over = true; M.sound('win'); ui.end(1200).then(() => done(Math.round(hold(good / LONG * 112 - 6, 0, 100)))); } }

@@ -80,7 +80,7 @@
     goals();
     let open = 0, sway = 0, dark = false, water = 0, coins = 0, bird = 0;
     const place = g.walk({ wide: HOME, start: g.has('awake') ? 930 : 190, wear: () => HERO(g), back: { name: 'home', paint: home },
-      hint: () => !g.has('ironed') ? g.has('iron') ? 'Iron the shirt at the board by the closet.' : g.has('needsiron') ? 'Go out the door and knock next door.' : 'Look in the closet for something to wear.' : !g.has('fitted') ? g.has('suit') ? 'Tap the suit in your hand to put it on.' : 'Go out the door and knock next door.' : 'Go out the door to the station.',
+      hint: () => !g.has('ironed') ? g.has('iron') ? 'Iron the shirt by the closet.' : g.has('needsiron') ? 'Knock next door.' : 'Look in the closet.' : !g.has('fitted') ? g.has('suit') ? 'Tap the suit to put it on.' : 'Knock next door.' : 'Go to the station.',
       draw(k, t, dt) {
         const { c } = k;
         sway += ((open ? 1 : 0) - sway) * dt * 3; water -= dt; coins -= dt;
@@ -176,7 +176,7 @@
       const cuts = [], sum = [];
       let n = 0, x = 0, path = [], held = false, over = false;
       const wave = (q, i) => Math.sin(q * 6.3 * (1 + i * .25) + i * 2) * (7 + i * 7);
-      const hint = g.panel(make('p', { textContent: 'Cut along the line, from left to right.' }));
+      const hint = g.panel(make('p', { textContent: 'Cut along the line.' }));
       hint.classList.add('low');
       const back = g.hold();
       const Y = [190, 320, 450];
@@ -383,7 +383,7 @@
         crowd.filter(p => p.back).sort((a, b) => a.y - b.y).forEach(p => k.mon(g.ready({ id: p.id }), p.x, p.y, 112, { flip: p.v > 0, lift: Math.abs(Math.sin(t * 9 + p.x / 40)) * 6 }));
       },
       front(k, t) { crowd.filter(p => !p.back).forEach(p => k.mon(g.ready({ id: p.id }), p.x, p.y + 84, 170, { flip: p.v > 0, lift: Math.abs(Math.sin(t * 9 + p.x / 40)) * 7 })); },
-      hint: () => green ? 'Cross the road to the tower.' : 'Press the button on the crossing light.',
+      hint: () => green ? 'Cross the road to the tower.' : 'Press the crossing button.',
       things: () => [...(green ? [] : [{ x: 240, y: 170, box: [240, 222, 292, 482], next: true, label: 'Press the button', run: async () => { M.sound('tick'); clock = Math.max(clock, 8); await g.wait(300); } }]), { x: 1620, y: 300, box: [1526, 356, 1714, 442], exit: true, next: green, label: 'The tower', run: async () => { await g.say('shibuya.tower', g.hero); g.go('lobby'); } }] });
     await place.busy(async () => { await g.wait(500); await g.say('shibuya.out', g.hero); });
   } });
@@ -411,7 +411,7 @@
     const place = g.walk({ wide: LOBBY, start: 80, wear: () => HERO(g), back: { name: 'lobby', paint: lobby }, floor: 530,
       draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, LOBBY, 394); c.clip(); k.mon(g.ready({ id: desk, extra: 'bowtie' }), 330, 440, 130, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); },
       hint: () => forgot(g),
-      things: () => [{ x: 330, y: 300, box: [180, 330, 480, 476], label: 'Front desk', run: async () => { await g.say('lobby.desk', desk); if (g.num('bscissors')) { g.lose('scissors'); M.sound('clunk'); await g.flash('The front desk kept your scissors.', 1700); } } }, { x: 830, y: 100, box: [760, 184, 900, 476], exit: true, next: true, label: 'Elevator', run: () => lift(g) }, restroom(g, 1220), { x: 592, y: 240, box: [540, 310, 646, 478], small: true, label: 'Plant', run: async () => { const key = g.hand; if (S.items[key]?.drink && g.num('b' + key) > 1) { g.num('b' + key, 1); g.handed(); M.sound('glug'); await g.flash('You poured your drink into the plant.'); } else await g.say('lobby.plant', g.hero); } }] });
+      things: () => [{ x: 330, y: 300, box: [180, 330, 480, 476], label: 'Front desk', run: async () => { await g.say('lobby.desk', desk); if (g.num('bscissors')) { g.lose('scissors'); M.sound('clunk'); await g.flash('The front desk took your scissors.', 1700); } } }, { x: 830, y: 100, box: [760, 184, 900, 476], exit: true, next: true, label: 'Elevator', run: () => lift(g) }, restroom(g, 1220), { x: 592, y: 240, box: [540, 310, 646, 478], small: true, label: 'Plant', run: async () => { const key = g.hand; if (S.items[key]?.drink && g.num('b' + key) > 1) { g.num('b' + key, 1); g.handed(); M.sound('glug'); await g.flash('You poured your drink into the plant.'); } else await g.say('lobby.plant', g.hero); } }] });
   } });
   // A door to the restroom. It settles a stomach.
   const restroom = (g, x) => ({ x, y: 176, box: [x - 46, 226, x + 46, 476], next: g.num('tummy') > 4, label: 'Restroom', run: async () => { M.sound('clunk'); await g.flash('\u2026', 900); g.num('tummy', 0); g.body.rumble = 0; M.sound('glug'); await g.flash('Your stomach feels better.'); } });

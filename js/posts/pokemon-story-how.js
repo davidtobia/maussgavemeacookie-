@@ -5,13 +5,9 @@
   const S = PokemonStory, M = PokemonMinis, { make } = M, how = S.how = {};
   const HAND = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M13 27V8a4 4 0 0 1 8 0v12l10 2.6a5 5 0 0 1 3.7 5.7L33 39a7 7 0 0 1-7 6h-7a9 9 0 0 1-7.400-3.900L4.600 31.500a3.600 3.600 0 0 1 5.600-4.500z" fill="#fff" stroke="#1c2440" stroke-width="2.600" stroke-linejoin="round"/></svg>';
   how.play = { // the ones that stay as they were
-    hurdles: { goal: 'Get to the gate. Jump the fences and duck under the bars.', rows: [['sides', 'Slide to move left and right', '← →', 'Move left and right'], ['up', 'Tap Jump to jump', 'Shift', 'Jump'], ['down', 'Slide down to duck', '↓', 'Duck']] },
-    fire: { goal: 'Get to the gate without touching the flames.', rows: [['sides', 'Slide to move left and right', '← →', 'Move left and right'], ['up', 'Tap Jump to jump', 'Shift', 'Jump']] },
-    sneak: { goal: 'Get to the gate. Stay out of the light.', rows: [['slide', 'Slide to move', '← ↑ ↓ →', 'Move']] },
-    vines: { goal: 'Swing from vine to vine to the end.', rows: [['tap', 'Tap to let go of a vine', 'Click', 'Let go of a vine']] },
-    ropes: { goal: 'Get to the end of the logs. Some paths are harder and have more coins.', rows: [['sides', 'Slide to move left and right', '← →', 'Move left and right'], ['up', 'Swipe up to jump the gaps', '↑', 'Jump the gaps'], ['tap', 'Tap enemies and bags to hit them', 'X', 'Hit enemies and bags'], [['button', 'Dash', '#3f78d0'], 'Run fast for a moment', 'Shift', 'Run fast for a moment'], [['button', 'Stop', '#d8483a'], 'Hold to stop', '↓', 'Stop']] },
-    tiles: { goal: 'Put the picture together.', rows: [['tap', 'Tap a piece next to the gap to move it', 'Click', 'Move a piece next to the gap']] },
-    cars: { goal: 'Get the red car out.', rows: [['slide', 'Drag the cars out of the way', 'Drag', 'Move the cars out of the way']] }
+    ropes: { goal: 'Cross the logs. Harder paths have more coins.', rows: [['sides', 'Slide to move', '← →', 'Move'], ['up', 'Swipe up to jump', '↑', 'Jump'], ['tap', 'Tap to hit enemies and bags', 'X', 'Hit enemies and bags'], [['button', 'Dash', '#3f78d0'], 'Run faster', 'Shift', 'Run faster'], [['button', 'Stop', '#d8483a'], 'Hold to stop', '↓', 'Stop']] },
+    tiles: { goal: 'Put the picture together.', rows: [['tap', 'Tap a piece to slide it', 'Click', 'Slide a piece']] },
+    cars: { goal: 'Get the red car out.', rows: [['slide', 'Drag cars out of the way', 'Drag', 'Move cars out of the way']] }
   };
   const keyed = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
   const tile = kind => { if (Array.isArray(kind)) { const t = make('span', { className: 'how-tile button' }), b = make('b', { textContent: kind[1] }); b.style.setProperty('--c', kind[2]); t.append(b); return t; } if (kind instanceof Node) return make('span', { className: 'how-tile art' }, kind); const t = make('span', { className: `how-tile ${kind}` }); t.innerHTML = `<i></i>${HAND}`; return t; };

@@ -83,7 +83,7 @@
       events: [{ what: 'flock', id: 16, z: 128, n: 7 }, { what: 'boulder', id: 76, z: 330, side: 1 }, { what: 'boulder', id: 75, z: 372, side: -1 }, { what: 'herd', id: 86, z: 470, n: 7 }, { what: 'asleep', id: 143, z: 716, d: -9 }, { what: 'flock', id: 163, z: 760, n: 8 }, { what: 'glide', id: 144, z: 1000 }, { what: 'boulder', id: 124, z: 1150, side: 1 }, { what: 'herd', id: 87, z: 1560, n: 5 }, { what: 'herd', id: 58, z: 1960, n: 5 }],
       boxes: [76, 214, 356, 476, 614, 744, 880, 1016, 1140, 1262, 1350, 1484, 1640, 1756, 1884, 1980, 2066], far: [[130, -14], [300, -14], [344, 12], [520, 8], [700, 3], [920, 20], [1040, -20], [1160, 20], [1800, -13], [1856, -13], [1906, -13]],
       stuff: (z, i) => parts(z)[4] > .5 ? ['barrel', 'crate'][i % 2] : 'crate', icy: () => true,
-      sink: (b, under) => b.y < high(b.z) - 13 && GAPS.some(([i, j]) => between(i, j, b.z, 4) > .3), hints: () => ['Slide anywhere to steer', 'Up to go faster', 'Down to brake'],
+      sink: (b, under) => b.y < high(b.z) - 13 && GAPS.some(([i, j]) => between(i, j, b.z, 4) > .3), hints: () => ['Slide to steer', 'Up to go faster', 'Down to brake'],
       each({ b, dt, crash, pop, out, playing }) {
         if (!slide && b.z > EDGE[2] - 10 && b.z < EDGE[3] - 120) { slide = { z: b.z - 62, t: 0 }; PokemonMinis.sound('grr'); }
         if (!slide || !playing) return;
@@ -156,7 +156,7 @@
       movers: [{ d: -4, z: 330, v: 19 }, { d: 5, z: 900, v: 20 }, { d: -4, z: 1330, v: 20 }, { d: 4, z: 1790, v: 20 }],
       events: [{ what: 'flock', id: 16, z: 130, n: 9 }, { what: 'flock', id: 129, z: 456, n: 8 }, { what: 'asleep', id: 131, z: 566, d: 14 }, { what: 'leap', id: 119, z: 700 }, { what: 'leap', id: 130, z: 930 }, { what: 'asleep', id: 143, z: 1100, d: 6 }, { what: 'leap', id: 73, z: 1150 }, { what: 'herd', id: 87, z: 1226, n: 6 }, { what: 'leap', id: 130, z: 1370 }, { what: 'glide', id: 145, z: 1450 }, { what: 'leap', id: 130, z: 1530 }, { what: 'leap', id: 73, z: 1660 }, { what: 'flock', id: 129, z: 1830, n: 9 }, { what: 'glide', id: 149, z: 1930 }],
       boxes: [110, 220, 320, 440, 540, 640, 720, 820, 920, 1020, 1140, 1260, 1360, 1446, 1580, 1680, 1800, 1900, 2030, 2140], far: [[300, -13], [324, -13], [790, 18], [820, 18], [606, 16], [1090, -14], [1200, 18], [1500, 12], [1960, 16]],
-      stuff: (z, i) => ['barrel', 'crate'][i % 2], icy: () => false, sink: () => false, traffic: z => z < 2000 && ground(-3.5, z) < -3 && ground(3.5, z) < -3 && parts(z)[3] < .5, hints: () => ['Slide anywhere to steer', 'Up to go faster', 'Down to brake'],
+      stuff: (z, i) => ['barrel', 'crate'][i % 2], icy: () => false, sink: () => false, traffic: z => z < 2000 && ground(-3.5, z) < -3 && ground(3.5, z) < -3 && parts(z)[3] < .5, hints: () => ['Slide to steer', 'Up to go faster', 'Down to brake'],
       each({ b, dt, world, crash, puff, out, playing }) {
         const p = parts(b.z); world.plan.waves = .6 + p[2] * .5 + p[3] * 1.7 + p[4] * .1 - p[0] * .25;
         // Aground: pushed off again.

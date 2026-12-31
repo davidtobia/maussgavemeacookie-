@@ -9,10 +9,10 @@
      walls [u, open lane, what's in the opening: 'stone' to push aside, 'door' to break]; waves come one after another, every so many seconds. */
   const HILL = [
     { say: 'Jump the logs', who: [66], every: 3.5, v: 5.6, waves: ['=====', '==.==', '=====', '.====', '===.='], rocks: [[2, 20]], boughs: [[0, 1, 13], [3, 4, 27]], coins: [[2, 7, 1], [0, 13], [2, 17], [4, 27], [2, 32, 1]] },
-    { say: 'Jump where the log has no branches', who: [56], every: 3.6, v: 6, waves: ['YY=YY', '=YYYY', 'YYY=Y', 'YY.YY', 'YYYY=', 'Y==YY'], rocks: [[1, 13], [3, 25]], boughs: [[3, 4, 14], [0, 1, 25]], coins: [[2, 6, 1], [1, 10], [4, 18], [3, 22], [0, 31]] },
+    { say: 'Jump where there are no branches', who: [56], every: 3.6, v: 6, waves: ['YY=YY', '=YYYY', 'YYY=Y', 'YY.YY', 'YYYY=', 'Y==YY'], rocks: [[1, 13], [3, 25]], boughs: [[3, 4, 14], [0, 1, 25]], coins: [[2, 6, 1], [1, 10], [4, 18], [3, 22], [0, 31]] },
     { say: 'Hide in the hollow logs', who: [67], every: 4, v: 6.2, waves: ['YYYYY', 'Y=YYY', 'YYYYY', 'YYY=Y'], rocks: [[4, 32]], boughs: [[0, 2, 15], [2, 4, 25]], hollow: [[3, 5], [1, 19]], coins: [[3, 8], [4, 15], [1, 22], [0, 28], [4, 29]] },
-    { say: 'Push the stones out of the way, then hide behind them', who: [67], every: 4.6, v: 6, waves: ['YYYYY', 'YYYYY', 'YY=YY'], walls: [[10, 1, 'stone'], [21, 3, 'stone'], [32, 2, 'stone']], coins: [[4, 7], [1, 13], [0, 18], [4, 24], [2, 28]] },
-    { say: 'Kick a red log back up to break the door', who: [57], every: 2.5, v: 6, waves: ['R....', '...R.', 'YY=YY', '..R..', '...R.', '.R...', 'Y=YYY', '...R.', '....R'], rocks: [[1, 11], [3, 19]], boughs: [[2, 2, 13]], walls: [[33, 3, 'door']], coins: [[0, 8], [1, 8], [4, 18], [2, 23], [0, 29]] },
+    { say: 'Push the stones and hide behind them', who: [67], every: 4.6, v: 6, waves: ['YYYYY', 'YYYYY', 'YY=YY'], walls: [[10, 1, 'stone'], [21, 3, 'stone'], [32, 2, 'stone']], coins: [[4, 7], [1, 13], [0, 18], [4, 24], [2, 28]] },
+    { say: 'Kick a red log to break the door', who: [57], every: 2.5, v: 6, waves: ['R....', '...R.', 'YY=YY', '..R..', '...R.', '.R...', 'Y=YYY', '...R.', '....R'], rocks: [[1, 11], [3, 19]], boughs: [[2, 2, 13]], walls: [[33, 3, 'door']], coins: [[0, 8], [1, 8], [4, 18], [2, 23], [0, 29]] },
     { say: 'Kick the red logs back at them', who: [57, 68, 62], boss: true, every: 5.4, v: 6.2, waves: ['==.==', 'YY=YY', '=YYY=', 'Y=.=Y'], rocks: [[2, 13]], boughs: [[0, 0, 20], [4, 4, 9]], walls: [[33, 2, 'gate']], coins: [[2, 9], [0, 14], [4, 20], [1, 25], [3, 28]] }
   ];
   const start = i => FIRST + i * (LONG + REST), TOP = start(HILL.length) - REST, END = TOP + 13;
@@ -40,13 +40,13 @@
   const boughOf = (a, b) => s => { const left = a === 0, q = left ? -1 : 1, x0 = q * 7.6, x1 = left ? laneX(b) + LANE / 2 - .1 : laneX(a) - LANE / 2 + .1, n = Math.max(2, Math.round(Math.abs(x1 - x0) / 1.05)); s.cone(x0, -2, 0, .75, 6, DARK, { sides: 7, top: .5 }); s.ball(x0, 5.2, 0, 2.3, LEAF, { seed: 3 }); s.ball(x0 + q, 6.5, .6, 1.6, LEAF2, { seed: 1 }); stick(s, [x0, 2.5, 0], [x1, 2.75, 0], .36, DARK, .5); for (let i = 1; i <= n; i++) { const x = x0 + (x1 - x0) * i / n - q * .2 * (i === n ? -1 : 0); for (const z of [-1, 1]) { stick(s, [x, 2.65, 0], [x - q * .5, 2.35, z * 1.6], .13, DARK); s.ball(x - q * .4, 2.45, z * 1.45, .52, i % 2 ? LEAF : LEAF2, { flat: .7, seed: i + z }); } s.ball(x, 2.95, 0, .6, i % 2 ? LEAF2 : LEAF, { flat: .7, seed: i }); } };
 
   S.how.hurdles = {
-    goal: 'Climb to the top of the hill. Logs roll down at you. Stop and look before you go.', line: 'Climb the hill, get past the rolling logs',
-    rows: [['slide', 'Slide to walk any way, also back down', '← ↑ ↓ →', 'Walk any way, also back down'], ['up', 'Swipe up fast to jump a log', 'Space', 'Jump a log'], [() => {
+    goal: 'Climb the hill and get past the rolling logs.', line: 'Climb past rolling logs',
+    rows: [['slide', 'Slide to walk', '← ↑ ↓ →', 'Walk'], ['up', 'Swipe up to jump', 'Space', 'Jump a log'], [() => {
       const el = M.make('canvas', { width: 160, height: 160 }), c = el.getContext('2d'); c.fillStyle = '#1c2440'; c.beginPath(); c.roundRect(6, 50, 148, 60, 22); c.fill(); c.fillStyle = '#30a060'; c.beginPath(); c.roundRect(58, 56, 44, 48, 14); c.fill(); c.fillStyle = '#fff'; c.fillRect(24, 70, 20, 20); for (const [x, n] of [[74, 1], [110, 2]]) for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x + i * 16, 68); c.lineTo(x + 16 + i * 16, 80); c.lineTo(x + i * 16, 92); c.fill(); } return el;
-    }, 'Tap the bar to keep walking. Slide back to stop', '1 2 3', 'Stop, walk slowly or walk normally'], [() => {
+    }, 'Tap the bar to keep walking', '1 2 3', 'Change your speed'], [() => {
       const el = M.make('canvas', { width: 160, height: 160 }), c = el.getContext('2d'); c.lineCap = 'round'; const line = (color, w, ...p) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
       for (const [x, y] of [[34, 40], [56, 32], [116, 40], [136, 50], [32, 122], [128, 124]]) { line('#5e4030', 8, [x, 82], [x, y]); c.fillStyle = '#58a850'; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); } line('#5e4030', 34, [28, 84], [58, 84]); line('#5e4030', 34, [104, 84], [134, 84]); c.lineCap = 'butt'; line('#d8a468', 34, [60, 84], [102, 84]); c.lineCap = 'round'; line('#f8d038', 9, [81, 54], [81, 20]); line('#f8d038', 9, [68, 33], [81, 18], [94, 33]); return el;
-    }, 'Branches are too high to jump. Find the clear part', '', 'Branches are too high to jump. Find the clear part'], [['button', 'Kick', '#d8402f'], 'Tap to kick a red log back up', 'X', 'Kick a red log back up']]
+    }, 'Branches block your jump', '', 'Branches block your jump'], [['button', 'Kick', '#d8402f'], 'Kick a red log back up', 'X', 'Kick a red log back up']]
   };
 
   // The bar for how fast to keep walking.

@@ -67,7 +67,7 @@
       '##v#X####', '##.....\\#', '#.\\T.#..#', '#.......#', '#.......#', '#......T#', '#~~~~~~~#', '#...O#..#', '#./...###', '#...@...#', '#########'] }
   ];
   S.fireRules = { read, hop, solve, beams };
-  S.how.fire = { goal: 'Get out of each room. The fire only moves when you move, so take your time.', line: 'Puzzle rooms full of fire', rows: [['slide', 'Swipe to move one square', '← ↑ ↓ →', 'Move one square'], [['button', 'Undo', '#3f78d0'], 'Take back a move', 'Z', 'Take back a move'], [['button', 'Hint', '#c08a18'], 'Show the next moves', 'H', 'Show the next moves']] };
+  S.how.fire = { goal: 'Get out of each room. The fire only moves when you do.', line: 'Puzzle rooms full of fire', rows: [['slide', 'Swipe to move one square', '← ↑ ↓ →', 'Move one square'], [['button', 'Undo', '#3f78d0'], 'Undo a move', 'Z', 'Undo a move'], [['button', 'Hint', '#c08a18'], 'Show the way', 'H', 'Show the way']] };
 
   /* ---------- the game ---------- */
   const Q = 2, GAP = 40, PITCH = .98, UP = 1.75, WIDE = .5, TURN = { u: 0, r: Math.PI / 2, d: Math.PI, l: -Math.PI / 2 };

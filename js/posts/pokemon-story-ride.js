@@ -399,7 +399,7 @@
     stuff: (z, i) => { const p = parts(z); return p[0] > .5 ? ['cone', 'barrel', 'crate'][i % 3] : p[4] > .5 ? 'barrel' : 'crate'; },
     traffic: z => parts(z)[2] < .1 && z < 2050 && !between(650, 745, z, 1) && !between(1520, 1606, z, 1),
     icy: z => parts(z)[4] > .5, sink: (b, under) => b.y < .1 && under < 0 || b.y < high(b.z) - 20 && between(2142, 2186, b.z, 3) > .5,
-    hints: pad => ['Slide anywhere to steer', pad.auto ? 'Down to brake, up for a wheelie' : 'Tap Gear when it lights up']
+    hints: pad => ['Slide to steer', pad.auto ? 'Slide down to brake' : 'Tap Gear when it lights up']
   };
   S.scene('bike', { chapter: 2, step: 29, name: 'The motorcycle', skip: g => g.go('away'), run: g => S.race(g, bike) });
 })();

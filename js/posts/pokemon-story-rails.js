@@ -212,7 +212,7 @@
       if (over) return;
       // A low beam ahead over this track.
       const o = BEAMS.find(o => !o.done && o.z > b.z && o.z < b.z + 70); if (o && playing && b.d > TRACKS[o.a] - 2.6 && b.d < TRACKS[o.b] + 2.6 && b.y - Y + 1.75 > LOW && b.y - Y < HIGH && Math.sin(t * 20) > -.4) { const s = world.spot(b.x, b.y + 3, b.z); if (s) { k.oval('#d83428', s[0] * v, s[1] * 600, 22, 22); k.text('!', s[0] * v, s[1] * 600 + 1, 32, '#fff'); } }
-      pad.draw(k); if (!playing || pad.still > 2.5 && b.z < 230) ['Slide anywhere to run', 'Pull down to duck'].forEach((s, i) => k.text(s, m, 262 + i * 31, 23));
+      pad.draw(k); if (!playing || pad.still > 2.5 && b.z < 230) ['Slide to run', 'Pull down to duck'].forEach((s, i) => k.text(s, m, 262 + i * 31, 23));
     }
     g.stage((k, t, dt) => {
       if (playing && !over) { pad.tick(dt); move(dt); } others(dt, t);
