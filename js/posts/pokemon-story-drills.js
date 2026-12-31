@@ -4,7 +4,7 @@
   const S = PokemonStory, M = PokemonMinis, { make, button, any, mix } = M, { wear } = S, hold = (v, a, b) => Math.max(a, Math.min(b, v)), say = Math.random, TAU = 6.2832;
   // Black, blue, brown, gray, green, pink, purple, red, white and yellow, for an arm that matches.
   const SKIN = ['#4a4c60', '#6cb0e8', '#b88858', '#a4acbc', '#78c078', '#f0a0c0', '#a880d0', '#e86850', '#f0ece0', '#f8c848'], skin = id => SKIN[POKEMON[id - 1][9] - 1];
-  const hero = g => g.ready({ id: g.hero, ...wear(g) });
+  const hero = g => S.still ? null : g.ready({ id: g.hero, ...wear(g) });
 
   /* ---------- the rooms ---------- */
   // Inside the dojo: paper screens, a scroll and straw mats.
