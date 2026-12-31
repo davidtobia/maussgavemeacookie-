@@ -86,7 +86,7 @@ const PokemonProgress = (() => {
       : [PokemonPicture.board(pack, count, Object.keys(labels(state)).map(mark => ({ mark, ids: pool.filter(id => marks(state)[id] === mark) }))
         .concat(state.groups.map(g => ({ name: g.name, color: g.color, ids: pool.filter(id => g.members.includes(id)) })).filter(g => g.ids.length))), pack]));
     const share = button('Share', 'wide-button', () => PokemonStore.openShare());
-    const booth = button('Photo booth', 'wide-button', () => PokemonBooth.open({ state, ids: pool, title: pack }));
+    const cards = button('See your results', 'wide-button', () => PokemonCards.open({ state, ids: pool, title: pack }));
     const tabs = make('div', { className: 'switch three' }, ...TABS.map(([value, label]) => {
       const b = button(label, '', () => { tab = value; draw(); });
       b.dataset.tab = value;
@@ -102,7 +102,7 @@ const PokemonProgress = (() => {
       title.textContent = tab === 'gens' ? `${number(all.filter(id => marks(state)[id]).length)} of ${number(all.length)}` : pack ? `${pack}: ${count}` : 'Nothing sorted yet.';
       panel.replaceChildren(...(tab === 'gens' ? genRows(state, just, go) : tab === 'stats' ? statRows(state, pool) : [...(done ? [help] : []), ...PokemonPicture.rows(state, pool), add]));
       save.hidden = tab === 'gens' || !done;
-      booth.hidden = share.hidden = tab !== 'sorted' || !done;
+      cards.hidden = share.hidden = tab !== 'sorted' || !done;
       just = 0;
       drawFoot();
       mover.reset();
@@ -113,7 +113,7 @@ const PokemonProgress = (() => {
       foot.replaceChildren(...(next ? [button(main, 'wide-button', () => d.close()), button(`Next: Generation ${next}`, 'main-button', () => go(next))]
         : [button(main, 'main-button', () => d.close())]));
     }
-    d.append(tabs, title, panel, booth, save, share, foot);
+    d.append(tabs, title, panel, cards, save, share, foot);
 
     /* Categories: naming, and moving Pokemon between them. */
     function name(id) {
@@ -158,5 +158,5 @@ const PokemonProgress = (() => {
     d.showModal();
     return d;
   }
-  return { open, nextGen, statRows, close: () => screen?.close() };
+  return { open, nextGen, stats, statRows, close: () => screen?.close() };
 })();

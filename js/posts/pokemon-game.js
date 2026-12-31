@@ -481,13 +481,13 @@
     $('play').hidden = $('start').hidden = $('scale-pick').hidden = true;
     $('finish-line').hidden = !skipped.size;
     $('finish-line').textContent = `${skipped.size} passed`;
-    $('finish-booth').hidden = !ids.length;
+    $('finish-cards').hidden = !ids.length;
     $('finish-next').hidden = !next;
     $('finish-next').textContent = `Next: Generation ${next}`;
     $('finish').hidden = false;
     if (ids.length) PokemonFinale.play({ state: shown, ids, title: PokemonStore.packName(shown), note: `${ids.length.toLocaleString('en-US')} of ${pool().length.toLocaleString('en-US')}` });
   }
-  $('finish-booth').addEventListener('click', () => PokemonBooth.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
+  $('finish-cards').addEventListener('click', () => PokemonCards.open({ state: shown, ids: pool(), title: PokemonStore.packName(shown) }));
   $('finish-share').addEventListener('click', () => PokemonStore.openShare());
   $('finish-next').addEventListener('click', () => playGen(PokemonProgress.nextGen(state)));
   // #finish plays the ending with whatever is sorted so far, or made-up ratings if that's almost nothing. Nothing is saved.

@@ -120,21 +120,26 @@ const PokemonPicture = (() => {
     return canvas;
   }
 
-  // Phones get the share sheet, which can save to photos; computers get a download.
-  async function save(drawing, name) {
-    const canvas = await drawing;
+  async function file(canvas, name) {
     const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
     if (!blob) throw new Error('no picture');
-    const file = new File([blob], `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'pokemon'}.png`, { type: 'image/png' });
-    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-      try { return await navigator.share({ files: [file] }); }
-      catch (e) { if (e.name === 'AbortError') return; }
-    }
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
+    return new File([blob], `${name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'pokemon'}.png`, { type: 'image/png' });
+  }
+  function download(made) {
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(made), download: made.name });
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }
+  // Phones get the share sheet, which can save to photos; computers get a download.
+  async function save(drawing, name) {
+    const made = await file(await drawing, name);
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [made] })) {
+      try { return await navigator.share({ files: [made] }); }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download(made);
   }
   // Runs a Save picture button: one at a time, and says so if it fails.
   const button = (b, draw) => b.addEventListener('click', async () => {
@@ -207,5 +212,5 @@ const PokemonPicture = (() => {
     });
     return [...ratings, ...groups];
   }
-  return { board, stats, rows, top, button, fonts, write, image, COLORS, CELL };
+  return { board, stats, rows, top, button, file, download, fonts, image, CELL };
 })();
