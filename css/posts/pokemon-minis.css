@@ -349,3 +349,15 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .deck-find select { flex: 0 0 auto; width: 5.4rem; min-height: 44px; padding: 0 .3rem; border: 3px solid var(--edge); border-radius: 11px; background: #fff padding-box; color: var(--color-text); font: 1rem var(--font-sans); } .deck-find select + select { width: 4.6rem; } .deck-find select.on { background: #fff0c8 padding-box; }
 .deck-found { display: flex; justify-content: space-between; align-items: center; margin: .2rem 0 0; color: #fff; text-shadow: var(--under-dark); } .deck-found[hidden] { display: none; } .deck-found .plain { min-height: 32px; margin: 0; padding: 0 .5rem; color: #f8d038; }
 .tiles > .wide-button, .tiles > .nobody { grid-column: 1 / -1; }
+
+/* ---------- party: how to play, and the standings ---------- */
+.race-card.how { top: 40%; } .race-card.how p { margin-bottom: .45rem; }
+.board-title { z-index: 1; pointer-events: none; }
+.mini-body > .board-low { position: absolute; left: 0; right: 0; bottom: 0; }
+.board-low { text-align: center; } .board-low > .plain { display: block; }
+.race-card.how { max-height: 96%; overflow-y: auto; }
+@media (max-height: 520px) and (orientation: landscape) { .race-card.how { top: 50%; width: min(92%, 34rem); } .race-card.how p { margin-bottom: .25rem; font-size: 1rem; line-height: 1.2; } }
+.race-card.how .main-button { position: sticky; bottom: 0; z-index: 1; }
+.board-low:has(.wide-button) { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; align-items: center; } .board-low .wide-button { margin: 0; } .board-low:has(.wide-button) .main-button { grid-column: 1 / -1; width: 100%; max-width: 40rem; }
+@media (max-height: 520px) and (orientation: landscape) { .board-low:has(.wide-button) .main-button { grid-column: auto; } .board-low:has(.wide-button) { grid-template-columns: 1fr 1fr auto; } }
+@media (max-height: 600px) { .race-card.how { top: 50%; } .race-card.how p { font-size: 1rem; margin-bottom: .3rem; } }
