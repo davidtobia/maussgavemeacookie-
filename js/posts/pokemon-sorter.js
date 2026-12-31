@@ -23,22 +23,38 @@
   const groupOf = id => state.groups.find(g => g.id === id);
 
   /* ---------- the grid: built once, then shown and hidden ---------- */
-  const cells = [], sections = [];
-  REGIONS.forEach((region, g) => {
-    const box = make('div', { className: 'cells' });
-    const section = make('section', {}, make('h2', { textContent: `Generation ${g + 1}: ${region}` }), box);
-    sections.push(section);
-    POKEMON.forEach(([name, gen], i) => {
-      if (gen !== g + 1) return;
-      const art = make('i');
-      art.style.backgroundPosition = `${-(i % 32) * 64}px ${-Math.floor(i / 32) * 64}px`;
-      const cell = make('button', { type: 'button', className: 'mon', title: name }, art, make('span', { textContent: name }));
-      cell.dataset.id = i + 1;
-      cells[i + 1] = cell;
-      box.append(cell);
-    });
-    $('grid').append(section);
+  const cells = [];
+  let sections = [];
+  POKEMON.forEach(([name], i) => {
+    const art = make('i');
+    art.style.backgroundPosition = `${-(i % 32) * 64}px ${-Math.floor(i / 32) * 64}px`;
+    const cell = make('button', { type: 'button', className: 'mon', title: name }, art, make('span', { textContent: name }));
+    cell.dataset.id = i + 1;
+    cells[i + 1] = cell;
   });
+
+  // Each order lists its headings and says which heading a Pokemon goes under.
+  const COLOR_NAMES = ['Red', 'Pink', 'Purple', 'Blue', 'Green', 'Yellow', 'Brown', 'White', 'Gray', 'Black'];
+  const COLOR_AT = [9, 3, 6, 8, 4, 1, 2, 0, 7, 5];   // data color 1-10 to its place in COLOR_NAMES
+  const ORDERS = {
+    number: { heads: REGIONS.map((r, i) => `Generation ${i + 1}: ${r}`), under: id => POKEMON[id - 1][1] - 1 },
+    rating: { heads: ['Thumbs up', 'Neutral', 'Thumbs down', 'Not sorted yet'], under: id => ({ up: 0, meh: 1, down: 2 })[state.ratings[id]] ?? 3 },
+    color: { heads: COLOR_NAMES, under: id => COLOR_AT[POKEMON[id - 1][9] - 1] },
+    type: { heads: TYPES.map(t => t[0]), under: id => POKEMON[id - 1][3][0] },
+    name: { heads: [''], under: () => 0, compare: (a, b) => POKEMON[a - 1][0].localeCompare(POKEMON[b - 1][0]) }
+  };
+  function arrange() {
+    const { heads, under, compare } = ORDERS[state.order];
+    const piles = heads.map(() => []);
+    POKEMON.forEach((_, i) => piles[under(i + 1)].push(i + 1));
+    sections = piles.map((ids, i) => {
+      if (compare) ids.sort(compare);
+      const section = make('section', {}, make('div', { className: 'cells' }, ...ids.map(id => cells[id])));
+      if (heads[i]) section.prepend(make('h2', { textContent: heads[i] }));
+      return section;
+    });
+    $('grid').replaceChildren(...sections);
+  }
 
   function paint(id) {
     const cell = cells[id], rating = state.ratings[id];
@@ -65,6 +81,7 @@
   // Which icons are on screen. Not re-run on each tap, so icons never jump under a thumb.
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function refreshGrid() {
+    arrange();
     const q = plainText($('search').value.trim());
     let shown = 0;
     POKEMON.forEach(([name], i) => {
@@ -103,6 +120,9 @@
       : (only ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`);
     $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
       : `Tap to mark ${RATINGS[tool].toLowerCase()}. Hold to see its card.`;
+    $('order').value = state.order;
+    // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
+    $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
     const left = ids.filter(id => !state.ratings[id]).length;
@@ -125,8 +145,8 @@
   }
   function refreshAll() {
     POKEMON.forEach((_, i) => paint(i + 1));
-    refreshBars();
     refreshGrid();
+    refreshBars();
     drawSave();
   }
 
@@ -157,7 +177,7 @@
   POKEMON.forEach((p, i) => { if (p[8]) children[p[8] - 1].push(i + 1); });
   const number = id => '#' + String(id).padStart(4, '0');
   // Neighbours follow whatever is on screen, so Next walks the current view.
-  const onScreen = () => cells.filter(c => c && !c.hidden).map(c => +c.dataset.id);
+  const onScreen = () => [...$('grid').querySelectorAll('.mon:not([hidden])')].map(c => +c.dataset.id);
 
   function openCard(id) {
     drawCard(id);
@@ -291,6 +311,14 @@
     refreshBars();
   });
   $('search').addEventListener('input', refreshGrid);
+  $('order').addEventListener('change', e => {
+    state.order = e.target.value;
+    refreshGrid();
+    refreshBars();
+    save();
+    scrollTo(0, 0);
+  });
+  $('tidy').addEventListener('click', () => { refreshGrid(); refreshBars(); scrollTo(0, 0); });
 
   /* ---------- dialogs ---------- */
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {

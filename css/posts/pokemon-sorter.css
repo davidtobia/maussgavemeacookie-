@@ -17,6 +17,8 @@ body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; padding
 .views b { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .notice { margin: .75rem; padding: .75rem; background: var(--down-bg); border-radius: 8px; }
+.order-bar { display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem 0; font-size: .95rem; }
+.order-bar select { min-height: 44px; padding: 0 .6rem; border: 1px solid var(--color-border); border-radius: 8px; background: #fff; color: inherit; font: 600 1rem var(--font-sans); }
 .group-bar { padding: .25rem .25rem 0; }
 .empty { padding: 3rem 1.5rem; text-align: center; color: var(--color-text-light); }
 
@@ -89,7 +91,7 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .card-rate button[aria-pressed=true] svg { fill: #fff; }
 
 @media (min-width: 700px) {
-  .top, main, .group-bar, .tools { padding-left: max(1.5rem, calc(50vw - 36rem)); padding-right: max(1.5rem, calc(50vw - 36rem)); }
+  .top, main, .group-bar, .order-bar, .tools { padding-left: max(1.5rem, calc(50vw - 36rem)); padding-right: max(1.5rem, calc(50vw - 36rem)); }
   .cells { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   #card-dialog { height: min(88dvh, 50rem); padding-top: 0; }
   .mon:hover { border-color: var(--color-text-light); }

@@ -10,12 +10,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=4">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=4">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=5">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=5">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage. -->
   <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="scene-old" aria-hidden="true"></canvas>
   <canvas id="drift" aria-hidden="true"></canvas>
 
   <main id="play" hidden>
@@ -50,16 +51,6 @@
     </footer>
   </main>
 
-  <section id="arrival" hidden aria-live="polite">
-    <h2 id="arrival-name"></h2>
-    <p id="arrival-line"></p>
-    <div id="arrival-save" hidden>
-      <p id="arrival-note"></p>
-      <button type="button" class="main-button" id="arrival-link">Save my progress</button>
-      <button type="button" class="wide-button" id="arrival-go">Keep going</button>
-    </div>
-  </section>
-
   <section id="start" class="sheet">
     <h1>Pokémon Field Trip</h1>
     <p>Travel from place to place and meet Pokémon one at a time. Pick which packs to bring.</p>
@@ -86,9 +77,9 @@
     <a class="wide-button link" href="./">See my lists</a>
   </section>
 
-  <script src="data.js?v=4"></script>
-  <script src="../../js/posts/pokemon-store.js?v=4"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=4"></script>
-  <script src="../../js/posts/pokemon-game.js?v=4"></script>
+  <script src="data.js?v=5"></script>
+  <script src="../../js/posts/pokemon-store.js?v=5"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=5"></script>
+  <script src="../../js/posts/pokemon-game.js?v=5"></script>
 </body>
 </html>

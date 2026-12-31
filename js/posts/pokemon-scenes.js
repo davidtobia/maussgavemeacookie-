@@ -1,5 +1,5 @@
 /* Settings for the Pokemon game, painted in code so they fit any screen.
-   Each scene: name, the line shown on arrival, the types met there (indexes into
+   Each scene: name (never shown), the types met there (indexes into
    PokemonStore.TYPES), drifting particles, and paint(). */
 const PokemonScenes = (() => {
   // Small seeded random, so a scene looks the same after the phone is turned.
@@ -74,7 +74,7 @@ const PokemonScenes = (() => {
   };
 
   const SCENES = [
-    { name: 'The Stadium', arrive: 'The crowd is on its feet', types: [0, 1, 15], drift: ['#ffd34d', '#f2f2f2', '#e8604c'], motion: 'fall',
+    { name: 'The Stadium', types: [0, 1, 15], drift: ['#ffd34d', '#f2f2f2', '#e8604c'], motion: 'fall',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, G, '#0c1738', '#23396f', '#4a659c');
@@ -109,7 +109,7 @@ const PokemonScenes = (() => {
         k.vignette('6,12,34', 0.5);
       } },
 
-    { name: 'The Jungle', arrive: 'Something rustles in the leaves', types: [6, 11, 3], drift: ['#d8ef9a', '#f6f3c0'], motion: 'float',
+    { name: 'The Jungle', types: [6, 11, 3], drift: ['#d8ef9a', '#f6f3c0'], motion: 'float',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, H, '#cfe6a2', '#9ccb83', '#4b8b57', '#1d4a33');
@@ -145,7 +145,7 @@ const PokemonScenes = (() => {
         k.across(30 * u, x => { for (let j = -2; j < 3; j++) leaf(k, j % 2 ? '#123b28' : '#1b5134', x, H + 8 * u, k.between(60, 105) * u, 9 * u, -Math.PI / 2 + j * 0.34); });
       } },
 
-    { name: 'The Cave', arrive: 'Your footsteps echo', types: [4, 5, 8], drift: ['#bfeaf0', '#d8c7ea'], motion: 'float',
+    { name: 'The Cave', types: [4, 5, 8], drift: ['#bfeaf0', '#d8c7ea'], motion: 'float',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, H, '#1a1426', '#3a2b4d', '#2a2036', '#17111f');
@@ -182,7 +182,7 @@ const PokemonScenes = (() => {
         k.vignette('12,8,18', 0.7);
       } },
 
-    { name: 'The Beach', arrive: 'Waves roll in', types: [10], drift: ['#ffffff'], motion: 'float',
+    { name: 'The Beach', types: [10], drift: ['#ffffff'], motion: 'float',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         const sea = H * 0.42;
@@ -209,7 +209,7 @@ const PokemonScenes = (() => {
         k.fill('#e9836b', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - 1.57, d = (i % 2 ? 8 : 19) * u; c.lineTo(W * 0.86 + Math.cos(a) * d, H * 0.81 + Math.sin(a) * d * 0.6); } });
       } },
 
-    { name: 'The Volcano', arrive: 'The ground is warm underfoot', types: [9, 15, 4], drift: ['#ffb347', '#ff7a3c', '#ffd98a'], motion: 'rise',
+    { name: 'The Volcano', types: [9, 15, 4], drift: ['#ffb347', '#ff7a3c', '#ffd98a'], motion: 'rise',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, G, '#2a0f1c', '#7a2320', '#e0702f');
@@ -240,7 +240,7 @@ const PokemonScenes = (() => {
         [[0, 1], [W, -1]].forEach(([e, s]) => { k.poly('#170b11', [e, H * 0.52], [e + s * 34 * u, H * 0.56], [e + s * 48 * u, H * 0.68], [e + s * 86 * u, H * 0.8], [e + s * 96 * u, H], [e, H]); });
       } },
 
-    { name: 'The Snowy Peaks', arrive: 'The air turns crisp', types: [14, 2, 8], drift: ['#ffffff'], motion: 'fall',
+    { name: 'The Snowy Peaks', types: [14, 2, 8], drift: ['#ffffff'], motion: 'fall',
       paint(k) {
         const { c, W, H, G, u } = k;
         k.wash(0, G, '#5f94c9', '#a9cfe8', '#e9f2f5');
@@ -264,7 +264,7 @@ const PokemonScenes = (() => {
         k.ridge('#ffffff', H * 0.86, 9 * u, 10, 0);
       } },
 
-    { name: 'The Haunted Woods', arrive: 'You are not alone here', types: [7, 16, 13], drift: ['#d9f27a', '#f7e08a'], motion: 'float',
+    { name: 'The Haunted Woods', types: [7, 16, 13], drift: ['#d9f27a', '#f7e08a'], motion: 'float',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, G, '#120f2c', '#352a62', '#7a5c96');
@@ -297,7 +297,7 @@ const PokemonScenes = (() => {
         k.vignette('10,7,24', 0.55);
       } },
 
-    { name: 'The City at Dusk', arrive: 'The lights flicker on', types: [12, 17, 0, 8], drift: ['#ffe9a8', '#ffc4d8'], motion: 'rise',
+    { name: 'The City at Dusk', types: [12, 17, 0, 8], drift: ['#ffe9a8', '#ffc4d8'], motion: 'rise',
       paint(k) {
         const { c, W, H, G, u, r } = k;
         k.wash(0, G, '#2d2f6b', '#a2558f', '#f59b72', '#ffd69a');

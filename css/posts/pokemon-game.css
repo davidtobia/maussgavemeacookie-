@@ -2,7 +2,10 @@
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; background: #14102a; min-height: 0; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#scene { transform: translateX(var(--pan, 0)) scale(1.07); transition: opacity .35s; }
+#scene { transform: translateX(var(--pan, 0)) scale(1.07); }
+#scene-old { transform: scale(1.07); opacity: 0; }
+#scene-old.fading { animation: fade-out .9s ease-in-out; }
+@keyframes fade-out { from { opacity: 1; } }
 #scene.walk { animation: walk .5s ease-out; }
 @keyframes walk { 40% { transform: translateY(6px) scale(1.1); } }
 
@@ -44,15 +47,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
 .choices button:active { transform: scale(.92); }
 .choices svg { width: 34px; fill: #fff; }
 .choices [data-rate=up] { background: var(--up); } .choices [data-rate=meh] { background: var(--meh); width: 66px; height: 66px; } .choices [data-rate=down] { background: var(--down); }
-#play :focus-visible, #arrival :focus-visible { outline: 3px solid #f4c553; outline-offset: 2px; }
-
-#arrival { position: fixed; inset: 0; z-index: 3; display: grid; align-content: center; justify-items: center; padding: 1.5rem; background: rgb(14 9 28 / .62); color: #fff; text-align: center; animation: fade .35s; }
-#arrival h2 { font-size: 2.6rem; margin: 0 0 .4rem; }
-#arrival p { font-size: 1.1rem; }
-#arrival-save { width: min(100%, 22rem); margin-top: 1.75rem; }
-#arrival .main-button { position: static; }
-#arrival .wide-button { color: var(--color-text); }
-@keyframes fade { from { opacity: 0; } }
+#play :focus-visible { outline: 3px solid #f4c553; outline-offset: 2px; }
 
 .sheet { position: fixed; inset: auto 0 0; z-index: 4; max-height: 86dvh; overflow-y: auto; padding: 1.4rem 1rem calc(1rem + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: var(--color-background); }
 .sheet h1 { font-size: 1.8rem; margin-bottom: .3rem; }
@@ -80,7 +75,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
   .choices button, .choices [data-rate=meh] { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #scene.walk, #mon.ready img, #mon.hop img, #arrival { animation: none; }
+  #scene.walk, #mon.ready img, #mon.hop img { animation: none; }
   .gone { transition-duration: .01s; }
 }
 .plate:has(h1:empty) { visibility: hidden; }

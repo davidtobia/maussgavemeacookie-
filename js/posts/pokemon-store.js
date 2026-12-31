@@ -37,7 +37,7 @@ const PokemonStore = (() => {
 
   // Rebuild from untrusted data (storage or a link), keeping only what is valid.
   function clean(raw) {
-    const s = { ratings: {}, groups: [], by: 'gen', gens: [1], games: [], names: true };
+    const s = { ratings: {}, groups: [], by: 'gen', gens: [1], games: [], names: true, order: 'number' };
     if (!raw || typeof raw !== 'object') return s;
     const validId = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
     for (const [id, r] of Object.entries(raw.ratings || {})) {
@@ -56,6 +56,7 @@ const PokemonStore = (() => {
     if (Array.isArray(raw.gens)) s.gens = raw.gens.filter(n => Number.isInteger(n) && n >= 1 && n <= 9);
     if (Array.isArray(raw.games)) s.games = raw.games.filter(n => Number.isInteger(n) && POKEMON_GAMES[n]);
     s.names = raw.names !== false;
+    if (['rating', 'color', 'type', 'name'].includes(raw.order)) s.order = raw.order;
     return s;
   }
 
@@ -172,7 +173,7 @@ const PokemonStore = (() => {
     });
     const sets = s => [s.by, s.gens, s.games];
     const [by, gens, games] = pick(sets(base), sets(mine), sets(theirs));
-    return clean({ ratings, groups, by, gens, games, names: mine.names });
+    return clean({ ratings, groups, by, gens, games, names: mine.names, order: mine.order });
   }
   // Fold what the service has into this browser.
   function takeIn(id, theirs) {
@@ -339,6 +340,7 @@ const PokemonStore = (() => {
     const mine = load();
     const use = (state, message) => {
       state.names = mine.names;
+      state.order = mine.order;
       if (found) setCloud(code, found.version, found.data);
       if (!save(state)) message = 'This browser isn\u2019t keeping your choices, so hold on to your link.';
       markSaved(theirs);

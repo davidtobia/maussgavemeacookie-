@@ -17,7 +17,7 @@
   } catch { /* first visit */ }
   const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
 
-  let queue = [], current = 0, playing = false, arriveTimer, nudgedAt = 0;
+  let queue = [], current = 0, playing = false, nudgedAt = 0, hintLeft = 1;
   const undoList = [];
 
   const inPack = (id, by, value) => by === 'gen' ? POKEMON[id - 1][1] === value : POKEMON[id - 1][2].includes(value);
@@ -94,35 +94,34 @@
     // Fuller places are likelier, so no setting is left with a long tail at the end.
     let roll = Math.random() * options.reduce((n, o) => n + o.ids.length, 0);
     const next = options.find(o => (roll -= o.ids.length) < 0) || options[0];
+    const from = trip.scene;
     trip.scene = next.i;
     keepTrip();
     queue = shuffle(next.ids).slice(0, STINT);
     queue.forEach(preload);
 
     const due = PokemonStore.unsaved(state);
-    const nudge = !first && due >= NUDGE && due - nudgedAt >= NUDGE;
-    if (nudge) nudgedAt = due;
-    current = 0;
-    $('mon').classList.remove('ready');
-    $('arrival-name').textContent = SCENES[trip.scene].name;
-    $('arrival-line').textContent = SCENES[trip.scene].arrive;
-    $('arrival-save').hidden = !nudge;
-    $('arrival-note').textContent = `You have ${due} choices that aren\u2019t in a save link yet.`;
-    $('arrival').hidden = false;
-    $('scene').style.opacity = 0;
-    setTimeout(() => { fit(); resetMotes(); $('scene').style.opacity = 1; }, 300);
-    clearTimeout(arriveTimer);
-    if (!nudge) arriveTimer = setTimeout(arrive, 1700);
+    if (!first && due >= NUDGE && due - nudgedAt >= NUDGE) {
+      nudgedAt = due;
+      $('hint').textContent = 'Tap Save to get a link that keeps your progress';
+      $('hint').hidden = false;
+      hintLeft = 4;
+    }
+    if (trip.scene !== from || first) changeScene();
+    show(queue.shift());
   }
-  function arrive() {
-    clearTimeout(arriveTimer);
-    if ($('arrival').hidden) return;
-    $('arrival').hidden = true;
-    if (playing) show(queue.shift());
+  // The old setting stays on top and fades out, while the next Pokemon steps up as usual.
+  function changeScene() {
+    const old = $('scene-old'), now = $('scene');
+    old.width = now.width;
+    old.height = now.height;
+    old.getContext('2d').drawImage(now, 0, 0);
+    old.classList.remove('fading');
+    void old.offsetWidth;
+    old.classList.add('fading');
+    fit();
+    resetMotes();
   }
-  $('arrival').addEventListener('click', e => { if (!e.target.closest('button') && $('arrival-save').hidden) arrive(); });
-  $('arrival-go').addEventListener('click', arrive);
-  $('arrival-link').addEventListener('click', () => PokemonStore.openSave(state, () => { nudgedAt = 0; drawSave(); }));
 
   /* ---------- one Pokemon ---------- */
   const cache = new Map();
@@ -162,14 +161,14 @@
     $('stamp-down').style.opacity = Math.max(0, Math.min(1, (-x - 25) / 65));
   }
   function choose(rating) {
-    if (!current || !$('arrival').hidden) return;
+    if (!current) return;
     const id = current;
     current = 0;
     leaveScreen(rating);
     undoList.push([id, state.ratings[id]]);
     change(s => { s.ratings[id] = rating; });
     if (trip.again) { trip.met.push(id); keepTrip(); }
-    $('hint').hidden = true;
+    if (--hintLeft <= 0) $('hint').hidden = true;
     if (!queue.length) return travel();
     $('scene').classList.remove('walk');
     void $('scene').offsetWidth;
@@ -190,7 +189,7 @@
     setTimeout(() => copy.remove(), 420);
   }
   function undo() {
-    if (!undoList.length || !$('arrival').hidden) return;
+    if (!undoList.length) return;
     const [id, before] = undoList.pop();
     if (current) queue.unshift(current);
     change(s => { if (before) s.ratings[id] = before; else delete s.ratings[id]; });
@@ -284,9 +283,8 @@
   function openStart() {
     playing = false;
     current = 0;
-    clearTimeout(arriveTimer);
     state = PokemonStore.load();
-    $('arrival').hidden = $('finish').hidden = $('play').hidden = true;
+    $('finish').hidden = $('play').hidden = true;
     $('start').hidden = false;
     drawStart();
   }
