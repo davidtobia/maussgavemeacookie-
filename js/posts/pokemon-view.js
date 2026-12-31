@@ -1,4 +1,4 @@
-/* What a link for friends opens: someone's sorting, top fives and stats, to look at only. */
+/* What a Share (View only) link opens: someone's sorting, top fives and stats, to look at only. */
 (() => {
   const { make, marks, lookAt, listName } = PokemonStore;
   const $ = id => document.getElementById(id);

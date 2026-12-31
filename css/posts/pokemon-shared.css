@@ -32,6 +32,9 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .danger { color: var(--down); }
 
 .actions { display: grid; }
+.link-part { margin-bottom: 1.1rem; }
+.link-part h3 { margin: 0 0 .35rem; }
+.link-part .actions { grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
 .toast { position: fixed; z-index: 9; left: 50%; bottom: 9.5rem; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: .7rem 1.1rem; border-radius: 10px; background: var(--color-text); color: #fff; font: 600 .95rem/1.35 var(--font-sans); }
 /* A dot on Save when there are choices the last link doesn't hold. */
 .save-button { position: relative; }

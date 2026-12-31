@@ -324,26 +324,6 @@ const PokemonStore = (() => {
       } else await sync({ pull: true });
     } catch { /* the link will carry the progress itself */ }
   }
-  /* ---------- the link for friends: they can look, but not change anything ---------- */
-  async function openShare(done = () => {}) {
-    if (openSave.busy) return;
-    openSave.busy = true;
-    const state = load(), page = new URL('view.html', location.href.split('#')[0]).href;
-    let link = page + '#p=' + encode(state), live = false;
-    await upload(state);
-    try {
-      const c = cloud();
-      if (c && !failing) { link = page + '#v=' + (await call('POST', c.id + '/share', {})).share; live = true; }
-    } catch { /* the snapshot will do */ }
-    openSave.busy = false;
-    done();
-    const box = linkBox(link, 'Link for friends'), note = noteLine();
-    const copy = button('Copy link', 'main-button', () => copyFrom(box, note));
-    const d = dialog('Share', text(`Friends can see what you sorted and your top fives. They can\u2019t change anything.${live ? ' It stays up to date.' : ''}`),
-      box, copy, ...(navigator.share ? [button('Send', 'wide-button', () => navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }).catch(() => {}))] : []), note,
-      button('Done', 'plain wide', () => d.close()));
-    copy.focus();
-  }
   const noteLine = () => { const p = make('p', { className: 'small' }); p.setAttribute('role', 'status'); return p; };
   function linkBox(link, label) {
     const box = make('input', { value: link, readOnly: true });
@@ -356,31 +336,35 @@ const PokemonStore = (() => {
     catch { box.focus(); box.select(); note.textContent = 'Copy the link above.'; }
   }
 
-  async function openSave(state, done = () => {}) {
-    if (openSave.busy) return;
-    openSave.busy = true;
-    state = load();
+  /* ---------- both links: one only shows what was sorted, the other carries on from it ---------- */
+  async function links(title, order, done) {
+    if (links.busy) return;
+    links.busy = true;
+    const state = load(), page = new URL('view.html', location.href.split('#')[0]).href;
     await upload(state);
-    openSave.busy = false;
-    const c = cloud(), link = c ? cloudLink(c.id) : linkFor(state);
+    const c = cloud(), edit = c ? cloudLink(c.id) : linkFor(state);
+    let view = page + '#p=' + encode(state), live = false;
+    try {
+      if (c && !failing) { view = page + '#v=' + (await call('POST', c.id + '/share', {})).share; live = true; }
+    } catch { /* the snapshot will do */ }
+    links.busy = false;
     done();
-
-    const box = linkBox(link, 'Your save link'), note = noteLine();
+    const note = noteLine(), saved = () => { markSaved(state); done(); };
     if (c && failing) note.textContent = 'Offline. Changes will save when you reconnect.';
-    const saved = () => { markSaved(state); done(); };
-    const copy = button('Copy link', 'main-button', () => copyFrom(box, note).then(saved));
-    const actions = make('div', { className: 'actions' }, copy);
-    if (navigator.share) actions.append(button('Send', 'wide-button', () => navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }).then(saved).catch(() => { /* cancelled */ })));
-    const d = dialog('Save link',
-      text(c ? `${sorted(load())}. This link updates automatically.`
-        : `${sorted(state)}. This link saves your progress up to now.`),
-      box, actions, note,
-      make('p', { className: 'small', textContent: c ? 'Keep this one for yourself. Anyone with it can change your progress.'
-        : 'Can\u2019t connect, so this link won\u2019t update.' }),
-      button('Get a link for friends', 'wide-button', () => { d.close(); openShare(done); }),
-      button('Done', 'plain wide', () => d.close()));
-    copy.focus();
+    else if (!live) note.textContent = 'Can\u2019t connect, so these links won\u2019t update.';
+    const parts = order.map((kind, i) => {
+      const editable = kind === 'edit', name = editable ? 'Share (Editable)' : 'Share (View only)', link = editable ? edit : view, box = linkBox(link, name);
+      const kept = editable ? saved : () => {};
+      const copy = button('Copy link', i ? 'wide-button' : 'main-button', () => copyFrom(box, note).then(kept));
+      const send = navigator.share ? [button('Send', 'wide-button', () => navigator.share({ title: 'Pok\u00e9mon Sorter', url: link }).then(kept).catch(() => { /* cancelled */ }))] : [];
+      return make('section', { className: 'link-part ' + kind }, make('h3', { textContent: name }), box, make('div', { className: 'actions' }, copy, ...send));
+    });
+    const d = dialog(title, ...(title === 'Save link' ? [text(`${sorted(state)}. ${c ? 'These links update automatically.' : 'These links save your progress up to now.'}`)] : []),
+      ...parts, note, button('Done', 'plain wide', () => d.close()));
+    parts[0].querySelector('button').focus();
   }
+  const openShare = (done = () => {}) => links('Share', ['view', 'edit'], done);
+  const openSave = (state, done = () => {}) => links('Save link', ['edit', 'view'], done);
   // What a link for friends shows.
   async function lookAt(hash) {
     const [, kind, code] = hash.match(/^#([pv])=(.+)$/) || [];
