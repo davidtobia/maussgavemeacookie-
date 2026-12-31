@@ -1,0 +1,65 @@
+/* Opening the game: a DS on a park bench is picked up, opened, and the game is on its screen.
+   The head of game.html decides whether it plays (once per tab) by putting 'intro' on <html>. */
+(() => {
+  const root = document.documentElement;
+  if (!root.classList.contains('intro')) return;
+  const $ = s => document.querySelector(s);
+  const stage = $('#intro'), game = $('#game'), ds = $('#ds'), lid = $('#ds .lid'), screen = $('#ds .touch');
+  const running = [];
+  let over = false;
+  function end() {
+    if (over) return;
+    over = true;
+    running.forEach(a => a.cancel());
+    stage.remove();
+    game.inert = false;
+    root.classList.remove('intro');
+  }
+  const play = (el, frames, options) => { const a = el.animate(frames, { fill: 'both', ...options }); running.push(a); return a.finished; };
+
+  async function run() {
+    stage.hidden = false;
+    game.inert = true;
+    PokemonScenes.paint($('#ds .top-scene'), 1, 256, 192);
+    stage.addEventListener('click', end);   // not pointerup, or the same tap would land on the game underneath
+    addEventListener('keydown', end, { once: true });
+    // Turning the phone ends it. A browser bar sliding away also counts as a resize, and shouldn't.
+    const width = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== width) end(); });
+
+    // Where it lies on the bench, measured from the seat in the drawing.
+    const seat = $('#bench-spot').getBoundingClientRect(), base = ds.getBoundingClientRect();
+    const small = Math.min(seat.width / base.width, .5);
+    const lying = `translate(${seat.x + seat.width / 2 - base.x - base.width / 2}px, ${seat.y + seat.height / 2 - base.y - base.height * .75}px) scale(${small}) rotateX(64deg) rotateZ(-9deg)`;
+    ds.style.transformOrigin = '50% 75%';
+    const wait = 650;
+    play($('#bench'), { transform: ['none', 'scale(1.35) translateY(-3%)'], filter: ['none', 'blur(5px) brightness(.5)'] }, { delay: wait, duration: 1300, easing: 'ease-in-out' });
+    play($('#ds-shadow'), { opacity: [.5, 0], transform: ['none', 'translateY(40px) scale(1.5)'] }, { delay: wait, duration: 600, easing: 'ease-in' });
+    await play(ds, [
+      { transform: lying, easing: 'ease-in-out' },
+      { transform: `translate(0, 4vh) scale(${(small + 1) / 2}) rotateX(38deg) rotateZ(-5deg)`, offset: .45, easing: 'ease-out' },
+      { transform: 'translate(0, -24%) scale(1) rotateX(0deg) rotateZ(0deg)' }
+    ], { delay: wait, duration: 1150 });
+    play(ds, { transform: ['translate(0, -24%)', 'none'] }, { duration: 750, easing: 'ease-in-out' });
+    await play(lid, { transform: ['rotateX(-180deg)', 'rotateX(0deg)'] }, { duration: 750, easing: 'cubic-bezier(.4, 0, .3, 1)' });
+
+    // The page itself, shrunk onto the lower screen. Both then grow together until it fills the window.
+    const box = screen.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    // Cropped to the battle, which is a little above the middle of the page.
+    const s = Math.max(box.width / W, box.height / H), side = (W - box.width / s) / 2, spare = H - box.height / s, above = spare * .48, below = spare - above;
+    const at = [box.x - side * s, box.y - above * s], d = ds.getBoundingClientRect();
+    game.style.transformOrigin = '0 0';
+    const small2 = `translate(${at[0]}px, ${at[1]}px) scale(${s})`, clip = `inset(${above}px ${side}px ${below}px ${side}px round 6px)`;
+    play($('#ds .top-lit'), { opacity: [0, 1] }, { duration: 300 });
+    await play(game, { opacity: [0, 1], transform: [small2, small2], clipPath: [clip, clip] }, { duration: 300 });
+    ds.style.transformOrigin = `${at[0] - d.x}px ${at[1] - d.y}px`;
+    PokemonWelcome.start();
+    const zoom = { delay: 700, duration: 1500, easing: 'cubic-bezier(.6, 0, .25, 1)' };
+    play(stage, { opacity: [1, 1, 0] }, zoom);
+    play(ds, { transform: ['translate(0px, 0px) scale(1)', `translate(${-at[0]}px, ${-at[1]}px) scale(${1 / s})`] }, zoom);
+    await play(game, { opacity: [1, 1], transform: [small2, 'translate(0px, 0px) scale(1)'], clipPath: [clip, 'inset(0px 0px 0px 0px round 0px)'] }, zoom);
+    PokemonWelcome.watch(2600);
+    end();
+  }
+  run().catch(end);   // a skip cancels what is running, which also lands here
+})();

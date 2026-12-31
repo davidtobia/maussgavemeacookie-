@@ -8,12 +8,13 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let state = PokemonStore.load();
-  let trip = { scene: 0, again: false, met: [], next: [], skipped: [], card: false };   // next: who is up, for coming back from the sorter
+  let trip = { scene: 0, again: false, met: [], next: [], skipped: [], card: false, system: false };   // next: who is up, for coming back from the sorter
   try {
     const t = JSON.parse(localStorage.getItem(GAME_KEY));
     if (SCENES[t.scene]) trip.scene = t.scene;
     trip.again = t.again === true;
     trip.card = t.card === true;
+    trip.system = t.system === true;   // has chosen between thumbs and tiers
     ['met', 'next', 'skipped'].forEach(key => { if (Array.isArray(t[key])) trip[key] = t[key].filter(n => Number.isInteger(n) && POKEMON[n - 1]); });
   } catch { /* first visit */ }
   const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
@@ -347,25 +348,51 @@
     $('go').textContent = n ? `Start (${n.toLocaleString('en-US')})` : 'Start';
   }
   ['gen', 'game'].forEach(by => $('by-' + by).addEventListener('click', () => { change(s => { s.by = by; }); drawStart(); }));
-  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => {
-    change(s => { s.scale = b.dataset.scale; });
+  // The first time, ask. After that it can be switched on the packs screen or while playing.
+  document.querySelectorAll('[data-pick]').forEach(b => {
+    b.querySelector('.marks').append(...(b.dataset.pick === 'tiers' ? [...'SABCDF'] : ['down', 'meh', 'up']).map(r => {
+      const mark = make('i', {}, icon(r));
+      mark.dataset.rate = r;
+      return mark;
+    }));
+    b.addEventListener('click', () => {
+      trip.system = true;
+      setScale(b.dataset.pick);
+      openStart();
+    });
+  });
+  function setScale(scale) {
+    if (state.scale === scale) return;
+    change(s => { s.scale = scale; });
     trip.met = [];
+    undoList.length = 0;   // those were choices on the other scale
     keepTrip();
     drawStart();
-  }));
+    if (!playing) return;
+    drawChoices();
+    howTo();
+    const open = new Set(waiting());
+    queue = queue.filter(id => open.has(id));
+    if (!current) return;
+    if (open.has(current)) { place(0, 0); show(current); } else if (queue.length) show(queue.shift()); else travel();
+  }
+  document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => setScale(b.dataset.scale)));
   $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
   // Reloading, or the browser's back button, returns to the game rather than the packs.
   const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
   const stayed = () => { try { return sessionStorage.getItem('pokemon-game-playing') === '1'; } catch { return false; } };
+  function howTo() {
+    if (tiered()) hint('Tap a tier, or drag the Pok\u00e9mon onto one', 2);
+    else hint('Swipe right for thumbs up, left for thumbs down', 2);
+  }
   function openPlay() {
     playing = true;
     stay(true);
     undoList.length = 0;
-    $('start').hidden = $('finish').hidden = true;
+    $('start').hidden = $('finish').hidden = $('scale-pick').hidden = true;
     $('play').hidden = false;
     drawChoices();
-    if (tiered()) hint('Tap a tier, or drag the Pok\u00e9mon onto one', 2);
-    else hint('Swipe right for thumbs up, left for thumbs down', 2);
+    howTo();
   }
   $('go').addEventListener('click', () => {
     skipped.clear();
@@ -394,7 +421,8 @@
     skipped.clear();
     trip.next = [];
     keepTrip();
-    $('start').hidden = false;
+    $('scale-pick').hidden = trip.system;
+    $('start').hidden = !trip.system;
     drawStart();
   }
   $('leave').addEventListener('click', openStart);
@@ -440,6 +468,8 @@
   };
   addEventListener('pageshow', e => { if (e.persisted) { if (playing) resume(); else openStart(); } });
   addEventListener('hashchange', () => PokemonStore.receive(loaded));
+
+  $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); });
 
   fit();
   resetMotes();

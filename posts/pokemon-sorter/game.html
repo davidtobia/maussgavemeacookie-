@@ -10,12 +10,48 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=12">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=12">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=13">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=13">
+  <script>
+    // The welcome page shows when someone arrives here, but not for a save link, a game being picked up again, or the Game button.
+    // The opening before it plays once per tab; #intro always plays it.
+    (() => {
+      const { classList } = document.documentElement, again = location.hash === '#intro';
+      let welcome = again || !location.hash, intro = again;
+      try {
+        if (sessionStorage.getItem('pokemon-game-playing') === '1' && !again) welcome = false;
+        intro ||= welcome && !sessionStorage.getItem('pokemon-welcomed') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      } catch { /* storage is off: no opening, just the page */ }
+      if (again) history.replaceState(null, '', location.pathname);
+      if (welcome) classList.add('welcome');
+      if (intro) { classList.add('intro'); setTimeout(() => classList.remove('intro'), 12000); }
+    })();
+  </script>
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
        David approves all wording on this page. Plain instructions are fine; ask before adding anything else. -->
+  <div id="intro" hidden>
+    <svg id="bench" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="bench-sky" x2="0" y2="1"><stop stop-color="#8fcdea"/><stop offset="1" stop-color="#e8f3dc"/></linearGradient></defs>
+      <rect x="-1000" y="-200" width="2400" height="600" fill="url(#bench-sky)"/>
+      <circle cx="310" cy="80" r="34" fill="#fff3c4"/>
+      <g><circle cx="-40" cy="210" r="95" fill="#5c9a5b"/><circle cx="60" cy="180" r="85" fill="#69a765"/><circle cx="150" cy="225" r="70" fill="#5c9a5b"/><circle cx="245" cy="185" r="90" fill="#69a765"/><circle cx="340" cy="215" r="80" fill="#5c9a5b"/><circle cx="440" cy="180" r="95" fill="#69a765"/></g><g transform="translate(480)"><circle cx="-40" cy="210" r="95" fill="#5c9a5b"/><circle cx="60" cy="180" r="85" fill="#69a765"/><circle cx="150" cy="225" r="70" fill="#5c9a5b"/><circle cx="245" cy="185" r="90" fill="#69a765"/><circle cx="340" cy="215" r="80" fill="#5c9a5b"/><circle cx="440" cy="180" r="95" fill="#69a765"/></g><g transform="translate(-480)"><circle cx="-40" cy="210" r="95" fill="#5c9a5b"/><circle cx="60" cy="180" r="85" fill="#69a765"/><circle cx="150" cy="225" r="70" fill="#5c9a5b"/><circle cx="245" cy="185" r="90" fill="#69a765"/><circle cx="340" cy="215" r="80" fill="#5c9a5b"/><circle cx="440" cy="180" r="95" fill="#69a765"/></g>
+      <rect x="-1000" y="250" width="2400" height="1000" fill="#7cb866"/><rect x="-1000" y="620" width="2400" height="600" fill="#69a857"/>
+      <ellipse cx="200" cy="700" rx="330" ry="26" fill="#3f7a3a" opacity=".5"/>
+      <g fill="#3b3a40"><rect x="22" y="310" width="13" height="180" rx="4"/><rect x="365" y="310" width="13" height="180" rx="4"/><rect x="8" y="575" width="16" height="130" rx="4"/><rect x="376" y="575" width="16" height="130" rx="4"/></g>
+      <rect x="-60" y="330" width="520" height="34" rx="5" fill="#b0703a"/><rect x="-60" y="358" width="520" height="6" rx="3" fill="#6d3f1f"/><rect x="-60" y="376" width="520" height="34" rx="5" fill="#a96a35"/><rect x="-60" y="404" width="520" height="6" rx="3" fill="#6d3f1f"/><rect x="-60" y="422" width="520" height="34" rx="5" fill="#a16330"/><rect x="-60" y="450" width="520" height="6" rx="3" fill="#6d3f1f"/><path fill="#b9783f" d="M-60 484H460L474 504H-74Z"/><path fill="#6d3f1f" d="M-74 504H474V509H-74Z"/><path fill="#c18046" d="M-74 511H474L488 536H-88Z"/><path fill="#6d3f1f" d="M-88 536H488V541H-88Z"/><path fill="#c9884d" d="M-88 543H488L502 574H-102Z"/><path fill="#6d3f1f" d="M-102 574H502V579H-102Z"/><path d="M20 660l4 -13 4 13z" fill="#4f8f45"/><path d="M70 735l4 -13 4 13z" fill="#4f8f45"/><path d="M118 690l4 -13 4 13z" fill="#4f8f45"/><path d="M165 760l4 -13 4 13z" fill="#4f8f45"/><path d="M230 705l4 -13 4 13z" fill="#4f8f45"/><path d="M282 745l4 -13 4 13z" fill="#4f8f45"/><path d="M330 680l4 -13 4 13z" fill="#4f8f45"/><path d="M378 730l4 -13 4 13z" fill="#4f8f45"/><path d="M-60 700l4 -13 4 13z" fill="#4f8f45"/><path d="M445 690l4 -13 4 13z" fill="#4f8f45"/><path d="M520 740l4 -13 4 13z" fill="#4f8f45"/><path d="M-130 740l4 -13 4 13z" fill="#4f8f45"/>
+      <rect id="bench-spot" x="128" y="506" width="144" height="50" fill="none"/>
+      <ellipse id="ds-shadow" cx="202" cy="547" rx="80" ry="17" fill="#3a1f0d" opacity=".5"/>
+    </svg>
+    <div class="hold"><div id="ds" aria-hidden="true">
+      <div class="lid"><div class="shell"></div><div class="inside"><div class="lcd"><div class="top-lit"><canvas class="top-scene" width="256" height="192"></canvas><img src="art/25.webp" alt=""></div></div></div></div>
+      <div class="base"><div class="hinge"></div><div class="pad"></div><div class="lcd touch"></div><div class="keys"><i></i><i></i><i></i><i></i></div></div>
+    </div></div>
+    <button type="button" id="intro-skip">Skip</button>
+  </div>
+
+  <div id="game">
   <canvas id="scene" aria-hidden="true"></canvas>
   <canvas id="scene-old" aria-hidden="true"></canvas>
   <canvas id="drift" aria-hidden="true"></canvas>
@@ -57,14 +93,26 @@
     </header>
     <footer>
       <p id="hint"></p>
+      <div class="looks">
       <div class="look" role="group" aria-label="Show as">
         <button type="button" data-look="character">Character</button>
         <button type="button" data-look="card">Card</button>
+      </div>
+      <div class="look" role="group" aria-label="Rate with">
+        <button type="button" data-scale="thumbs">Thumbs</button>
+        <button type="button" data-scale="tiers">Tiers</button>
+      </div>
       </div>
       <div class="choices" id="choices">
       </div>
     </footer>
   </main>
+
+  <section id="scale-pick" class="sheet" hidden>
+    <h1>Choose Your Rating System</h1>
+    <button type="button" class="system" data-pick="thumbs"><span class="marks"></span><strong>Thumbs</strong><small>Simple</small></button>
+    <button type="button" class="system" data-pick="tiers"><span class="marks"></span><strong>Tiers</strong><small>More precise</small></button>
+  </section>
 
   <section id="start" class="sheet">
     <nav class="pages" aria-label="Pages">
@@ -74,8 +122,8 @@
     </nav>
     <h1>Sort Pokemon</h1>
     <div class="switch rate-with" role="group" aria-label="Rate with">
-      <button type="button" data-scale="thumbs">Thumbs <small>Simpler</small></button>
-      <button type="button" data-scale="tiers">Tiers <small>More complicated</small></button>
+      <button type="button" data-scale="thumbs">Thumbs <small>Simple</small></button>
+      <button type="button" data-scale="tiers">Tiers <small>More precise</small></button>
     </div>
     <div class="switch" role="group" aria-label="Choose by">
       <button type="button" id="by-gen">By generation</button>
@@ -101,11 +149,26 @@
     <button type="button" class="wide-button" id="finish-more">Packs</button>
   </section>
 
-  <script src="data.js?v=12"></script>
-  <script src="../../js/posts/pokemon-store.js?v=12"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=12"></script>
-  <script src="../../js/posts/pokemon-progress.js?v=12"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=12"></script>
-  <script src="../../js/posts/pokemon-game.js?v=12"></script>
+    <section id="welcome">
+      <canvas id="battle" aria-hidden="true"></canvas>
+      <div id="welcome-text">
+        <h1>POKEMON SORTER</h1>
+        <div>
+          <button type="button" id="welcome-play">Play Game</button>
+          <a href="./">Sort Pokemon</a>
+          <a href="top.html">Make Top Fives</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="data.js?v=13"></script>
+  <script src="../../js/posts/pokemon-store.js?v=13"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=13"></script>
+  <script src="../../js/posts/pokemon-progress.js?v=13"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=13"></script>
+  <script src="../../js/posts/pokemon-game.js?v=13"></script>
+  <script src="../../js/posts/pokemon-welcome.js?v=13"></script>
+  <script src="../../js/posts/pokemon-intro.js?v=13"></script>
 </body>
 </html>
