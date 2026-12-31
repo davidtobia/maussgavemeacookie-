@@ -40,7 +40,7 @@ const PokemonStory = (() => {
 
   /* ---------- playing it ---------- */
   function open({ root, deck, quit, head }) {
-    let rise = 0, live = true, token = 0, frame = 0, drawing = null, last = 0, W = 600, H = 600, ratio = 1, k, story = null, hands = {};
+    let rise = 0, tools = [], live = true, token = 0, frame = 0, drawing = null, last = 0, W = 600, H = 600, ratio = 1, k, story = null, hands = {};
     const el = make('canvas', { className: 'race' }), layer = make('div', { className: 'story-layer' }), hud = make('div', { className: 'story-hud' });
     const c = el.getContext('2d'), looks = new Map(), backs = new Map();
     const view = () => W / H * HIGH;
@@ -67,7 +67,7 @@ const PokemonStory = (() => {
       c.imageSmoothingQuality = 'high';
       g.t += dt;
       // The picture moves up while there are words at the bottom, so nobody is behind them.
-      const words = layer.querySelector('.talk, .ask-story'), up = words ? Math.max(0, words.offsetHeight / H * HIGH - 22) : 0;
+      const words = layer.querySelector('.talk, .ask-story, .raise'), up = words ? Math.max(0, words.offsetHeight / H * HIGH - 22) : 0;
       rise += (up - rise) * Math.min(1, dt * 9);
       c.fillStyle = '#20222c';
       c.fillRect(0, 0, view(), HIGH);
@@ -94,6 +94,8 @@ const PokemonStory = (() => {
     const g = {
       t: 0, root, deck, layer, cast, HIGH, view, nameOf, brush,
       get story() { return story; }, get hero() { return story.hero; }, get W() { return view(); },
+      // Buttons beside the goal. null hides the whole row.
+      get tools() { return tools; }, set tools(list) { tools = list; g.hud(); },
       has: f => story.flags.includes(f),
       flag(...list) { list.forEach(f => { if (!story.flags.includes(f)) story.flags.push(f); }); save(); },
       unflag(...list) { story.flags = story.flags.filter(f => !list.includes(f)); save(); },
@@ -127,6 +129,7 @@ const PokemonStory = (() => {
         hands = {};
         g.resized = null;
         g.goalText = '';
+        tools = [];
         layer.replaceChildren();
         layer.classList.remove('held');
         rise = 0;
@@ -140,7 +143,8 @@ const PokemonStory = (() => {
       },
       goal(text) { g.goalText = text; g.hud(); },
       hud() {
-        hud.replaceChildren(make('span', { className: 'yen', textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...(g.tools || []));
+        if (!tools) return hud.replaceChildren();
+        hud.replaceChildren(make('span', { className: 'yen', textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
       },
       // Someone says the words in a slot, or its note while there are none. who: an id, or nothing for no portrait.
       say(key, who) {
@@ -215,9 +219,19 @@ const PokemonStory = (() => {
         k.mon(g.ready(dressed()), x, floor, tall, { flip: face > 0, lift: stepping ? Math.abs(Math.sin(stepping * 11)) * 8 : 0, turn: stepping ? Math.sin(stepping * 11) * .04 : 0, tall: 1 + Math.sin(t * 2.4) * .008 });
         front?.(k, t, dt, x);
         c.restore();
-        tags.forEach(b => { const px = (b.thing.x - slide) * H / HIGH; b.style.transform = `translate(${Math.max(4, Math.min(W - b.offsetWidth - 4, px - b.offsetWidth / 2))}px, ${(b.thing.y ?? 250) * H / HIGH}px)`; b.classList.toggle('far', px < -20 || px > W + 20); });
+        // Labels off to the side wait at the edge, and none covers another.
+        const put = [], scale = H / HIGH;
+        tags.map(b => ({ b, px: (b.thing.x - slide) * scale })).sort((p, q) => Math.abs(p.px - W / 2) - Math.abs(q.px - W / 2)).forEach(({ b, px }) => {
+          const w = b.offsetWidth, h = b.offsetHeight, left = Math.max(4, Math.min(W - w - 4, px - w / 2));
+          let top = Math.max(52, (b.thing.y ?? 250) * scale);
+          for (let n = 0; n < 6 && put.some(o => left < o[0] + o[2] + 4 && left + w + 4 > o[0] && top < o[1] + h + 4 && top + h + 4 > o[1]); n++) top += 8 + h * .5;
+          put.push([left, top, w]);
+          b.style.transform = `translate(${left}px, ${top}px)`;
+          b.classList.toggle('left', px < -10);
+          b.classList.toggle('right', px > W + 10);
+        });
       }, { down(px) { if (busy) return; then = null; const slide = world() > wide ? 0 : cam; to = Math.max(low, Math.min(end(), px + slide)); } });
-      return { fresh, get x() { return x; }, set x(n) { x = to = n; }, async busy(run) { busy++; layerOf.hidden = true; await run(); busy--; layerOf.hidden = busy > 0; fresh(); } };
+      return { fresh, get x() { return x; }, set x(n) { x = to = n; }, limit(n) { high = n; }, async busy(run) { busy++; layerOf.hidden = true; await run(); busy--; layerOf.hidden = busy > 0; fresh(); } };
     };
 
     /* ---------- writing ---------- */

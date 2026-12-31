@@ -234,7 +234,7 @@
 .tags { position: absolute; inset: 0; pointer-events: none !important; }
 .tags[hidden], .held .tags { display: none; }
 .tag { position: absolute; left: 0; top: 0; min-height: 44px; max-width: 46vw; padding: .2rem .8rem; border: 4px solid transparent; border-image: var(--ring) 2 / 4px; border-radius: 0; background: #f8f8f8 padding-box; color: var(--color-text); font: 1.05rem/1.15 var(--font-sans); white-space: nowrap; pointer-events: auto; cursor: pointer; }
-.tag.far { opacity: .8; }
+.tag.left::before { content: '\25C0  '; font-size: .8em; } .tag.right::after { content: '  \25B6'; font-size: .8em; }
 .tag:focus-visible { outline: 3px solid #f8d038; }
 .talk, .ask-story, .story-panel.low, .story-panel.battle-text { position: absolute; left: 50%; bottom: 0; width: min(100%, 46rem); transform: translateX(-50%); }
 .talk { display: flex; align-items: flex-end; padding: 0 .4rem .4rem; cursor: pointer; outline: 0; }
@@ -264,7 +264,8 @@
 .keys-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
 .keys-pad .small-button { width: 100%; min-width: 0; min-height: 48px; padding: 0; font-size: 1.25rem; }
 .keys-pad.wide { grid-template-columns: repeat(6, 1fr); }
-.keys-pad.wide .small-button { font-size: 1.15rem; }
+.keys-pad.wide .small-button { font-size: clamp(.85rem, 4vw, 1.15rem); }
+.story-panel:has(.lift) { top: auto; bottom: .5rem; transform: translateX(-50%); }
 .sum { border-width: 4px 0 0; }
 .message { margin: 0 0 .8rem; padding: .6rem .8rem; background: #e8f0f8; }
 .message p { margin: .2rem 0 0; }
@@ -281,6 +282,6 @@
 .faces-row { display: flex; } .faces-row img { width: 40px; height: 40px; object-fit: contain; }
 .joined { text-align: center; } .joined > img { width: 150px; height: 150px; object-fit: contain; }
 .all-words { max-height: 48dvh; overflow-y: auto; display: grid; gap: .3rem; margin: .5rem 0; }
-.all-words .wide-button { width: 100%; margin: 0; padding: .5rem .6rem; text-align: left; } .all-words strong, .all-words small { display: block; } .all-words small { margin-top: .15rem; color: var(--color-text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.all-words .wide-button { width: 100%; margin: 0; padding: .5rem .6rem; text-align: left; } .all-words strong, .all-words small { display: block; } .all-words small { margin-top: .15rem; color: #dce8fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 dialog textarea { width: 100%; padding: .5rem; border: 4px solid transparent; border-image: var(--ring) 2 / 4px; border-radius: 0; background: #fff padding-box; color: var(--color-text); font: 1.1rem/1.4 var(--font-sans); resize: vertical; }
 @media (max-height: 520px) and (orientation: landscape) { .talk-box { min-height: 5.2rem; } .keys-pad .small-button { min-height: 40px; } .keys-pad.wide { grid-template-columns: repeat(12, 1fr); } .ask-story { grid-auto-flow: column; grid-auto-columns: 1fr; } .ask-story p { display: none; } .lift strong { font-size: 1.3rem; } .story-panel .lift { gap: .2rem; } .lift .keys-pad { grid-template-columns: repeat(6, 1fr); } }

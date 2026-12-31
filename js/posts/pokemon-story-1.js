@@ -326,7 +326,7 @@
         const { c } = k;
         [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); c.restore(); });
         clock += dt;
-        if (!green && clock > 5) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.high(1700); }
+        if (!green && clock > 5) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.limit(1700); }
         const lx = 262; k.box('#4b5058', lx, 250, 8, 230); k.round('#282c34', lx - 18, 226, 44, 78, 6); k.oval(green ? '#5a2420' : '#ff5040', lx + 4, 246, 12, 12); k.oval(green ? '#40e070' : '#1c4a2c', lx + 4, 282, 12, 12);
         crowd.forEach(p => { if (green || p.x < 260 && p.v < 0 || p.x > 1330 && p.v > 0) p.x += p.v * dt; else if (p.x > 270 && p.x < 1330) p.x += p.v * dt * 2; if (p.x > CROSS + 60) p.x = -60; if (p.x < -60) p.x = CROSS + 60; });
         crowd.filter(p => p.back).sort((a, b) => a.y - b.y).forEach(p => k.mon(g.ready({ id: p.id }), p.x, p.y, 112, { flip: p.v > 0, lift: Math.abs(Math.sin(t * 9 + p.x / 40)) * 6 }));
@@ -373,7 +373,7 @@
       g.stage((k, t) => {
         const { c } = k, v = g.W, q = Math.min(1, t / 3.4), n = Math.round(from + (floor - from) * (1 - (1 - q) ** 2));
         k.wash(0, 600, '#7c8496', '#5a6072'); for (let x = v / 2 % 90; x < v; x += 90) k.box('rgba(255,255,255,.07)', x, 0, 40, 600); k.box('#c9a23c', 0, 380, v, 10);
-        k.round('#14161f', v / 2 - 70, 60, 140, 70, 8); k.text(String(n), v / 2, 97, 46, '#f8a040', ''); k.text(q < 1 ? floor > from ? '\u25b2' : '\u25bc' : '', v / 2 + 50, 97, 20, '#f8a040', '');
+        k.round('#14161f', v / 2 - 70, 150, 140, 70, 8); k.text(String(n), v / 2, 187, 46, '#f8a040', ''); k.text(q < 1 ? floor > from ? '\u25b2' : '\u25bc' : '', v / 2 + 50, 187, 20, '#f8a040', '');
         k.wash(520, 600, '#4a4030', '#3a3226');
         k.mon(g.ready({ id: g.hero, ...HERO(g) }), v / 2, 545 + Math.sin(t * 20) * (q < 1 ? 1.4 : 0), 210, {});
         if (q >= 1 && !over) { over = true; M.sound('coin'); g.wait(500).then(done); }
@@ -463,7 +463,7 @@
   S.plate = plate;
   S.scene('battle', { chapter: 1, step: 8, name: 'Technical assessment', async run(g) {
     g.goal('');
-    g.tools = [];
+    g.tools = null;
     const boss = g.cast('i');
     let mine = 1, theirs = 1, shownMine = 1, shownTheirs = 1, shake = 0, stare = 0, flash = 1;
     const arena = (k, t, dt) => {
@@ -476,7 +476,7 @@
       k.mon(g.ready({ id: g.hero, ...HERO(g) }), hx + Math.sin(t * 60) * shake * 12, 456, 200, { flip: true, shadow: false, tall: 1 + Math.sin(t * 2.3) * .01 });
       const w = Math.min(250, v * .52);
       plate(k, 0, 84, w, nameOf(boss), shownTheirs); plate(k, v - w, 372, w, nameOf(g.hero), shownMine, true);
-      if (stare > 0) { stare -= dt; k.box('rgba(20,22,34,.9)', 0, 0, v, 600); const z = 1 + (3 - stare) * .1; k.mon(g.ready(BOSS(g)), m, 560 + 240 * z, 880 * z, { shadow: false }); for (let i = 0; i < 5; i++) k.box('rgba(0,0,0,.25)', 0, i * 130 + (t * 30) % 130, v, 3); }
+      if (stare > 0) { stare -= dt; k.box('rgba(20,22,34,.9)', 0, 0, v, 600); const l = g.ready(BOSS(g)), z = 640 + (3 - stare) * 60; if (l) k.mon(l, m, 90 + z * (l.box[3] - l.box[1]) / Math.max(l.box[2] - l.box[0], l.box[3] - l.box[1]), z, { shadow: false }); for (let i = 0; i < 5; i++) k.box('rgba(0,0,0,.25)', 0, i * 130 + (t * 30) % 130, v, 3); }
       if (flash > 0) k.box(`rgba(255,255,255,${flash})`, 0, 0, v, 600);
     };
     g.stage(arena);
@@ -508,7 +508,7 @@
       function finish(right) { if (state !== 'run') return; state = right ? 'right' : 'wrong'; if (!right) M.sound('lose'); g.wait(right ? 500 : 1700).then(() => { pad.remove(); g.stage(arena); done(right); }); }
       const wrap = (c, words, wide) => { const lines = ['']; words.split(' ').forEach(w => { const t = lines.at(-1) ? lines.at(-1) + ' ' + w : w; if (c.measureText(t).width > wide) lines.push(w); else lines[lines.length - 1] = t; }); return lines; };
       g.stage((k, t, dt) => {
-        const { c } = k, v = g.W, w = Math.min(v * .92, 480), x = (v - w) / 2, y = 128, h = 232;
+        const { c } = k, v = g.W, short = g.root.clientHeight < 300, size = short ? 46 : 27, w = Math.min(v * .92, short ? 1000 : 480), x = (v - w) / 2, y = 128, h = 232;
         k.wash(0, 600, '#6b4a30', '#4a3020'); for (let i = 0; i < 9; i++) k.box('rgba(0,0,0,.1)', 0, i * 70, v, 4);
         // The hourglass turns over, then the sand runs.
         const turn = Math.min(1, t / .7), hx = x + 34, hy = 78;
@@ -522,7 +522,7 @@
         // The page.
         c.save(); c.translate(v / 2, y + h / 2); c.rotate(-.012 + (left < 3.5 && state === 'run' ? Math.sin(t * 50) * .006 : 0)); c.translate(-v / 2, -y - h / 2);
         k.box('rgba(0,0,0,.3)', x + 7, y + 8, w, h); k.box('#fbfaf2', x, y, w, h); for (let i = 1; i < 8; i++) k.box('rgba(110,150,200,.25)', x, y + 20 + i * 27, w, 2); k.box('rgba(220,90,90,.35)', x + 30, y, 2, h);
-        c.font = '27px DotGothic16, monospace'; const lines = wrap(c, problem, w - 70); lines.forEach((l, i) => k.text(l, x + 44, y + h / 2 - (lines.length - 1) * 17 + i * 34 - 8, 27, '#282c3c', '', 'left'));
+        c.font = `${size}px DotGothic16, monospace`; const lines = wrap(c, problem, w - 70); lines.forEach((l, i) => k.text(l, x + 44, y + h / 2 - (lines.length - 1) * size * .63 + i * size * 1.26 - (short ? 0 : 8), size, '#282c3c', '', 'left'));
         blots.forEach(b => { k.oval('rgba(130,170,210,.30)', b.x * w + x, b.y * h + y, b.r, b.r * .8); k.oval('rgba(255,255,255,.4)', b.x * w + x - b.r * .3, b.y * h + y - b.r * .3, b.r * .25, b.r * .2); });
         if (state === 'wrong') { stamp = Math.min(1, stamp + dt * 6); c.save(); c.translate(v / 2, y + h * .55); c.rotate(-.2); const z = 2.4 - stamp * 1.4; c.scale(z, z); c.globalAlpha = stamp; c.strokeStyle = '#d02c2c'; c.lineWidth = 6; c.strokeRect(-122, -30, 244, 60); k.text('INCORRECT', 0, 2, 42, '#d02c2c', ''); c.restore(); }
         c.restore();
@@ -570,7 +570,7 @@
   // The move, and the interviewer leaving by the window.
   async function blast(g) {
     const move = S.moveOf(g.hero), said = g.panel(make('p', { textContent: `${nameOf(g.hero)} used ${move.name}!` }));
-    said.classList.add('battle-text');
+    said.classList.add('battle-text', 'raise');
     const glass = Array.from({ length: 60 }, () => ({ x: 0, y: 0, vx: (Math.random() - .35) * 700, vy: (Math.random() - .7) * 620, a: Math.random() * 6, s: 6 + Math.random() * 22 }));
     let beamed = 0, broke = 0, star = 0;
     M.sound('good');
