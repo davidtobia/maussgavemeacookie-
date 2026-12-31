@@ -3,9 +3,11 @@
    GET  /api/pokemon-saves/<id>                   -> {data, version}
    PUT  /api/pokemon-saves/<id>   {data, version} -> {version}, or 409 {data, version} if someone saved first
    The id is 128 random bits and works like a key: whoever has it can read and change that save. */
+import { DurableObject } from 'cloudflare:workers';
+
 const BASE = '/api/pokemon-saves';
 const MAX_DATA = 12000;        // a full save with several big groups is well under this
-const NEW_PER_DAY = 1000;      // stops a script from filling the database
+const NEW_PER_DAY = 1000;      // stops a script from filling the storage
 const DATA = /^1\.[\w-]*\.[\w-]+$/;
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -20,6 +22,29 @@ async function readBody(request) {
   } catch { return null; }
 }
 
+// One of these exists per save, so two devices saving at once are handled one after the other.
+export class Save extends DurableObject {
+  async read() { return (await this.ctx.storage.get('save')) || null; }
+  async create(data) { await this.ctx.storage.put('save', { data, version: 1 }); }
+  // Only accepted if the sender had seen the latest version; otherwise they get it back to merge.
+  async update(data, version) {
+    const now = await this.read();
+    if (!now) return { missing: true };
+    if (now.version !== version) return { conflict: now };
+    await this.ctx.storage.put('save', { data, version: version + 1 });
+    return { version: version + 1 };
+  }
+  // A single extra one, named 'new-saves', counts how many saves were made today.
+  async allowNew() {
+    const day = new Date().toISOString().slice(0, 10);
+    const count = await this.ctx.storage.get('count');
+    const made = count?.day === day ? count.made : 0;
+    if (made >= NEW_PER_DAY) return false;
+    await this.ctx.storage.put('count', { day, made: made + 1 });
+    return true;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -28,28 +53,25 @@ export default {
     // Browsers send Origin on writes: only this site's own pages may make them.
     const origin = request.headers.get('Origin');
     if (request.method !== 'GET' && origin !== url.origin) return reply(403, { error: 'wrong site' });
-    const now = Date.now();
+    const save = name => env.SAVES.get(env.SAVES.idFromName('save:' + name));
     try {
       if (id && request.method === 'GET') {
-        const row = await env.DB.prepare('SELECT data, version FROM saves WHERE id = ?').bind(id).first();
-        return row ? reply(200, row) : reply(404, { error: 'no such save' });
+        const found = await save(id).read();
+        return found ? reply(200, found) : reply(404, { error: 'no such save' });
       }
       if (!id && request.method === 'POST') {
         const body = await readBody(request);
         if (!body) return reply(400, { error: 'bad save' });
+        if (!await env.SAVES.get(env.SAVES.idFromName('new-saves')).allowNew()) return reply(429, { error: 'too many new saves today' });
         const made = newId();
-        const { meta } = await env.DB.prepare('INSERT INTO saves (id, data, version, created, updated) SELECT ?1, ?2, 1, ?3, ?3 WHERE (SELECT COUNT(*) FROM saves WHERE created > ?4) < ?5')
-          .bind(made, body.data, now, now - 864e5, NEW_PER_DAY).run();
-        return meta.changes ? reply(201, { id: made, version: 1 }) : reply(429, { error: 'too many new saves today' });
+        await save(made).create(body.data);
+        return reply(201, { id: made, version: 1 });
       }
       if (id && request.method === 'PUT') {
         const body = await readBody(request);
         if (!body || !Number.isInteger(body.version)) return reply(400, { error: 'bad save' });
-        const { meta } = await env.DB.prepare('UPDATE saves SET data = ?, version = version + 1, updated = ? WHERE id = ? AND version = ?')
-          .bind(body.data, now, id, body.version).run();
-        if (meta.changes) return reply(200, { version: body.version + 1 });
-        const row = await env.DB.prepare('SELECT data, version FROM saves WHERE id = ?').bind(id).first();
-        return row ? reply(409, row) : reply(404, { error: 'no such save' });
+        const result = await save(id).update(body.data, body.version);
+        return result.missing ? reply(404, { error: 'no such save' }) : result.conflict ? reply(409, result.conflict) : reply(200, result);
       }
       return reply(405, { error: 'not allowed' });
     } catch (e) {
