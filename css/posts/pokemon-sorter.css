@@ -34,9 +34,7 @@ main { padding: 0 .5rem; }
 main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; }
 .mon { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: relative; min-width: 0; padding: 2px 1px 4px; border: 1px solid transparent; border-radius: 8px; background: var(--color-background-alt); overflow: hidden; }
-.mon.left { visibility: hidden; }
-.flying { position: fixed; z-index: 5; pointer-events: none; }
-.mon i, .flying { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 2048px auto no-repeat; }
+.mon i { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 2048px auto no-repeat; }
 .mon span { display: block; font-size: .69rem; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .no-names .mon span { display: none; }
 .mon svg { display: none; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 4px; border-radius: 50%; fill: #fff; }
@@ -52,21 +50,28 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .dots u { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #fff; }
 
 .tools { position: fixed; inset: auto 0 0; z-index: 2; background: #fff; border-top: 1px solid var(--color-border); padding: .4rem .75rem calc(.6rem + env(safe-area-inset-bottom)); }
-.hint { font-size: .85rem; color: var(--color-text-light); margin-bottom: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hint { margin: 0; font-size: .85rem; color: var(--color-text-light); flex: 1; min-width: 0; line-height: 1.25; }
+.hint-row { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+#see-these { flex: none; padding: 0 .2rem; font-weight: 600; }
+
+/* While a Pokemon is being dragged: every place it can go is in reach. */
+.mon.lifted { opacity: .35; }
+body > .ghost i { width: 64px; height: 64px; margin: 0; scale: 1.2; background-size: 2048px auto; }
+.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.dragging .tool-row { flex-wrap: wrap; max-height: 45dvh; overflow-y: auto; }
+.dragging [data-tool=look], .dragging .add { display: none !important; }
+.dragging .tool-row button { flex: 1 0 auto; background: var(--color-background); color: inherit; }
+.views button.over { background: var(--color-accent); color: #fff; }
+section.over { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 8px; }
 .mon .tier { position: absolute; top: 3px; right: 3px; width: 21px; height: 21px; border-radius: 6px; background: var(--c); color: #fff; font-size: .82rem; line-height: 21px; text-align: center; }
 .mon:has(.tier) { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, #fff); }
 .tool-row { margin: 0 -.75rem; padding: 3px .75rem; }
 .tool-row button { flex: none; min-width: 66px; max-width: 9rem; min-height: 56px; padding: .3rem .6rem; display: grid; place-items: center; gap: 2px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-background); font-size: .8rem; }
 .tool-row button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool-row { padding-top: 11px !important; }
-.tool-row small { font-size: .78rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-/* Cards showing behind a pile. */
-.tool-row [data-pile="1"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c); }
-.tool-row [data-pile="2"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c), 0 -7px 0 -3px var(--color-background), 0 -7px 0 -2px var(--c); }
-.tool-row [data-pile="3"] { box-shadow: 0 -4px 0 -2px var(--color-background), 0 -4px 0 -1px var(--c), 0 -7px 0 -3px var(--color-background), 0 -7px 0 -2px var(--c), 0 -10px 0 -4px var(--color-background), 0 -10px 0 -3px var(--c); }
 .tool-row svg { width: 24px; height: 24px; fill: var(--c); }
 .tool-row em { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
 .tool-row [data-tool=look] { --c: var(--color-text); min-width: 58px; }
+.tool-row [data-tool=remove] { --c: var(--color-text); }
 .tool-row [data-tool=up] { --c: var(--up); } .tool-row [data-tool=meh] { --c: var(--meh); } .tool-row [data-tool=down] { --c: var(--down); }
 .tool-row button[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 700; }
 .tool-row button[aria-pressed=true] svg { fill: #fff; }
@@ -74,6 +79,15 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .tool-row button:has(.tier) { min-width: 45px; padding: .3rem 0; }
 .tool-row .tier, .card-rate .tier { color: var(--c); font-size: 1.35rem; }
 [aria-pressed=true] > .tier { color: #fff !important; }
+/* While dragging, only the place under the finger is filled in. */
+.dragging .tool-row button[aria-pressed=true]:not(.over) { background: var(--color-background); color: inherit; border-color: var(--color-border); }
+.dragging .tool-row button[aria-pressed=true]:not(.over) svg { fill: var(--c); }
+.dragging .tool-row button[aria-pressed=true]:not(.over) em { background: var(--c); }
+.dragging .tool-row button[aria-pressed=true]:not(.over) .tier { color: var(--c) !important; }
+.dragging .tool-row button.over { background: var(--c); border-color: var(--c); color: #fff; }
+.dragging .tool-row button.over svg { fill: #fff; }
+.dragging .tool-row button.over .tier { color: #fff !important; }
+.dragging .tool-row button.over em { background: #fff; }
 .tool-row .add { border-style: dashed; color: var(--color-accent); font-weight: 600; }
 
 

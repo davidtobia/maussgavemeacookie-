@@ -14,7 +14,7 @@
   }
 
   let tool = 'up';
-  let view = 'none';
+  let view = 'all';
   const history = [];
   const remember = () => {
     history.push(JSON.stringify([state.ratings, state.groups, state.tiers]));
@@ -51,6 +51,7 @@
     sections = piles.map((ids, i) => {
       if (compare) ids.sort(compare);
       const section = make('section', {}, make('div', { className: 'cells' }, ...ids.map(id => cells[id])));
+      if (state.order === 'rating') section.dataset.drop = Object.keys(labels(state))[i] || 'unrate';
       if (heads[i]) section.prepend(make('h2', { textContent: heads[i] }));
       return section;
     });
@@ -83,7 +84,6 @@
   // Which icons are on screen. Not re-run on each tap, so icons never jump under a thumb.
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function refreshGrid() {
-    settled();
     arrange();
     const q = plainText($('search').value.trim());
     let shown = 0;
@@ -102,31 +102,29 @@
   function refreshBars() {
     const ids = pool();
     const views = [['none', 'Unsorted'], ['all', 'All'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])];
-    if (!views.some(([v]) => v === view)) view = left() ? 'none' : 'all';
-    if (tool !== 'look' && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
+    if (!views.some(([v]) => v === view)) view = 'all';
+    if (!['look', 'remove'].includes(tool) && !labels(state)[tool] && !groupOf(tool)) tool = Object.keys(labels(state))[0];
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
       b.replaceChildren(label + ' ', make('b', { textContent: ids.filter(id => inView(id, v)).length }));
     });
-    sync($('tools'), [['look', 'Look'], ...Object.entries(labels(state)), ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
+    sync($('tools'), [['look', 'Look'], ...Object.entries(labels(state)), ['remove', 'Remove'], ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
       const g = groupOf(t);
       if (g) b.style.setProperty('--c', g.color);
-      b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && !g && t !== 'look' ? [] : [make('span', { textContent: label })]));
+      b.replaceChildren(g ? make('em') : icon(t), ...(state.scale === 'tiers' && labels(state)[t] ? [] : [make('span', { textContent: label })]));
       b.setAttribute('aria-label', label);
-      if (t === 'look') return;
-      // Each rating or group is a pile: a count, and up to three cards showing behind.
-      const size = ids.filter(id => inView(id, t)).length;
-      b.append(make('small', { textContent: size }));
-      b.dataset.pile = size > 30 ? 3 : size > 8 ? 2 : size ? 1 : 0;
-      b.setAttribute('aria-label', `${label}, ${size}`);
     });
     if (!$('add-group')) {
       $('tools').append(make('button', { type: 'button', id: 'add-group', className: 'add', textContent: '+ Category' }));
     } else $('tools').append($('add-group'));
 
     $('open-filter').textContent = (PokemonStore.packName(state) || 'Choose Pokémon') + (ids.length && !left() ? ' \u2713' : '');
-    $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
-      : `Tap to ${state.scale === 'tiers' ? 'put in ' + labels(state)[tool] : 'mark ' + labels(state)[tool].toLowerCase()}. Hold to see its card.`;
+    const name = labels(state)[tool] || groupOf(tool)?.name, size = name ? ids.filter(id => inView(id, tool)).length : 0;
+    $('hint').textContent = tool === 'look' ? 'Tap to open its card. Hold to drag.' : tool === 'remove' ? `Tap to remove ${groupOf(view) ? 'from ' + groupOf(view).name : 'a rating'}. Hold to drag.`
+      : view === tool ? 'Tap to remove. Hold to drag.' : `Tap to ${groupOf(tool) ? 'add to ' + name : state.scale === 'tiers' ? 'put in ' + name : 'mark ' + name.toLowerCase()}. Hold to drag.`;
+    // Opens what's in the chosen rating or category, and closes it again.
+    $('see-these').hidden = !size && view !== tool;
+    $('see-these').textContent = view === tool ? 'Show all' : `See all ${size}`;
     $('order').value = state.order;
     // Icons stay put while you tap, so offer to re-sort once some are under the wrong heading.
     $('tidy').hidden = !(state.order === 'rating' && sections.some((s, i) => [...s.querySelectorAll('.mon:not([hidden])')].some(c => ORDERS.rating.under(+c.dataset.id) !== i)));
@@ -170,73 +168,117 @@
     if (tool === 'look') openCard(+cell.dataset.id);
     else mark(+cell.dataset.id, tool);
   });
-  // Put a rating or group on one Pokemon, or take it off if it is already there.
-  function mark(id, tool) {
-    const group = groupOf(tool), before = left();
+  // Put a rating or category on one Pokemon, or take it off if it is already there. It stays where it is on the screen.
+  const has = (id, to) => groupOf(to) ? groupOf(to).members.includes(id) : marks(state)[id] === to;
+  const mark = (id, to) => put(id, to, !has(id, to));
+  function put(id, to, on) {
+    // Remove takes it out of the category being looked at, and otherwise clears its rating.
+    if (to === 'remove' || to === 'unrate') { to = to === 'remove' && groupOf(view) ? view : marks(state)[id]; on = false; }
+    if (!to || has(id, to) === on) return;
+    const group = groupOf(to), before = left();
     remember();
-    if (group) {
-      const at = group.members.indexOf(id);
-      if (at < 0) group.members.push(id); else group.members.splice(at, 1);
-    } else if (marks(state)[id] === tool) delete marks(state)[id];
-    else marks(state)[id] = tool;
+    if (group) group.members = on ? [...group.members, id] : group.members.filter(n => n !== id);
+    else if (on) marks(state)[id] = to;
+    else delete marks(state)[id];
     paint(id);
     refreshBars();
     save();
-    react(id, tool, group ? group.members.includes(id) : marks(state)[id] === tool);
-    if (before && !left()) { finishDue = true; lastMarked = id; setTimeout(finish, calm.matches ? 0 : 750); }
+    if (!calm.matches) cells[id].animate({ transform: ['scale(.9)', 'scale(1.08)', 'none'] }, { duration: 220, easing: 'ease-out' });
+    if (before && !left()) { finishDue = true; lastMarked = id; setTimeout(finish, calm.matches ? 0 : 500); }
   }
-
-  /* ---------- clearing the board ----------
-     A Pokemon that no longer belongs in this view flies to its pile and leaves a gap. The gaps
-     close once tapping pauses, so nothing moves under a thumb that is still going. */
+  // Dropped: when looking at one rating or category, or sorted by rating, it moves there right away.
+  function drop(id, to) {
+    put(id, to, true);
+    if (state.order === 'rating' || !['none', 'all'].includes(view)) { refreshGrid(); refreshBars(); }
+  }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let gapTimer;
-  const gaps = () => $('grid').querySelectorAll('.left');
-  function closeSoon() { clearTimeout(gapTimer); if (gaps().length) gapTimer = setTimeout(closeGaps, 600); }
-  function settled() { clearTimeout(gapTimer); gaps().forEach(c => c.classList.remove('left')); }
-  function react(id, tool, added) {
-    const cell = cells[id], leaving = !inView(id, view);
-    const pile = [...$('tools').children].find(b => b.dataset.tool === tool);
-    if (!calm.matches && !document.querySelector('dialog[open]')) {
-      if (added && leaving) fly(cell, pile);
-      else {
-        cell.animate({ transform: ['scale(.9)', 'scale(1.08)', 'none'] }, { duration: 220, easing: 'ease-out' });
-        if (added) bump(pile);
-      }
-    }
-    cell.classList.toggle('left', leaving);
-    closeSoon();
+
+  /* ---------- dragging ----------
+     Drag a Pokemon onto a rating or category at the bottom, a tab at the top, or, when sorted by
+     rating, another section. On a touch screen it lifts after a short hold, so scrolling still works.
+     Holding and letting go without moving opens its card, and so does a right-click. */
+  let press = null, ghost = null, over = null, frame, held = false;
+  function lift() {
+    clearTimeout(press.timer);
+    held = true;   // the click that may follow is the end of this, not a tap
+    ghost = make('div', { className: 'ghost' }, press.cell.querySelector('i').cloneNode());
+    document.body.append(ghost);
+    document.body.classList.add('dragging');
+    press.cell.classList.add('lifted');
+    navigator.vibrate?.(12);
+    follow();
+    frame = requestAnimationFrame(edge);
   }
-  const bump = pile => pile?.animate({ transform: ['none', 'translateY(-5px) scale(1.09)', 'none'] }, { duration: 240, easing: 'ease-out' });
-  function fly(cell, pile) {
-    const from = cell.querySelector('i').getBoundingClientRect(), to = pile.getBoundingClientRect();
-    const sprite = make('i', { className: 'flying' });
-    sprite.style.cssText = `left:${from.x}px;top:${from.y}px;background-position:${cell.querySelector('i').style.backgroundPosition}`;
-    document.body.append(sprite);
-    const x = Math.max(20, Math.min(innerWidth - 20, to.x + to.width / 2)) - from.x - 32, y = to.y + to.height / 2 - from.y - 32;
-    sprite.animate([
-      { transform: 'none', easing: 'ease-out' },
-      { transform: `translate(${x * .12}px, -26px) scale(1.2)`, offset: .3, easing: 'ease-in' },
-      { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: .7 }
-    ], { duration: 430 }).finished.catch(() => {}).then(() => { sprite.remove(); bump(pile); });
+  function follow() {
+    ghost.style.transform = `translate(${press.x - 32}px, ${press.y - (press.touch ? 76 : 32)}px)`;
+    const now = document.elementFromPoint(press.x, press.y)?.closest('[data-tool], [data-view], [data-drop]') || null;
+    if (now === over) return;
+    over?.classList.remove('over');
+    over = now && dropOf(now) ? now : null;
+    over?.classList.add('over');
   }
-  function closeGaps() {
-    if (!gaps().length || document.querySelector('dialog[open]')) return;
-    const near = () => [...$('grid').querySelectorAll('.mon:not([hidden]):not(.left), h2')]
-      .map(el => [el, el.getBoundingClientRect()]).filter(([, r]) => r.bottom > -100 && r.top < innerHeight + 300);
-    const was = calm.matches ? [] : near();
-    gaps().forEach(c => { c.hidden = true; });
-    settled();
-    sections.forEach(s => { s.hidden = !s.querySelector('.mon:not([hidden])'); });
-    if (sections.every(s => s.hidden)) return refreshGrid();
-    was.forEach(([el, r]) => {
-      const now = el.getBoundingClientRect(), x = r.x - now.x, y = r.y - now.y;
-      if (now.width && (x || y)) el.animate({ transform: [`translate(${x}px, ${y}px)`, 'none'] }, { duration: 260, easing: 'ease-out' });
-    });
+  // Where letting go there would put it. Nowhere, for All and Look.
+  const dropOf = el => { const to = el.dataset.tool || el.dataset.view || el.dataset.drop; return to === 'none' ? 'unrate' : ['all', 'look'].includes(to) ? '' : to; };
+  // Near the top or bottom of the grid, the page scrolls by.
+  function edge() {
+    if (!ghost) return;
+    const top = document.querySelector('.top').getBoundingClientRect().bottom + 50, bottom = document.querySelector('.tools').getBoundingClientRect().top - 50;
+    const by = press.y < top && press.y > top - 50 ? press.y - top : press.y > bottom && press.y < bottom + 50 ? press.y - bottom : 0;
+    if (by) { scrollBy(0, by / 4); follow(); }
+    frame = requestAnimationFrame(edge);
   }
-  $('grid').addEventListener('pointerdown', () => clearTimeout(gapTimer));
-  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, closeSoon));
-  addEventListener('scroll', closeSoon, { passive: true });
+  function letGo() {
+    if (!press) return;
+    clearTimeout(press.timer);
+    cancelAnimationFrame(frame);
+    ghost?.remove();
+    over?.classList.remove('over');
+    press.cell.classList.remove('lifted');
+    document.body.classList.remove('dragging');
+    press = ghost = over = null;
+  }
+  $('grid').addEventListener('pointerdown', e => {
+    const cell = e.target.closest('.mon');
+    if (!cell || e.button || press) return;
+    const touch = e.pointerType === 'touch';
+    press = { cell, at: +cell.dataset.id, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch, moved: false };
+    press.timer = setTimeout(lift, touch ? 260 : 450);
+  });
+  addEventListener('pointermove', e => {
+    if (press?.id !== e.pointerId) return;
+    press.x = e.clientX;
+    press.y = e.clientY;
+    if (Math.hypot(press.x - press.x0, press.y - press.y0) > 8) press.moved = true;
+    if (ghost) return follow();
+    if (!press.moved) return;
+    if (press.touch) letGo(); else lift();
+  });
+  addEventListener('pointerup', e => {
+    if (press?.id !== e.pointerId) return;
+    const { at, moved } = press, lifted = !!ghost, to = over && dropOf(over);
+    letGo();
+    if (!lifted) return;
+    if (to) drop(at, to);
+    else if (!moved) openCard(at);
+  });
+  addEventListener('pointercancel', e => { if (press?.id === e.pointerId) letGo(); });
+  addEventListener('blur', letGo);
+  addEventListener('keydown', e => { if (e.key === 'Escape') letGo(); });
+  document.addEventListener('touchmove', e => { if (ghost) e.preventDefault(); }, { passive: false });
+  $('grid').addEventListener('contextmenu', e => {
+    const cell = e.target.closest('.mon');
+    if (!cell) return;
+    e.preventDefault();
+    if (e.pointerType !== 'touch' && !ghost) { letGo(); openCard(+cell.dataset.id); }
+  });
+  // Lifting the finger after a hold must not also sort the icon, or close or press the card.
+  document.addEventListener('click', e => {
+    if (!held || !e.detail) return;
+    held = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  document.addEventListener('pointerdown', () => { held = false; }, true);
 
   /* ---------- finishing a set ---------- */
   let finishDue = false, lastMarked = 0;
@@ -254,20 +296,19 @@
       return state;
     }, pick: n => {
       state.by = 'gen';
-      view = 'none';
+      view = 'all';
       setPicked([n]);
-      if (!left()) { view = 'all'; refreshAll(); }
       scrollTo(0, 0);
     }, settings: redraw => PokemonSettings.open({ state, apply: ({ scale, by, gens, games }) => {
       Object.assign(state, { scale, by, gens, games });
       refreshAll();
       save();
       redraw(state);
-    } }) }).addEventListener('close', closeSoon);
+    } }) });
   }
   $('see-results').addEventListener('click', () => seeProgress('sorted'));
   $('see-progress').addEventListener('click', () => seeProgress('sorted'));
-  $('card-dialog').addEventListener('close', () => { finish(); closeSoon(); });
+  $('card-dialog').addEventListener('close', finish);
 
   /* ---------- the card ---------- */
   let cardId = 0;
@@ -349,51 +390,22 @@
     if (e.key === 'ArrowRight') step(1);
   });
 
-  // Touch and hold (or right-click) opens the card whatever the current tool is.
-  let holdTimer, holdStart, held = false;
-  const endHold = () => clearTimeout(holdTimer);
-  $('grid').addEventListener('pointerdown', e => {
-    held = false;
-    endHold();
-    const cell = e.target.closest('.mon');
-    if (!cell || e.button) return;
-    holdStart = [e.clientX, e.clientY];
-    holdTimer = setTimeout(() => { held = true; openCard(+cell.dataset.id); }, 450);
-  });
-  $('grid').addEventListener('pointermove', e => {
-    if (holdStart && Math.hypot(e.clientX - holdStart[0], e.clientY - holdStart[1]) > 10) endHold();
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('grid').addEventListener(t, endHold));
-  addEventListener('scroll', endHold, { passive: true });
-  $('grid').addEventListener('contextmenu', e => {
-    const cell = e.target.closest('.mon');
-    if (!cell) return;
-    e.preventDefault();
-    endHold();
-    if (!held) { held = e.pointerType === 'touch'; openCard(+cell.dataset.id); }
-  });
-  // Lifting the finger after a hold must not also sort the icon, or close or press the card.
-  document.addEventListener('click', e => {
-    if (!held || !e.detail) return;
-    held = false;
-    e.preventDefault();
-    e.stopPropagation();
-  }, true);
-  document.addEventListener('pointerdown', () => { held = false; }, true);
   $('undo').addEventListener('click', () => {
     if (!history.length) return;
     [state.ratings, state.groups, state.tiers] = JSON.parse(history.pop());
     refreshAll();
     save();
   });
-  $('views').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    view = b.dataset.view;
+  function look(at) {
+    view = at;
     refreshBars();
     refreshGrid();
+    refreshBars();
     scrollTo(0, 0);
-  });
+    $('views').querySelector('[aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' });
+  }
+  $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) look(b.dataset.view); });
+  $('see-these').addEventListener('click', () => look(view === tool ? 'all' : tool));
   $('tools').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -555,7 +567,6 @@
   addEventListener('pageshow', e => { if (e.persisted) reload(); });
   addEventListener('hashchange', () => PokemonStore.receive(reload));
 
-  if (!left()) view = 'all';
   refreshAll();
   $('notice').hidden = PokemonStore.canKeep();
   PokemonStore.start(reload, drawSave);
