@@ -402,7 +402,10 @@ const PokemonStory = (() => {
     frame = requestAnimationFrame(loop);
     menu();
     // Straight to one part, from a link.
-    if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); g.go(part); }
+    // floors7 is the seventh of the floors.
+    const level = +(/^floors([1-7])$/.exec(part) || [])[1];
+    if (level) part = 'floors';
+    if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
     return () => { live = false; token++; g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 

@@ -65,5 +65,5 @@ const PokemonMusic = (() => {
     if (inGame || noted()) play().catch(() => {});
   }
   document.addEventListener('click', first);
-  return { choose, open, play, scene, muffle: on => PokemonPlayer.muffle?.(on), wake: PokemonPlayer.wake, small: PokemonPlayer.small, grow: PokemonPlayer.grow, full: PokemonPlayer.full, fanfare: PokemonPlayer.fanfare, fetch: () => choice !== 'off' && PokemonPlayer.fetch(choice), get off() { return choice === 'off'; }, get playing() { return PokemonPlayer.playing; } };
+  return { choose, open, play, scene, muffle: on => PokemonPlayer.muffle?.(on), wake: PokemonPlayer.wake, small: PokemonPlayer.small, grow: PokemonPlayer.grow, full: PokemonPlayer.full, fanfare: PokemonPlayer.fanfare, fetch: () => choice !== 'off' && PokemonPlayer.fetch(choice), get part() { return part; }, get off() { return choice === 'off'; }, get playing() { return PokemonPlayer.playing; } };
 })();

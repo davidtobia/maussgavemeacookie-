@@ -8,14 +8,16 @@
   const against = (kind, id) => POKEMON[id - 1][3].reduce((n, t) => n * (GOOD[kind].includes(t) ? 1.6 : BAD[kind].includes(t) ? .6 : 1), 1);
 
   S.battle = async (g, look, { strong = 0 } = {}) => {
-    const back = g.hold(), tools = g.tools, others = [...g.layer.children].filter(el => !el.hidden), foeId = look.id;
+    const back = g.hold(), before = PokemonMusic.part, tools = g.tools, others = [...g.layer.children].filter(el => !el.hidden), foeId = look.id;
     others.forEach(el => { el.hidden = true; });
     g.tools = null;
     const me = { id: g.hero, hp: 40 + g.num('ks') * 4 }, foe = { id: foeId, hp: 26 + strong * 9 };
     [me, foe].forEach(o => { o.max = o.shown = o.hp; o.hit = o.lunge = o.burn = 0; o.wet = o.frozen = o.mixed = false; });
     const fx = [], words = make('p', { className: 'fight-words' }), picks = make('div', { className: 'fight-picks' }), box = make('div', { className: 'fight' }, words, picks);
     let ring = null, fly = null, shake = 0, enter = 0, gone = 0, friend = null, called = false, tapAt = null;
-    const spot = who => { const v = g.W, m = v / 2, d = Math.min(v * .25, 170); return who === foe ? [m + d, 226] : [m - d, 392]; };
+    // The buttons cover more of a short screen, so both stand higher there.
+    let floor = 392; const lift = () => { const all = g.layer.clientHeight || 600; floor = Math.min(392, Math.max(270, 600 - box.offsetHeight / all * 600 - 22)); };
+    const spot = who => { const v = g.W, m = v / 2, d = Math.min(v * .25, 170); return who === foe ? [m + d, floor - 166 + (392 - floor) * .3] : [m - d, floor]; };
     const burst = (x, y, color, n = 12) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 80 + Math.random() * 190; fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, r: 3 + Math.random() * 6, t: 0, color }); } };
     const say = async (text, ms = 900) => { words.textContent = text; await g.wait(ms); };
     const bar = (k, o, x, y, w) => { k.round('#22222b', x - 3, y - 3, w + 6, 58, 12); k.round('#f6f8fc', x, y, w, 52, 9); const name = o === me ? nameOf(me.id) : nameOf(foe.id); k.c.font = '17px DotGothic16, monospace'; k.text(name, x + 11, y + 16, Math.min(17, 17 * (w - 22) / k.c.measureText(name).width), '#22222b', '', 'left'); k.round('#30343e', x + 10, y + 30, w - 20, 13, 6); const q = Math.max(0, o.shown / o.max); if (q > 0) k.round(q > .5 ? '#48c878' : q > .22 ? '#f0b828' : '#e84838', x + 12, y + 32, Math.max(6, (w - 24) * q), 9, 4); if (o.burn > 0) k.oval('#ff8038', x + w - 14, y + 16, 5, 5); if (o.wet) k.oval('#4aa4f8', x + w - 28, y + 16, 5, 5); if (o.mixed) k.oval('#e878d8', x + w - 42, y + 16, 5, 5); };
@@ -40,7 +42,7 @@
       if (fly) { fly.q = Math.min(1, fly.q + dt / fly.s); const [a, b] = fly.from === me ? [spot(me), spot(foe)] : [spot(foe), spot(me)]; shot(k, fly.kind, a[0], a[1] - 80, b[0], b[1] - 78, fly.q, t); }
       if (ring) { ring.t += dt; const q = ring.t / ring.long, [x, y] = spot(ring.on), r = 40 + (1 - q) * 130; c.lineWidth = 7; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y - 74, 40, 0, 7); c.stroke(); c.strokeStyle = Math.abs(q - 1) < .1 ? '#7df0a0' : ring.on === me ? '#6cc4f8' : '#f8d038'; c.beginPath(); c.arc(x, y - 74, Math.max(8, r), 0, 7); c.stroke(); if (q > 1.22) { const d = ring.done; ring = null; d(0); } }
       for (const p of [...fx]) { p.t += dt; if (p.t > (p.text ? 1 : .6)) { fx.splice(fx.indexOf(p), 1); continue; } if (p.text) { k.text(p.text, p.x, p.y - p.t * 46, p.r, p.color); continue; } p.vy += 380 * dt; p.x += p.vx * dt; p.y += p.vy * dt; k.oval(p.color, p.x, p.y, p.r * (1 - p.t), p.r * (1 - p.t)); }
-      const w = Math.min(190, v * .5); bar(k, foe, v / 2 - Math.min(v / 2 - 10, 250), 66, w); bar(k, me, v / 2 + Math.min(v / 2 - 10, 250) - w, 300, w);
+      const w = Math.min(190, v * .5); bar(k, foe, v / 2 - Math.min(v / 2 - 10, 250), 66 - (392 - floor) * .4, w); bar(k, me, v / 2 + Math.min(v / 2 - 10, 250) - w, floor - 92, w);
       c.restore();
       if (e < 1) for (let i = 0; i < 9; i++) k.box('#14162a', (i % 2 ? -1 : 1) * v * e, i * 67, v, 68);
     }, { down() { if (!ring) return; const off = Math.abs(ring.t / ring.long - 1), d = ring.done; ring = null; M.sound(off < .1 ? 'good' : 'tick'); d(off < .1 ? 2 : off < .24 ? 1 : 0); } });
@@ -54,9 +56,12 @@
       picks.replaceChildren(...list.map(kind => { const b = button(KINDS[kind].name, 'move', () => pick(kind)), n = against(kind, foe.id); b.style.setProperty('--k', KINDS[kind].color); if (n !== 1) b.append(make('small', { textContent: n > 1 ? '\u25b2' : '\u25bc' })); return b; }),
         ...(help.length && !called ? [button('Friend', 'move more', () => { called = help; pick('friend'); })] : []), ...(drink && me.hp < me.max ? [button('Drink', 'move more', () => pick('drink'))] : []), button('Run', 'move more', () => pick('run')));
       words.textContent = 'Pick a move';
+      lift();
     });
     g.layer.append(box);
+    lift();
     M.sound('bad');
+    PokemonMusic.scene('battle');
     let result = '';
     const over = () => me.hp <= 0 || foe.hp <= 0;
     await say(`${nameOf(foe.id)} wants to battle`, 1100);
@@ -106,6 +111,7 @@
       else { const key = any(['ka', 'ki', 'ks', 'kf']); box.remove(); await S.train(g, key); }
     }
     box.remove();
+    PokemonMusic.scene(before);
     others.forEach(el => { el.hidden = false; });
     back();
     g.tools = tools;

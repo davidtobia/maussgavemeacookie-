@@ -20,7 +20,7 @@
       k.round('#3f6b52', 470, 392, 150, 96, 5); k.box('#345a45', 470, 392, 150, 18); k.oval('#22222a', 490, 490, 9, 9); k.oval('#22222a', 600, 490, 9, 9); for (let i = 0; i < 4; i++) k.round('#26242c', 640 + i * 14 - (i % 2) * 8, 440 + (i % 2) * 14, 40, 44, 14);
       k.box('#7a6a72', 700, 330, w - 700, 150); S.towers(k, 700, w, 340, 200, false); k.box('#d8d4c8', 990, 200, 260, 280); k.box('#3f6fa8', 990, 200, 260, 40); k.text('\u99c5', 1120, 221, 30, '#fff', ''); k.box('#f0dc98', 1040, 290, 160, 190); for (let i = 0; i < 6; i++) k.box('#b8b4a8', 1030 - i * 3, 470 - i * 8, 180 + i * 6, 6);
       k.wash(480, 600, '#5a5660', '#3e3b46'); for (let i = 0; i < 6; i++) k.oval('rgba(150,170,210,.18)', 60 + i * 230, 530 + (i % 3) * 20, 70, 9);
-    } }, draw(k) { motorbike(k, 850, 520, 1.15); }, things: () => [{ x: 850, y: 260, next: true, exit: true, label: 'Motorcycle', run: bike }, { x: 1120, y: 130, next: true, exit: true, label: 'Train', run: rails }] });
+    } }, draw(k) { motorbike(k, 850, 520, 1.15); }, things: () => [{ x: 320, y: 60, box: [226, 60, 416, 400], label: 'Back inside', run: () => S.enter(g, 1, 'T') }, ...(g.has('dmp') ? [] : [{ x: 545, y: 300, box: [470, 392, 620, 490], small: true, label: 'Look inside', run: async () => { if (await S.learn(g)) g.flag('dmp'); } }]), { x: 850, y: 260, next: true, exit: true, label: 'Motorcycle', run: bike }, { x: 1120, y: 130, next: true, exit: true, label: 'Train', run: rails }] });
     async function bike() { await g.say('alley.bike', g.hero); const a = await g.ask('', [['pay', 'Leave \u00a52,000 for it'], ['take', 'Just take it'], ['no', 'Not that one']]); if (a === 'no') return; if (a === 'pay') g.pay(2000); else { g.flag('stole'); S.wanted(g); } g.go('bike'); }
     async function rails() { await g.say('alley.train', g.hero); if (await g.ask('', [['yes', 'Climb on top of the train'], ['no', 'Not that one']]) === 'yes') g.go('rails'); }
     await place.busy(async () => { await g.wait(400); await g.say('alley.start', g.hero); });
@@ -42,7 +42,7 @@
       k.wash(0, 480, '#2c3a72', '#b0648c', '#f8b478'); k.oval('#ffe0a0', 900, 330, 46, 46); S.towers(k, -20, w, 480, 190, false); k.line('#e85838', 5, [560, 470], [590, 250], [620, 470]); k.line('#f8f0e8', 4, [570, 400], [610, 400]); k.line('#e85838', 4, [590, 250], [590, 200]);
       k.box('#5a5868', 0, 440, w, 12); for (let x = 0; x < w; x += 60) k.box('#5a5868', x, 410, 6, 34); k.box('#5a5868', 0, 406, w, 6); k.box('#8d8a96', 40, 290, 130, 190); k.box('#5b6167', 70, 340, 70, 140);
       k.wash(480, 600, '#8b8794', '#6b6874'); c0(k);
-    } }, draw(k, t) { copter(k, 830, 512, 1.35, t); if (Math.sin(t * 5) > 0) k.oval('#ff6050', 590, 200, 6, 6); }, things: () => [{ x: 830, y: 270, next: true, exit: true, label: 'Helicopter', run: async () => { await g.say('roof.copter', g.hero); g.go('fly'); } }] });
+    } }, draw(k, t) { copter(k, 830, 512, 1.35, t); if (Math.sin(t * 5) > 0) k.oval('#ff6050', 590, 200, 6, 6); }, things: () => [{ x: 105, y: 210, box: [70, 340, 140, 480], label: 'Back inside', run: () => S.enter(g, 7, 'U') }, { x: 830, y: 270, next: true, exit: true, label: 'Helicopter', run: async () => { await g.say('roof.copter', g.hero); g.go('fly'); } }] });
     function c0(k) { k.c.strokeStyle = '#f0ece0'; k.c.lineWidth = 7; k.c.beginPath(); k.c.ellipse(830, 545, 190, 42, 0, 0, 7); k.c.stroke(); k.text('H', 830, 548, 60, '#f0ece0', ''); }
     await place.busy(async () => { await g.wait(400); await g.say('roof.start', g.hero); });
   } });
