@@ -33,8 +33,8 @@ button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-colo
 main { padding: 0 .5rem; }
 main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 4px; }
-.mon { position: relative; min-width: 0; padding: 2px 1px 4px; border: 1px solid transparent; border-radius: 8px; background: var(--color-background-alt); overflow: hidden; }
-.mon i { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp) 0 0 / 2048px auto no-repeat; }
+.mon { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; position: relative; min-width: 0; padding: 2px 1px 4px; border: 1px solid transparent; border-radius: 8px; background: var(--color-background-alt); overflow: hidden; }
+.mon i { display: block; width: 64px; height: 64px; margin: 0 auto; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 2048px auto no-repeat; }
 .mon span { display: block; font-size: .69rem; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .no-names .mon span { display: none; }
 .mon svg { display: none; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 4px; border-radius: 50%; fill: #fff; }
@@ -56,6 +56,7 @@ main h2 { font-size: 1.05rem; margin: 1rem .25rem .4rem; }
 .tool-row button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tool-row svg { width: 24px; height: 24px; fill: var(--c); }
 .tool-row em { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+.tool-row [data-tool=look] { --c: var(--color-text); min-width: 58px; }
 .tool-row [data-tool=up] { --c: var(--up); } .tool-row [data-tool=meh] { --c: var(--meh); } .tool-row [data-tool=down] { --c: var(--down); }
 .tool-row button[aria-pressed=true] { background: var(--c); border-color: var(--c); color: #fff; font-weight: 700; }
 .tool-row button[aria-pressed=true] svg { fill: #fff; }
@@ -82,9 +83,44 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .wide { width: 100%; }
 .danger { color: var(--down); }
 
+/* The card */
+#card-dialog { padding-top: 0; height: 88dvh; }
+.card-art { position: relative; margin: 0 -1rem; background: color-mix(in srgb, var(--type) 24%, var(--color-background)); text-align: center; }
+.card-art img { display: block; width: min(72vw, 38dvh, 300px); height: auto; aspect-ratio: 1; margin: 0 auto; padding: .75rem 0; opacity: 0; }
+.card-art img.ready { opacity: 1; }
+.card-art span { position: absolute; top: .9rem; left: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Stays in the corner while the card scrolls; the negative margin lets the picture sit under it. */
+.card-close { position: sticky; z-index: 1; top: .4rem; display: block; min-height: 44px; margin: .4rem -.5rem calc(-44px - .4rem) auto; padding: 0 1rem; border: 0; border-radius: 99px; background: rgb(250 246 239 / .85); font-weight: 600; }
+#card-name { font-size: 1.9rem; margin: .9rem 0 0; }
+.card-kind { color: var(--color-text-light); }
+.types { display: flex; gap: .4rem; margin: .6rem 0 .9rem; }
+.types span { padding: .2rem .8rem; border-radius: 99px; color: #fff; font-size: .9rem; font-weight: 600; }
+.facts div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--color-border); }
+.facts dt { color: var(--color-text-light); }
+.facts dd { text-align: right; }
+.family { display: flex; align-items: center; gap: .4rem; }
+.stage { flex: 0 1 auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.stage + .stage::before { content: '\2192'; align-self: center; color: var(--color-text-light); }
+.stage .mon { width: 84px; }
+.stage .mon[aria-current] { border: 2px solid var(--color-accent); }
+.no-names .stage .mon span { display: block; }
+.card-groups { display: grid; gap: .4rem; }
+.games { list-style: none; font-size: .9rem; color: var(--color-text-light); margin-bottom: 1rem; }
+.games li { padding: .15rem 0; }
+.card-bar { position: sticky; bottom: calc(-1rem - env(safe-area-inset-bottom)); display: flex; gap: .5rem; margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom)); padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--color-border); }
+.card-bar button { min-height: 52px; min-width: 60px; border: 2px solid var(--color-border); border-radius: 10px; background: var(--color-background); font-weight: 600; }
+.card-bar button:disabled { opacity: .4; cursor: default; }
+.card-rate { flex: 1; display: flex; gap: .4rem; }
+.card-rate button { flex: 1; min-width: 0; display: grid; place-items: center; }
+.card-rate svg { width: 24px; height: 24px; fill: var(--c); }
+.card-rate [data-rate=up] { --c: var(--up); } .card-rate [data-rate=meh] { --c: var(--meh); } .card-rate [data-rate=down] { --c: var(--down); }
+.card-rate button[aria-pressed=true] { background: var(--c); border-color: var(--c); }
+.card-rate button[aria-pressed=true] svg { fill: #fff; }
+
 @media (min-width: 700px) {
   .top, main, .group-bar, .tools { padding-left: max(1.5rem, calc(50vw - 36rem)); padding-right: max(1.5rem, calc(50vw - 36rem)); }
   .cells { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
   dialog { inset: 0; margin: auto; width: 30rem; height: fit-content; border-radius: 16px; }
+  #card-dialog { height: min(88dvh, 50rem); padding-top: 0; }
   .mon:hover { border-color: var(--color-text-light); }
 }

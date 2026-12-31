@@ -5,6 +5,9 @@
   const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
   const REGIONS = ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar & Hisui', 'Paldea'];
   const COLORS = ['#2b5fa8', '#8a3f9e', '#0f7580', '#b0511a', '#b03070', '#4b4fb5', '#5f6b18', '#6d5140'];
+  const TYPES = [['Normal', '#6b6b58'], ['Fighting', '#a8322b'], ['Flying', '#5a6fb0'], ['Poison', '#8a3d8c'], ['Ground', '#8a6420'], ['Rock', '#7a6a2c'],
+    ['Bug', '#5f7012'], ['Ghost', '#5d4a86'], ['Steel', '#57667a'], ['Fire', '#b8480f'], ['Water', '#2b62b8'], ['Grass', '#33752f'],
+    ['Electric', '#8a6a00'], ['Psychic', '#b8325f'], ['Ice', '#23757a'], ['Dragon', '#5334c0'], ['Dark', '#54443a'], ['Fairy', '#a8457a']];
   const $ = id => document.getElementById(id);
   const make = (tag, props = {}, ...kids) => {
     const el = Object.assign(document.createElement(tag), props);
@@ -121,12 +124,12 @@
     const ids = pool();
     const views = [['all', 'All'], ['none', 'Unsorted'], ...Object.entries(RATINGS), ...state.groups.map(g => [g.id, g.name])];
     if (!views.some(([v]) => v === view)) view = 'all';
-    if (!RATINGS[tool] && !groupOf(tool)) tool = 'up';
+    if (tool !== 'look' && !RATINGS[tool] && !groupOf(tool)) tool = 'up';
     // Reuse the buttons so focus and scroll position survive a tap.
     sync($('views'), views, 'view', view, (b, label, v) => {
       b.replaceChildren(label + ' ', make('b', { textContent: ids.filter(id => inView(id, v)).length }));
     });
-    sync($('tools'), [...Object.entries(RATINGS), ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
+    sync($('tools'), [['look', 'Look'], ...Object.entries(RATINGS), ...state.groups.map(g => [g.id, g.name])], 'tool', tool, (b, label, t) => {
       const g = groupOf(t);
       if (g) b.style.setProperty('--c', g.color);
       b.replaceChildren(g ? make('em') : icon(t), make('span', { textContent: label }));
@@ -140,8 +143,8 @@
     $('open-filter').textContent = !picked.length ? 'Choose Pokémon'
       : state.by === 'gen' ? (picked.length === 9 ? 'All generations' : only ? `Generation ${picked[0]}` : `${picked.length} generations`)
       : (only ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`);
-    $('hint').textContent = groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Tap again to remove.`
-      : `Tap to mark ${RATINGS[tool].toLowerCase()}. Tap again to clear.`;
+    $('hint').textContent = tool === 'look' ? 'Tap a Pok\u00e9mon to open its card.' : groupOf(tool) ? `Tap to add to ${groupOf(tool).name}. Hold to see its card.`
+      : `Tap to mark ${RATINGS[tool].toLowerCase()}. Hold to see its card.`;
     $('group-bar').hidden = !groupOf(view);
     $('undo').disabled = !history.length;
     const left = ids.filter(id => !state.ratings[id]).length;
@@ -173,7 +176,12 @@
   $('grid').addEventListener('click', e => {
     const cell = e.target.closest('.mon');
     if (!cell) return;
-    const id = +cell.dataset.id, group = groupOf(tool);
+    if (tool === 'look') openCard(+cell.dataset.id);
+    else mark(+cell.dataset.id, tool);
+  });
+  // Put a rating or group on one Pokemon, or take it off if it is already there.
+  function mark(id, tool) {
+    const group = groupOf(tool);
     remember();
     if (group) {
       const at = group.members.indexOf(id);
@@ -183,7 +191,126 @@
     paint(id);
     refreshBars();
     save();
+  }
+
+  /* ---------- the card ---------- */
+  let cardId = 0;
+  const children = POKEMON.map(() => []);
+  POKEMON.forEach((p, i) => { if (p[8]) children[p[8] - 1].push(i + 1); });
+  const number = id => '#' + String(id).padStart(4, '0');
+  // Neighbours follow whatever is on screen, so Next walks the current view.
+  const onScreen = () => cells.filter(c => c && !c.hidden).map(c => +c.dataset.id);
+
+  function openCard(id) {
+    drawCard(id);
+    if (!$('card-dialog').open) $('card-dialog').showModal();
+    $('card-dialog').scrollTop = 0;
+  }
+  function drawCard(id) {
+    cardId = id;
+    const [name, gen, games, types, kind, dm, hg, special] = POKEMON[id - 1];
+    const art = $('card-art');
+    if (art.dataset.id !== String(id)) {
+      art.dataset.id = id;
+      art.classList.remove('ready');
+      art.src = `art/${id}.webp`;
+      art.alt = name;
+    }
+    $('card-art-box').style.setProperty('--type', TYPES[types[0]][1]);
+    $('card-number').textContent = number(id);
+    $('card-name').textContent = name;
+    $('card-kind').textContent = kind + (special ? `, ${special === 2 ? 'Mythical' : 'Legendary'}` : '');
+    $('card-types').replaceChildren(...types.map(t => {
+      const chip = make('span', { textContent: TYPES[t][0] });
+      chip.style.background = TYPES[t][1];
+      return chip;
+    }));
+    const inches = Math.round(dm * 3.93701), pounds = hg * 0.220462;
+    const facts = [['Height', `${Math.floor(inches / 12)}\u2032 ${inches % 12}\u2033 (${dm / 10} m)`],
+      ['Weight', `${pounds < 10 ? pounds.toFixed(1) : Math.round(pounds).toLocaleString('en-US')} lb (${hg / 10} kg)`],
+      ['First appeared', `Generation ${gen}, ${REGIONS[gen - 1]}`]];
+    $('card-facts').replaceChildren(...facts.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
+
+    let root = id;
+    while (POKEMON[root - 1][8]) root = POKEMON[root - 1][8];
+    const stages = [];
+    for (let stage = [root]; stage.length; stage = stage.flatMap(n => children[n - 1])) stages.push(stage);
+    $('card-family').replaceChildren(...(stages.length === 1 ? [make('p', { className: 'small', textContent: 'Does not evolve.' })]
+      : stages.map(stage => make('div', { className: 'stage' }, ...stage.map(n => {
+        const pic = cells[n].querySelector('i').cloneNode();
+        const b = make('button', { type: 'button', className: 'mon' }, pic, make('span', { textContent: POKEMON[n - 1][0] }));
+        if (n === id) b.setAttribute('aria-current', 'true');
+        b.addEventListener('click', () => openCard(n));
+        return b;
+      })))));
+    $('card-games').replaceChildren(...(games.length ? games.map(g => POKEMON_GAMES[g][0]) : ['Not in any of the regional lists on this page'])
+      .map(g => make('li', { textContent: g })));
+    drawCardMarks();
+    const list = onScreen(), at = list.indexOf(id);
+    $('card-prev').disabled = at < 1;
+    $('card-next').disabled = at < 0 || at === list.length - 1;
+  }
+  function drawCardMarks() {
+    sync($('card-rate'), Object.entries(RATINGS), 'rate', state.ratings[cardId], (b, label, r) => {
+      b.setAttribute('aria-label', label);
+      b.replaceChildren(icon(r));
+    });
+    $('card-groups-box').hidden = !state.groups.length;
+    $('card-groups').replaceChildren(...state.groups.map(g => {
+      const box = make('input', { type: 'checkbox', checked: g.members.includes(cardId) });
+      box.addEventListener('change', () => mark(cardId, g.id));
+      return make('label', { className: 'check' }, box, g.name);
+    }));
+  }
+  $('card-art').addEventListener('load', e => e.target.classList.add('ready'));
+  $('card-rate').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    mark(cardId, b.dataset.rate);
+    drawCardMarks();
   });
+  const step = by => {
+    const list = onScreen(), next = list[list.indexOf(cardId) + by];
+    if (list.includes(cardId) && next) openCard(next);
+  };
+  $('card-prev').addEventListener('click', () => step(-1));
+  $('card-next').addEventListener('click', () => step(1));
+  $('card-dialog').addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+
+  // Touch and hold (or right-click) opens the card whatever the current tool is.
+  let holdTimer, holdStart, held = false;
+  const endHold = () => clearTimeout(holdTimer);
+  $('grid').addEventListener('pointerdown', e => {
+    held = false;
+    endHold();
+    const cell = e.target.closest('.mon');
+    if (!cell || e.button) return;
+    holdStart = [e.clientX, e.clientY];
+    holdTimer = setTimeout(() => { held = true; openCard(+cell.dataset.id); }, 450);
+  });
+  $('grid').addEventListener('pointermove', e => {
+    if (holdStart && Math.hypot(e.clientX - holdStart[0], e.clientY - holdStart[1]) > 10) endHold();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => $('grid').addEventListener(t, endHold));
+  addEventListener('scroll', endHold, { passive: true });
+  $('grid').addEventListener('contextmenu', e => {
+    const cell = e.target.closest('.mon');
+    if (!cell) return;
+    e.preventDefault();
+    endHold();
+    if (!held) { held = e.pointerType === 'touch'; openCard(+cell.dataset.id); }
+  });
+  // Lifting the finger after a hold must not also sort the icon, or close or press the card.
+  document.addEventListener('click', e => {
+    if (!held || !e.detail) return;
+    held = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  document.addEventListener('pointerdown', () => { held = false; }, true);
   $('undo').addEventListener('click', () => {
     if (!history.length) return;
     [state.ratings, state.groups] = JSON.parse(history.pop());
@@ -208,7 +335,9 @@
 
   /* ---------- dialogs ---------- */
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {
-    if (e.target === d || e.target.closest('[data-close]')) d.close();
+    const r = d.getBoundingClientRect();
+    const outside = e.target === d && e.detail && (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right);
+    if (outside || e.target.closest('[data-close]')) d.close();
   }));
 
   function drawOptions() {
