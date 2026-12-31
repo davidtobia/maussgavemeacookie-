@@ -330,9 +330,10 @@
       b.setAttribute('aria-pressed', picked().includes(value));
       b.addEventListener('click', () => {
         const key = state.by === 'gen' ? 'gens' : 'games';
-        const list = state[key].includes(value) ? state[key].filter(v => v !== value) : [...state[key], value].sort((x, y) => x - y);
+        const list = swap ? [value] : state[key].includes(value) ? state[key].filter(v => v !== value) : [...state[key], value].sort((x, y) => x - y);
+        swap = false;
         change(s => { s[key] = list; });
-        b.setAttribute('aria-pressed', list.includes(value));
+        [...$('packs').children].forEach((other, i) => other.setAttribute('aria-pressed', list.includes(packs[i][0])));
         drawGo();
       });
       return b;
@@ -415,7 +416,9 @@
     drawSave();
   }
   // Straight after choosing to play, the packs screen only asks for the packs: no page links, no rating switch.
-  function fresh(on) { $('start').classList.toggle('fresh', on); drawTitle(); }
+  // There, the first tap picks that pack instead of adding it to the one already picked.
+  let swap = false;
+  function fresh(on) { $('start').classList.toggle('fresh', on); swap = on; drawTitle(); }
   function drawTitle() {
     $('start-title').textContent = !$('start').classList.contains('fresh') ? 'Sort Pokemon' : state.by === 'gen' ? 'Choose Your Generation' : 'Choose Your Game';
   }
@@ -429,6 +432,8 @@
     skipped.clear();
     trip.next = [];
     keepTrip();
+    // Ratings made in the sorter, or brought by a link, already say which system is in use.
+    trip.system ||= state.scale === 'tiers' || Object.keys(state.ratings).length > 0;
     $('scale-pick').hidden = trip.system;
     $('start').hidden = !trip.system;
     drawStart();

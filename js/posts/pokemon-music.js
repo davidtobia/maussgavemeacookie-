@@ -1,7 +1,7 @@
 /* Music for the Pokemon game: one original tune, three ways. The files are made by services/pokemon-music. */
 const PokemonMusic = (() => {
   const KEY = 'pokemon-music';
-  const STYLES = { chip: 'Chiptune', trap: 'Trap', dub: 'Dubstep' };
+  const STYLES = { chip: 'Classic', trap: 'Trap', dub: 'Dubstep' };
 
   /* ---------- playing it ---------- */
   let choice = 'chip', ctx, now = null, turn = 0;
