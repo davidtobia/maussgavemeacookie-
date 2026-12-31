@@ -26,6 +26,9 @@ const PokemonStory = (() => {
     k.round = (color, x, y, w, h, r = 6) => { c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
     k.line = (color, wide, ...pts) => { c.strokeStyle = color; c.lineWidth = wide; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
     k.text = (words, x, y, size, color = '#fff', edge = '#282830', align = 'center') => { c.font = `${size}px DotGothic16, monospace`; c.textAlign = align; c.textBaseline = 'middle'; if (edge) { c.lineWidth = Math.max(3, size * .18); c.lineJoin = 'round'; c.strokeStyle = edge; c.strokeText(words, x, y); } c.fillStyle = color; c.fillText(words, x, y); };
+    // Writing in the story's world: Japanese on the sign, and its English kept for the subtitle. down: from top to bottom.
+    k.signs = [];
+    k.sign = (ja, en, x, y, size, color = '#fff', { down, edge = '' } = {}) => { const all = [...ja]; if (down) all.forEach((ch, i) => k.text(ch === '\u30fc' ? '\uff5c' : ch, x, y + i * size * 1.14, size, color, edge)); else k.text(ja, x, y, size, color, edge); if (en) { const m = c.getTransform(); k.signs.push({ x: m.a * x + m.c * y + m.e, en }); } };
     k.mon = (look, x, y, size, { flip, turn = 0, wide = 1, tall = 1, lift = 0, shadow = true, alpha = 1 } = {}) => {
       if (!look) return 0;
       const [x0, y0, x1, y1] = look.box, s = size / Math.max(x1 - x0, y1 - y0);
@@ -76,7 +79,21 @@ const PokemonStory = (() => {
       // A ride draws its own world underneath.
       if (g.see) c.clearRect(0, 0, view() + 2, HIGH + 2); else { c.fillStyle = '#20222c'; c.fillRect(0, 0, view(), HIGH); }
       c.translate(0, -rise);
+      k.signs = [];
       drawing(k, g.t, dt);
+      subtitle();
+    }
+    // The English for what's written in the picture: the sign closest to whoever is walking, or each in turn.
+    const under = make('p', { className: 'subtitle' });
+    let said = '', saidAt = 0, turn = 0;
+    function subtitle() {
+      const n = H / HIGH * ratio, seen = [...new Map(k.signs.map(o => [o.en, { en: o.en, x: o.x / n }])).values()].filter(o => o.x > 8 && o.x < view() - 8), at = g.at_;
+      let text = '';
+      if (at === null) { if (seen.length) { if (g.t - saidAt > 2.6 || g.t < saidAt || !seen.some(o => o.en === said)) { turn++; saidAt = g.t; } text = seen.some(o => o.en === said) && saidAt !== g.t ? said : seen[turn % seen.length].en; } }
+      else { const near = seen.map(o => ({ ...o, d: Math.abs(o.x - at) })).sort((a, b) => a.d - b.d)[0]; if (near && near.d < 190) text = near.en; }
+      g.at_ = null;
+      if (text !== said) { said = text; under.textContent = text; }
+      if (text && !under.isConnected) layer.prepend(under); else if (!text && under.isConnected) under.remove();
     }
     const spot = e => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) / H * HIGH, (e.clientY - b.top) / H * HIGH]; };
     el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ } hands.down?.(...spot(e), e.pointerId); });
@@ -96,7 +113,7 @@ const PokemonStory = (() => {
     const names = text => text.replace(/\{me\}/g, nameOf(story.hero)).replace(/\{neighbor\}/g, () => nameOf(cast('n'))).replace(/\{interviewer\}/g, () => nameOf(cast('i'))).replace(/\{mentor\}/g, 'Squirtle');
 
     const g = {
-      t: 0, root, deck, layer, cast, HIGH, view, nameOf, brush,
+      t: 0, at_: null, root, deck, layer, cast, HIGH, view, nameOf, brush,
       get story() { return story; }, get hero() { return story.hero; }, get W() { return view(); },
       // Buttons beside the goal. null hides the whole row.
       get tools() { return tools; }, set tools(list) { tools = list; g.hud(); },
@@ -126,12 +143,14 @@ const PokemonStory = (() => {
           b.height = Math.ceil(HIGH * s);
           const x = b.getContext('2d');
           x.scale(s, s);
-          paint(brush(x, wide, 23), wide);
+          const pen = brush(x, wide, 23);
+          paint(pen, wide);
+          b.signs = pen.signs;
           backs.set(name, b);
         }
         return backs.get(name);
       },
-      lay(name, x, wide, paint) { const b = g.back(name, wide, paint); c.drawImage(b, x, 0, b.width / (H / HIGH * ratio), b.height / (H / HIGH * ratio)); },
+      lay(name, x, wide, paint) { const b = g.back(name, wide, paint), m = c.getTransform(); b.signs.forEach(o => k.signs.push({ x: o.x + m.e + x * m.a, en: o.en })); c.drawImage(b, x, 0, b.width / (H / HIGH * ratio), b.height / (H / HIGH * ratio)); },
       // For a mini game in the middle of a scene: call what this gives back to return to the scene.
       hold() { const was = [drawing, hands]; layer.classList.add('held'); return () => { [drawing, hands] = was; layer.classList.remove('held'); }; },
       stage(draw, touch = {}) { drawing = draw; hands = touch; g.t = 0; },
@@ -324,6 +343,7 @@ const PokemonStory = (() => {
         const v = view(), room = world();
         cam = Math.max(0, Math.min(room - v, x - v / 2));
         slide = room > wide ? 0 : cam;
+        PokemonStory.where = () => slide;
         g.lay(back.name, -slide, room, back.paint);
         c.save();
         c.translate(-slide, 0);
@@ -336,6 +356,7 @@ const PokemonStory = (() => {
         g.me(k, g.ready(dressed()), x, floor, tall, { flip: face > 0, lift: stepping ? Math.abs(Math.sin(stepping * 11)) * 8 * hop : 0, turn: stepping ? Math.sin(stepping * 11) * .04 : 0, tall: 1 + Math.sin(t * (2.4 + g.num('buzz'))) * .008 });
         front?.(k, t, dt, x);
         c.restore();
+        g.at_ = x - slide;
         // Only the label of what's close shows, just over it.
         const scale = H / HIGH;
         tags.forEach(b => {

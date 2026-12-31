@@ -1,6 +1,6 @@
 /* Story, the end of chapter 2: the alley, the roof, the helicopter, and the four ways to get away. */
 (() => {
-  const S = PokemonStory, M = PokemonMinis, { make, button, art, nameOf } = M;
+  const S = PokemonStory, M = PokemonMinis, { make, button, art, nameOf, any } = M;
   const { KINDS, shot, person, dog, hearts, over, wear, bar, train } = S;
   S.lines({
     'alley.bike': 'Looking at the motorcycle', 'alley.train': 'Looking at the train', 'roof.start': 'Coming out on the roof', 'roof.copter': 'Getting into the helicopter', 'fly.start': 'Taking off over the city', 'fly.where': 'Deciding where to go',
@@ -18,7 +18,8 @@
       k.wash(0, 480, '#3a4a6a', '#8a7a8c', '#c89a80'); k.box('#4a4450', 0, 0, 700, 480); for (let y = 10; y < 480; y += 22) for (let x = (y / 22 % 2) * 24; x < 700; x += 48) k.box('rgba(255,255,255,.045)', x, y, 45, 19);
       k.line('#c8a468', 8, [120, 0], [124, 330]); k.line('#22222a', 7, [230, 60], [230, 380]); for (let i = 0; i < 4; i++) { k.box('#2c2a34', 226, 70 + i * 84, 190, 8); for (let x = 232; x < 416; x += 16) k.box('#2c2a34', x, 36 + i * 84, 4, 36); k.line('#2c2a34', 6, [i % 2 ? 236 : 408, 78 + i * 84], [i % 2 ? 408 : 236, 154 + i * 84]); }
       k.round('#3f6b52', 470, 392, 150, 96, 5); k.box('#345a45', 470, 392, 150, 18); k.oval('#22222a', 490, 490, 9, 9); k.oval('#22222a', 600, 490, 9, 9); for (let i = 0; i < 4; i++) k.round('#26242c', 640 + i * 14 - (i % 2) * 8, 440 + (i % 2) * 14, 40, 44, 14);
-      k.box('#7a6a72', 700, 330, w - 700, 150); S.towers(k, 700, w, 340, 200, false); k.box('#d8d4c8', 990, 200, 260, 280); k.box('#3f6fa8', 990, 200, 260, 40); k.text('\u99c5', 1120, 221, 30, '#fff', ''); k.box('#f0dc98', 1040, 290, 160, 190); for (let i = 0; i < 6; i++) k.box('#b8b4a8', 1030 - i * 3, 470 - i * 8, 180 + i * 6, 6);
+      k.box('#7a6a72', 700, 330, w - 700, 150); S.towers(k, 700, w, 340, 200, false); k.box('#d8d4c8', 990, 200, 260, 280); k.box('#3f6fa8', 990, 200, 260, 40); k.sign('駅', 'Station', 1120, 221, 30); k.box('#f0dc98', 1040, 290, 160, 190); for (let i = 0; i < 6; i++) k.box('#b8b4a8', 1030 - i * 3, 470 - i * 8, 180 + i * 6, 6);
+      for (const x of [1016, 1226]) S.kadomatsu(k, x, 482, .8); S.notice(k, 940, 300, 78, 80, [['大晦日'], ['終夜運転']], 'New Year\u2019s Eve: trains run all night', { head: '#3f6fa8', tape: false }); k.box('#8a8f98', 937, 380, 6, 100);
       k.wash(480, 600, '#5a5660', '#3e3b46'); for (let i = 0; i < 6; i++) k.oval('rgba(150,170,210,.18)', 60 + i * 230, 530 + (i % 3) * 20, 70, 9);
     } }, draw(k) { motorbike(k, 850, 520, 1.15); }, things: () => [{ x: 320, y: 60, box: [226, 60, 416, 400], label: 'Back inside', run: () => S.enter(g, 1, 'T') }, ...(g.has('dmp') ? [] : [{ x: 545, y: 300, box: [470, 392, 620, 490], small: true, label: 'Look inside', run: async () => { if (await S.learn(g)) g.flag('dmp'); } }]), { x: 850, y: 260, next: true, exit: true, label: 'Motorcycle', run: bike }, { x: 1120, y: 130, next: true, exit: true, label: 'Train', run: rails }] });
     async function bike() { await g.say('alley.bike', g.hero); const a = await g.ask('', [['pay', 'Leave \u00a52,000 for it'], ['take', 'Just take it'], ['no', 'Not that one']]); if (a === 'no') return; if (a === 'pay') g.pay(2000); else { g.flag('stole'); S.wanted(g); } g.go('bike'); }
@@ -252,15 +253,25 @@
   /* ---------- how it went ---------- */
   const GRADES = ['', 'D', 'C', 'B', 'A'];
   S.GRADES = GRADES;
+  // A temple bell under its own small roof, with the log that strikes it.
+  function temple(k, x, y, s, swing) { const { c } = k; for (const q of [-1, 1]) { k.box('#3a2430', x + q * 52 * s - 5 * s, y - 118 * s, 10 * s, 118 * s); } k.box('#4a3040', x - 66 * s, y - 8 * s, 132 * s, 10 * s); k.box('#4a3040', x - 60 * s, y - 122 * s, 120 * s, 9 * s); k.poly('#241c34', [x - 88 * s, y - 116 * s], [x - 34 * s, y - 162 * s], [x + 34 * s, y - 162 * s], [x + 88 * s, y - 116 * s]); c.save(); c.translate(x, y - 116 * s); c.rotate(swing); k.box('#8a7a4a', -3 * s, 0, 6 * s, 12 * s); k.fill('#5f7a5c', () => { c.moveTo(-24 * s, 78 * s); c.quadraticCurveTo(-24 * s, 12 * s, 0, 11 * s); c.quadraticCurveTo(24 * s, 12 * s, 24 * s, 78 * s); c.closePath(); }); k.box('#48604a', -26 * s, 68 * s, 52 * s, 10 * s); k.box('#7c987a', -21 * s, 40 * s, 42 * s, 4 * s); k.oval('#c8b060', 0, 58 * s, 6 * s, 6 * s); c.restore(); }
   S.scene('away', { chapter: 2, step: 30, name: 'How it went', async run(g) {
     const way = ['ski', 'boat', 'train', 'bike'].find(w => g.has('by' + w)) || 'ski';
     g.tools = null;
-    g.stage((k, t) => {
-      const v = g.W;
-      k.wash(0, 600, '#2c3a72', '#b0648c', '#f8b478'); k.oval('#ffe0a0', v * .7, 330, 60, 60); k.poly('#5a4a82', [v / 2 - 420, 480], [v / 2 - 70, 210], [v / 2 + 60, 210], [v / 2 + 420, 480]); k.poly('#e8dcf0', [v / 2 - 174, 290], [v / 2 - 70, 210], [v / 2 + 60, 210], [v / 2 + 170, 290], [v / 2 + 90, 268], [v / 2 + 20, 304], [v / 2 - 60, 266]);
-      k.wash(470, 600, way === 'boat' ? '#2f6c9c' : way === 'ski' ? '#e4eefa' : '#4c6048', way === 'boat' ? '#24547c' : way === 'ski' ? '#c0d4ea' : '#38483a'); k.mon(g.ready({ id: g.hero, ...wear(g) }), v / 2, 560, 170, { flip: true, tall: 1 + Math.sin(t * 2) * .01 });
+    // The last minute of 2026, then midnight: fireworks behind Mount Fuji and the temple bell.
+    const sparks = [], BURST = ['#ffd84a', '#ff6a8c', '#6ad8ff', '#8cf09a', '#d09aff', '#fff4d8'], LATE = 3.4; let next = LATE, rang = LATE - .4, glow = 0;
+    const boom = (x, y, big) => { const color = any(BURST), two = any(BURST), n = big ? 54 : 34, kind = Math.random(); for (let i = 0; i < n && sparks.length < 420; i++) { const a = i / n * 6.283, v = (kind < .4 ? 1 : i % 2 ? 1 : .55) * (big ? 330 : 230); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 1.5 + Math.random() * .7, color: i % 2 ? color : two }); } glow = 1; };
+    g.stage((k, t, dt) => {
+      const v = g.W, { c } = k, past = t > LATE; glow = Math.max(0, glow - dt * 1.6);
+      k.wash(0, 600, '#0c1236', '#262a62', '#5a4478'); for (let i = 0; i < 60; i++) { c.globalAlpha = .4 + Math.sin(t * 2 + i) * .3; k.oval('#fff', i * 137 % v, i * 71 % 300, 1.3 + i % 3 * .4, 1.3 + i % 3 * .4); } c.globalAlpha = 1;
+      if (past && (next -= dt) < LATE - .27) { next = LATE; boom(v * (.08 + Math.random() * .84), 80 + Math.random() * 230, Math.random() < .35); } if (t > rang && t < 24) { rang += 4.2; M.sound('gong'); }
+      for (const p of [...sparks]) { p.t += dt; if (p.t > p.life) { sparks.splice(sparks.indexOf(p), 1); continue; } const drag = Math.exp(-dt * 1.5); p.vx *= drag; p.vy = p.vy * drag + 42 * dt; p.x += p.vx * dt; p.y += p.vy * dt; c.globalAlpha = Math.min(1, (p.life - p.t) * 1.6); k.line(p.color, 3.6, [p.x - p.vx * .07, p.y - p.vy * .07], [p.x, p.y]); } c.globalAlpha = 1; if (glow > 0) k.box(`rgba(255,220,190,${glow * .07})`, 0, 0, v, 600);
+      k.poly('#2c2a5a', [v / 2 - 420, 480], [v / 2 - 70, 210], [v / 2 + 60, 210], [v / 2 + 420, 480]); k.poly('#a8b0dc', [v / 2 - 174, 290], [v / 2 - 70, 210], [v / 2 + 60, 210], [v / 2 + 170, 290], [v / 2 + 90, 268], [v / 2 + 20, 304], [v / 2 - 60, 266]);
+      k.wash(470, 600, way === 'boat' ? '#2f6c9c' : way === 'ski' ? '#a8b4dc' : '#2e3c48', way === 'boat' ? '#24547c' : way === 'ski' ? '#7c8cc0' : '#1e2834'); temple(k, v / 2 + Math.min(210, v * .36), 482, .95, past ? Math.sin((t - rang) * 7) * Math.max(0, 1 - (t - rang + 4.2) / 2.4) * .12 : 0); k.mon(g.ready({ id: g.hero, ...wear(g) }), v / 2 - 40, 560, 170, { flip: true, tall: 1 + Math.sin(t * 2) * .01 });
+      const fit = Math.min(1, v / 400); if (!past) { k.text('12月31日　23:59', v / 2, 130, 34 * fit, '#fff'); k.text('December 31, 11:59 PM', v / 2, 166, 20 * fit, '#fff'); } else { const z = 1 + Math.max(0, .5 - (t - LATE)) * 1.4; k.text('2027', v / 2, 118, 78 * fit * z, '#ffe28c'); k.text('あけましておめでとうございます', v / 2, 178, 25 * fit, '#fff'); k.text('Happy New Year', v / 2, 208, 20 * fit, '#fff'); }
     });
-    await g.wait(500);
+    await g.wait(6200);
+    await g.say('away.midnight', g.hero);
     await g.say('away.end', g.hero);
     const hits = g.num('hits'), want = g.num('want'), skills = Object.keys(S.SKILLS).reduce((n, k) => n + g.num(k), 0), score = 82 - hits * 6 - want * 5 + Math.min(20, skills * 3), rank = score >= 80 ? 4 : score >= 64 ? 3 : score >= 46 ? 2 : 1;
     g.num('rank', rank);

@@ -433,3 +433,11 @@ dialog .pack.pack, dialog .pack.pack:is(:hover, :active, :focus) { background: n
 .story-hud:has(.stock)::after { content: ''; order: 8; flex-basis: 100%; height: 0; }
 .grade { display: block; margin: -.2rem 0 .1rem; font: 5.4rem/1 var(--font-sans); text-align: center; text-shadow: 0 4px 0 #1c2440, 0 0 0 #1c2440; animation: stamp .4s cubic-bezier(.2, 1.6, .5, 1) both; } @keyframes stamp { from { transform: scale(2.6) rotate(-14deg); opacity: 0; } }
 @media (max-width: 360px) { .talk-box:has(.small-button) strong + p { margin-top: 1rem; } .talk-box:has(.small-button) strong + p::before { content: none; } }
+/* Subtitles for the Japanese in the story, and paper to read. */
+.story-layer > .subtitle { position: absolute; left: 50%; bottom: .55rem; z-index: 1; width: max-content; max-width: min(94%, 40rem); margin: 0; transform: translateX(-50%); font-size: 1.1rem; line-height: 1.25; text-align: center; text-wrap: balance; color: #fff; -webkit-text-stroke: 5px #14161f; paint-order: stroke fill; pointer-events: none; }
+.story-layer:has(.talk, .ask-story, .race-card, .story-panel, .flash) > .subtitle, .held > .subtitle { visibility: hidden; }
+.sheet-ja { position: relative; margin: 0 0 .9rem; padding: 1rem .9rem .9rem; background: #fffdf2; border: 1px solid #c8c0a4; box-shadow: 0 3px 0 rgba(0,0,0,.2); color: #282c3c; overflow: hidden; }
+.sheet-ja p { margin: 0 0 .7rem; line-height: 1.35; } .sheet-ja p:last-of-type { margin: 0; }
+.sheet-ja span { display: block; font-size: 1.15rem; } .sheet-ja .big span { font-size: 1.9rem; line-height: 1.2; color: #b02c28; } .sheet-ja small { display: block; font-size: .95rem; color: #50566a; }
+.sheet-ja i { position: absolute; right: 1rem; bottom: .8rem; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border: 3px solid #d02c2c; border-radius: 50%; font-style: normal; font-size: 1.1rem; color: #d02c2c; transform: rotate(-12deg); opacity: .8; }
+.message.both span { display: block; } .message.both small { display: block; font-weight: 400; font-size: .92em; color: #50566a; }

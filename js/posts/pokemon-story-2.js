@@ -162,7 +162,7 @@
     k.box('#5a3d28', 940, 110, 190, 376); for (let r = 0; r < 4; r++) { k.box('#3c281a', 952, 124 + r * 90, 166, 76); let x = 954; while (x < 1106) { const b = 9 + k.r() * 13, h = 48 + k.r() * 24; k.box(['#b84a3c', '#3f74cc', '#38a060', '#d8a030', '#8453b8', '#e6d3ac', '#48b0c0'][Math.floor(k.r() * 7)], x, 200 + r * 90 - h, b, h); k.box('rgba(255,255,255,.35)', x + 2, 200 + r * 90 - h + 8, b - 4, 4); x += b + 1.5; } }
     // The wastebasket, full of paper.
     k.poly('#7d8792', [1180, 414], [1240, 414], [1232, 486], [1188, 486]); for (let i = 0; i < 6; i++) k.line('rgba(40,46,56,.5)', 2, [1184 + i * 10, 416], [1190 + i * 8, 484]); for (let i = 0; i < 7; i++) k.oval(i % 2 ? '#fff' : '#e4e4dc', 1186 + i * 8, 408 - (i % 3) * 8, 11, 10);
-    k.round('#e8e2cf', 1172, 210, 76, 100, 3); k.box('#c23b3b', 1180, 218, 60, 24); k.text('+12%', 1210, 268, 20, '#38a060', ''); k.line('#38a060', 3, [1182, 300], [1198, 290], [1212, 294], [1238, 276]);
+    k.round('#e8e2cf', 1172, 210, 76, 100, 3); k.box('#c23b3b', 1180, 218, 60, 24); k.sign('売上', 'Sales are up 12%', 1210, 231, 17); k.text('+12%', 1210, 268, 20, '#38a060', ''); S.calendar(k, 626, 176, .56, ['12月', '31', '木曜日', 'Thursday, December 31']); k.line('#38a060', 3, [1182, 300], [1198, 290], [1212, 294], [1238, 276]);
     // The closet.
     k.box('#4a3322', 1290, 130, 130, 356); k.box('#6b4a30', 1298, 138, 55, 342); k.box('#6b4a30', 1357, 138, 55, 342); k.oval('#d8b860', 1346, 320, 4, 9); k.oval('#d8b860', 1364, 320, 4, 9);
     // The door.
@@ -355,7 +355,7 @@
         const a = q.x - cw / 2 + 12, W = cw - 24, top = q.y - 58;
         if (q.into) {
           const F = S.FLOORS[q.into], near = Math.abs(hy - q.y) < 215 && !ended;
-          k.box('#2c3850', x0, q.y + 66, w, 10); k.box(F.tone[2], x0, q.y - 88, w, 26); k.text(`${S.numberOf(g, q.into)}F  ${F.name}`, m, q.y - 74, Math.min(20, w / 14), '#fff'); k.box('#fff4c8', a, top, W, 118); k.box(F.tone[0], a, top + 78, W, 40); k.box(F.tone[2], a, top + 72, W, 6);
+          k.box('#2c3850', x0, q.y + 66, w, 10); k.box(F.tone[2], x0, q.y - 88, w, 26); k.sign(`${S.numberOf(g, q.into)}階　${F.ja}`, F.name, m, q.y - 74, Math.min(20, w / 15), '#fff', { edge: '#282830' }); k.box('#fff4c8', a, top, W, 118); k.box(F.tone[0], a, top + 78, W, 40); k.box(F.tone[2], a, top + 72, W, 6);
           for (const s of [-1, 1]) { const sway = Math.sin(t * 3 + s) * 7, X = q.x + s * W / 2; k.poly('#f4f0fa', [X, top], [X - s * W * .24, top], [X - s * (W * .16 + sway), top + 112], [X, top + 112]); }
           if (near) S.rope.near = [q.x, q.y];
           c.strokeStyle = near ? '#f8d038' : '#e8edf4'; c.lineWidth = near ? 7 : 5; c.strokeRect(a, top, W, 118); if (near) k.text('Climb in', q.x, q.y + 6, Math.min(22, W / 5), '#f8d038');

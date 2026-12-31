@@ -84,6 +84,7 @@ const PokemonMinis = (() => {
     if (muted()) return;
     try {
       const ctx = PokemonSound.wake(), t = ctx.currentTime + .01;
+      if (name === 'gong') return [[73.4, .16, 6], [147, .12, 5], [175, .06, 3.4], [251, .045, 2.4], [294.8, .04, 2.6], [403, .02, 1.2]].forEach(([pitch, loud, long]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pitch; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + long); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + long + .05); });
       NOTES[name].forEach(([at, pitch, long]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'square';

@@ -6,7 +6,7 @@
     'home.wake': 'Waking up. It\u2019s the day of the interview', 'home.window': 'Looking out of the window', 'home.jar': 'Counting the savings', 'home.shirt': 'The shirt is wrinkled. Ask the neighbor for an iron',
     'home.ironed': 'The shirt is ironed', 'home.nosuit': 'Remembering there\u2019s no suit', 'home.toobig': 'The suit doesn\u2019t fit', 'home.pickcut': 'Use scissors to hem it', 'home.pickleave': 'Leave it too big', 'home.cutgood': 'The hem came out straight', 'home.cutbad': 'The hem came out crooked', 'home.left': 'Going in a suit that\u2019s too big', 'home.ready': 'Ready to leave',
     'hall.iron1': 'The neighbor opens the door', 'hall.iron2': 'Asking to borrow the iron', 'hall.iron3': 'The neighbor lends it', 'hall.suit1': 'The neighbor opens the door again', 'hall.suit2': 'Asking to borrow a suit', 'hall.suit3': 'The neighbor lends one', 'hall.bye': 'The neighbor, on the way out',
-    'street.start': 'Walking to the station. Everything is empty', 'street.shop': 'A shop that closed down', 'street.machine': 'At the vending machine', 'street.station': 'Arriving at the station',
+    'street.start': 'Walking to the station. Everything is empty', 'street.shop': 'A shop that\u2019s closed for New Year\u2019s', 'street.machine': 'At the vending machine', 'street.station': 'Arriving at the station',
     'train.1': 'On the train. Looking out at the edge of town', 'train.2': 'Remembering what you once dreamed of', 'train.3': 'You always wanted to work here', 'train.4': 'It feels hollow', 'train.other': 'Someone in the next seat speaks', 'train.5': 'Arriving in Shibuya',
     'shibuya.out': 'Coming out of the station into Shibuya', 'shibuya.tower': 'Looking up at the tower',
     'lobby.desk': 'The front desk asks where you\u2019re going', 'lobby.wrong': 'The wrong floor', 'lobby.lift': 'Alone in the elevator',
@@ -23,12 +23,13 @@
   const BOSS = g => ({ id: g.cast('i'), outfit: 'tux', extra: 'round', extraColor: 'gray' });
   Object.assign(S, { floorOf, HERO, BOSS });
 
+  const COMPANY = ['マネーマネーテック＆', 'マネー株式会社'], CORP = 'Money Money Tech and Money Corp.';
   /* ---------- the phone ---------- */
   const messages = g => {
     g.flag('read');
     g.tools?.forEach?.(b => b.classList.remove('go'));
-    const row = (from, ...lines) => make('div', { className: 'message' }, make('strong', { textContent: from }), ...lines.map(text => make('p', { textContent: text })));
-    const d = dialog('Messages', row('Money Money Tech and Money Corp.', 'Interview: today, 10:00', `Floor ${floorOf(g)}`, `Ask for ${nameOf(g.cast('i'))}`), button('Close', 'main-button', () => d.close()));
+    const both = (tag, ja, en) => make(tag, {}, make('span', { lang: 'ja', textContent: ja }), make('small', { textContent: en })), row = (from, ...lines) => make('div', { className: 'message both' }, both('strong', ...from), ...lines.map(l => both('p', ...l)));
+    const d = dialog('Messages', row([COMPANY.join(''), 'Money Money Tech and Money Corp.'], ['面接　本日12月31日（木）10:00', 'Interview: today, Thursday, December 31, 10:00'], [`${floorOf(g)}階`, `Floor ${floorOf(g)}`], [`担当　${S.nameJa(g.cast('i'))}`, `Ask for ${nameOf(g.cast('i'))}`]), button('Close', 'main-button', () => d.close()));
   };
   function phone(g) {
     const b = button('Phone', 'small-button phone', () => messages(g));
@@ -60,6 +61,7 @@
     k.round('#e9e4d6', 62, 486, 218, 42, 12); k.round('#6f8fbe', 118, 478, 168, 46, 14); k.round('rgba(255,255,255,.25)', 118, 478, 168, 12, 8); k.round('#fbf8ee', 70, 470, 62, 34, 12);
     // A low table with a mug on it.
     k.round('#8f5f3a', 352, 464, 150, 14, 5); k.box('#75492a', 366, 478, 10, 40); k.box('#75492a', 480, 478, 10, 40); k.round('#d7dce4', 384, 446, 20, 19, 4); k.round('#20242e', 430, 456, 34, 8, 3);
+    S.calendar(k, 501, 168, 1, ['12月', '31', '木曜日', 'Thursday, December 31']); S.kagami(k, 898, 351, .62);
     // The closet.
     k.box('#6d5a3c', 560, 150, 184, 334); [[568, 0], [654, 1]].forEach(([x]) => { k.box('#ece4cc', x, 158, 82, 320); k.box('#8b7b5a', x, 300, 82, 4); k.oval('#4b3d26', x + 70, 330, 6, 9); });
     // The kitchen: a sink, a shelf with a jar, and a small fridge.
@@ -102,6 +104,7 @@
         { x: 394, y: 390, box: [376, 436, 414, 468], small: true, label: g.has('tea') ? 'Empty cup' : 'Drink the tea', run: async () => { if (g.has('tea')) return; M.sound('glug'); g.flag('tea'); g.num('buzz', Math.min(6, g.num('buzz') + 1)); } },
         ...(g.num('bscissors') ? [] : [{ x: 470, y: 390, box: [434, 440, 492, 470], small: true, label: 'Scissors', run: async () => { g.carry('scissors'); M.sound('flick'); } }]),
         { x: 540, y: 110, box: [518, 60, 562, 104], small: true, label: dark ? 'Light on' : 'Light off', run: async () => { dark = !dark; M.sound('tick'); } },
+        { x: 528, y: 120, box: [498, 162, 558, 246], small: true, label: 'Calendar', run: async () => { await g.say('home.calendar', g.hero); } },
         { x: 846, y: 270, box: [786, 312, 922, 480], small: true, label: 'Drink some water', run: async () => { water = 1.4; M.sound('glug'); g.num('tummy', Math.max(0, g.num('tummy') - 2)); await g.wait(900); } },
         { x: 888, y: 140, box: [866, 188, 910, 238], small: true, label: g.has('jar') ? 'Empty jar' : 'Savings jar', run: async () => { if (g.has('jar')) return; await g.say('home.jar', g.hero); const JAR = 5000, much = g.yen(JAR), what = await g.ask(`There\u2019s ${much} in the jar.`, [['yes', 'Take it'], ['put', 'Invest it'], ['no', 'Leave it']]); if (what === 'yes') { coins = 1; g.flag('jar'); g.pay(-JAR); M.sound('coin'); } else if (what === 'put') { const n = await g.ask('Invest it in', [[1, S.FUNDS[0][0]], [2, S.FUNDS[1][0]], [3, 'Give it all to SoftBank'], [0, 'Never mind']]); if (n) { coins = 1; g.flag('jar'); g.invest(n, JAR); M.sound('coin'); await g.flash(`${S.FUNDS[n - 1][0]}: ${much}`); } } } },
         { x: 190, y: 400, box: [62, 466, 288, 530], small: true, label: 'Futon', run: async () => { await g.say('home.futon', g.hero); } }
@@ -214,6 +217,7 @@
     k.round('#e6e8ea', 634, 392, 88, 98, 6); k.oval('#9aa6b0', 678, 446, 28, 28); k.oval('#c8d4dc', 678, 446, 20, 20); k.box('#b8bec4', 640, 398, 76, 12);
     k.round('#a8b0b0', 262, 226, 54, 74, 5); k.oval('#eef0ea', 289, 256, 17, 17); k.line('#30323e', 2, [289, 256], [297, 247]); k.line('#8a9090', 6, [289, 300], [289, 490]);
     k.line('#4060a0', 7, [362, 300], [374, 470]); k.line('#4060a0', 5, [360, 300], [350, 292], [344, 302]);
+    S.notice(k, 165, 238, 72, 88, [['退去通知書', 14], ['二か月以内に'], ['退去して下さい'], ['十月三十一日']], 'Notice to vacate, dated October 31'); S.wreath(k, 525, 272, .95); S.kadomatsu(k, 601, 491, .78);
     k.box('#a8a496', 0, 490, w, 110); k.box('#969284', 0, 490, w, 8); for (let x = 0; x < w; x += 160) k.box('rgba(0,0,0,.08)', x, 498, 3, 110);
     k.box('#7d8a94', 1000, 106, w - 1000, 384); for (let i = 0; i < 7; i++) k.box(i % 2 ? '#8d8a7c' : '#a19d8e', 1010 + i * 16, 470 - i * 34, w, 34);
   }
@@ -223,10 +227,12 @@
     let out = false, shake = 0;
     const goals = () => g.goal(g.has('fitted') ? 'Go to the station' : !g.has('iron') ? 'Borrow an iron' : g.has('ironed') && !g.has('suit') ? 'Borrow a suit' : 'Go back home');
     goals();
-    g.walk({ wide: 1120, start: 165, wear: () => HERO(g), back: { name: 'hall', paint: hall },
+    const place = g.walk({ wide: 1120, start: 165, wear: () => HERO(g), back: { name: 'hall', paint: hall },
       draw(k, t, dt) { if ((shake -= dt) > 0) { const d = Math.sin(t * 50) * 4; k.round('#e6e8ea', 634 + d, 392, 88, 98, 6); k.oval('#9aa6b0', 678 + d, 446, 28, 28); k.oval('#c8d4dc', 678 + d, 446, 20, 20); k.line('#6888b0', 5, [664 + d, 440 + Math.sin(t * 20) * 8], [692 + d, 452]); } if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); k.mon(g.ready(DOOR(g)), 525, 498, 140, { tall: 1 + Math.sin(t * 2) * .01 }); } },
       hint: () => g.goalText === 'Go back home' ? 'Go back in through my door, 201.' : g.has('fitted') ? 'The stairs are to the right.' : 'Knock on the door next to mine.',
-      things: () => [{ x: 165, y: 120, box: [110, 178, 220, 490], exit: true, next: g.goalText === 'Go back home', label: 'Go home', run: () => g.go('home') }, { x: 440, y: 120, box: [470, 178, 580, 490], next: g.goalText.startsWith('Borrow'), label: 'Knock next door', run: knock }, { x: 289, y: 190, box: [262, 226, 316, 300], small: true, label: 'Electric meter', run: async () => { M.sound('tick'); await g.say('hall.meter', g.hero); } }, { x: 678, y: 340, box: [634, 392, 722, 490], small: true, label: 'Washing machine', run: async () => { M.sound('grr'); shake = 1.4; await g.wait(1200); } }, { x: 1060, y: 90, box: [1004, 240, 1118, 490], exit: true, next: g.has('fitted'), label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
+      things: () => [{ x: 165, y: 120, box: [110, 178, 220, 490], exit: true, next: g.goalText === 'Go back home', label: 'Go home', run: () => g.go('home') }, { x: 165, y: 200, box: [127, 232, 203, 330], small: true, label: 'Notice', run: notice }, { x: 440, y: 120, box: [470, 178, 580, 490], next: g.goalText.startsWith('Borrow'), label: 'Knock next door', run: knock }, { x: 289, y: 190, box: [262, 226, 316, 300], small: true, label: 'Electric meter', run: async () => { M.sound('tick'); await g.say('hall.meter', g.hero); } }, { x: 678, y: 340, box: [634, 392, 722, 490], small: true, label: 'Washing machine', run: async () => { M.sound('grr'); shake = 1.4; await g.wait(1200); } }, { x: 1060, y: 90, box: [1004, 240, 1118, 490], exit: true, next: g.has('fitted'), label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
+    async function notice() { M.sound('flip'); await S.eviction(); g.flag('notice'); await g.say('hall.notice', g.hero); }
+    if (!g.has('notice')) place.busy(async () => { await g.wait(700); await notice(); });
     async function knock() {
       const n = g.cast('n');
       if (!g.has('fitted') && (g.has('iron') ? !g.has('ironed') || g.has('suit') : false)) return g.flash(g.goalText);
@@ -254,14 +260,17 @@
       for (let i = 0; i < Math.floor(wide / 90); i++) { k.box('#5d6673', x + 24 + i * 88, 486 - tall, 46, 44); k.box('#77818e', x + 24 + i * 88, 486 - tall, 21, 44); }
       k.box('#a9adb0', x + 18, 338, wide - 36, 132); for (let y = 344; y < 470; y += 9) k.box('rgba(60,66,76,.28)', x + 18, y, wide - 36, 3);
       k.poly(awning, [x + 6, 316], [x + wide - 6, 316], [x + wide + 8, 346], [x - 8, 346]); for (let i = 0; i < wide / 40; i++) k.box('rgba(255,255,255,.16)', x + i * 40, 318, 18, 26);
-      k.round('#e8e2cf', x + wide / 2 - 44, 270, 88, 38, 3); k.text(sign, x + wide / 2, 290, 24, '#6b5a4a', '');
+      k.round('#e8e2cf', x + wide / 2 - 44, 270, 88, 38, 3); k.sign(sign[0], sign[1], x + wide / 2, 290, 24, '#6b5a4a');
     };
-    shop(40, 270, 260, '#b5a890', '#7d5a4c', '薬局'); shop(330, 300, 300, '#a8aca6', '#4d6b66', '酒店'); shop(700, 250, 240, '#bcae98', '#8a7a4a', '本屋'); shop(1200, 320, 290, '#9fa4ac', '#6a5070', '食堂'); shop(1580, 260, 250, '#b8a58c', '#4c5f7d', '時計');
-    k.oval('rgba(70,74,80,.25)', 560, 440, 40, 22);
+    shop(40, 270, 260, '#b5a890', '#7d5a4c', ['薬局', 'Drugstore']); shop(330, 300, 300, '#a8aca6', '#4d6b66', ['酒店', 'Liquor store']); shop(700, 250, 240, '#bcae98', '#8a7a4a', ['本屋', 'Bookstore']); shop(1200, 320, 290, '#9fa4ac', '#6a5070', ['食堂', 'Diner']); shop(1580, 260, 250, '#b8a58c', '#4c5f7d', ['時計', 'Watches']);
+    for (const x of [245, 400, 1290]) S.notice(k, x, 362, 92, 78, ['年末年始休業', '12/30〜1/3'], 'Closed for New Year\u2019s, December 30 to January 3'); S.notice(k, 885, 362, 92, 78, ['本年もありがとう', 'ございました'], 'Thank you for this year'); S.rope(k, 1710, 356, 210, .9);
+    // A flag for the sale that's over.
+    k.box('#8a8f98', 646, 236, 5, 236); k.box('#8a8f98', 646, 240, 46, 4); k.poly('#c8322e', [652, 244], [690, 244], [688, 440], [652, 444]); k.sign('歳末大売出し', 'Year-end sale', 671, 264, 27, '#fff4d0', { down: true }); for (const x of [1188, 1534]) S.kadomatsu(k, x, 474, .85);
     // An empty lot with a fence.
     k.box('#9ea08c', 1880, 440, 320, 30); for (let i = 0; i < 24; i++) k.poly('#7f8a5c', [1890 + i * 13, 452], [1894 + i * 13, 424 - (i * 7) % 16], [1900 + i * 13, 452]); for (let x = 1880; x < 2200; x += 22) k.line('rgba(80,86,92,.7)', 2, [x, 360], [x + 22, 470]); for (let x = 1880; x < 2200; x += 22) k.line('rgba(80,86,92,.7)', 2, [x + 22, 360], [x, 470]); k.line('#6a7078', 5, [1880, 358], [2200, 358]);
+    S.notice(k, 1965, 366, 84, 84, [['初詣', 30], ['一月一日']], 'First shrine visit of the year, January 1'); S.notice(k, 2130, 370, 84, 78, [['大晦日'], ['終夜運転']], 'New Year\u2019s Eve: trains run all night', { head: '#3f6fa8' });
     // The station.
-    k.box('#d6d8d6', 2280, 210, w - 2280, 260); k.box('#3f6fa8', 2280, 210, w - 2280, 44); k.text('駅', 2400, 233, 34, '#fff', ''); k.box('#30363e', 2340, 300, 150, 170); k.box('#e8d690', 2352, 312, 126, 158); for (let i = 0; i < 3; i++) { k.round('#8d98a4', 2356 + i * 44, 414, 26, 56, 4); k.box('#58c070', 2362 + i * 44, 420, 14, 6); } k.box('#30363e', 2530, 300, 120, 80); k.box('#223', 2536, 306, 108, 68); k.text('SHIBUYA', 2590, 326, 18, '#f8c048', ''); k.text('8:42', 2590, 354, 22, '#f8c048', '');
+    k.box('#d6d8d6', 2280, 210, w - 2280, 260); k.box('#3f6fa8', 2280, 210, w - 2280, 44); k.sign('駅', 'Station', 2400, 233, 34); k.box('#30363e', 2340, 300, 150, 170); k.box('#e8d690', 2352, 312, 126, 158); for (let i = 0; i < 3; i++) { k.round('#8d98a4', 2356 + i * 44, 414, 26, 56, 4); k.box('#58c070', 2362 + i * 44, 420, 14, 6); } k.box('#30363e', 2530, 300, 120, 80); k.box('#223', 2536, 306, 108, 68); k.sign('渋谷', 'To Shibuya, 8:42', 2590, 326, 22, '#f8c048'); k.text('8:42', 2590, 354, 22, '#f8c048', ''); for (const x of [2318, 2512]) S.kadomatsu(k, x, 474, .8);
     k.box('#a6a69c', 0, 470, w, 34); k.box('#8f8f86', 0, 500, w, 6); k.wash(506, 600, '#6d7076', '#5b5e64'); for (let x = 20; x < w; x += 150) k.box('rgba(240,238,220,.5)', x, 560, 74, 8);
     for (let i = 0; i < 26; i++) k.line('rgba(40,42,48,.25)', 2, [k.r() * w, 520 + k.r() * 70], [k.r() * w * .02 + k.r() * w, 520 + k.r() * 70].map((n, q, a) => q ? a[1] : Math.min(w, a[0]))) ;
     // Poles and wires.
@@ -275,7 +284,7 @@
       hint: () => 'The station is to the right.',
       draw(k, t, dt) {
         const { c } = k;
-        k.round('#d83c3c', 1010, 330, 92, 142, 6); k.box('#f4f4ec', 1020, 340, 72, 62); for (let i = 0; i < 8; i++) k.round(['#8a5a34', '#3f74cc', '#38a060', '#d8a030'][i % 4], 1026 + (i % 4) * 16, 346 + (i >> 2) * 28, 11, 22, 3); k.box('#30323e', 1030, 444, 52, 18); k.glow(1056, 380, 120, '255,240,220', .18 + (Math.sin(t * 23) > .96 ? -.14 : 0));
+        k.round('#d83c3c', 1010, 330, 92, 142, 6); k.box('#f4f4ec', 1020, 340, 72, 62); for (let i = 0; i < 8; i++) k.round(['#8a5a34', '#3f74cc', '#38a060', '#d8a030'][i % 4], 1026 + (i % 4) * 16, 346 + (i >> 2) * 28, 11, 22, 3); k.box('#30323e', 1030, 444, 52, 18); k.round('#fff', 1020, 408, 72, 22, 3); k.sign('あったか〜い', 'Hot drinks', 1056, 419, 11.5, '#d83c3c'); k.glow(1056, 380, 120, '255,240,220', .18 + (Math.sin(t * 23) > .96 ? -.14 : 0));
         const p = (t / 11) % 1, x = STREET * (1 - p); c.save(); c.translate(x, 540 - Math.abs(Math.sin(t * 2.3)) * 34); c.rotate(t * 2.4); k.box('#e6e2d2', -14, -10, 28, 20); k.box('#a8a494', -9, -5, 18, 2); k.box('#a8a494', -9, 0, 14, 2); c.restore();
         if (drop > 0) { drop -= dt; k.c.save(); k.c.translate(1056, 452 - Math.max(0, drop - .3) * 120); k.c.rotate(1.57); S.items[falling].draw(k, g, t); k.c.restore(); }
         if (dust > 0) { dust -= dt; for (let i = 0; i < 9; i++) k.oval(`rgba(230,224,206,${dust * .6})`, 720 + i * 26, 342 + (1 - dust) * (60 + i % 3 * 30), 8, 8); for (let y = 344; y < 470; y += 9) k.box('rgba(60,66,76,.3)', 718 + Math.sin(t * 60 + y) * 3, y, 214, 3); }
@@ -303,6 +312,7 @@
     g.tools = [];
     let near = 0, far = 0;
     const other = g.cast('c'), seat = { id: other, outfit: 'hoodie', color: 'orange' };
+    const ADS = [['次は　渋谷', 'Next stop: Shibuya'], ['福袋　1月1日', 'Lucky bags, January 1'], ['除夜の鐘', 'New Year\u2019s Eve bells'], ['初詣', 'First shrine visit'], ['大晦日　終夜運転', 'Trains run all night']];
     const scenery = (k, t, x0, x1, y0, y1) => {
       const { c } = k, n = near, w = x1 - x0;
       c.save(); c.beginPath(); c.rect(x0, y0, w, y1 - y0); c.clip();
@@ -320,7 +330,7 @@
       const pane = Math.max(300, v / 3.2), count = Math.ceil(v / pane) + 1;
       for (let i = 0; i < count; i++) { const x = m - pane * count / 2 + i * pane; k.round('#8d959e', x + 12, 118, pane - 24, 208, 18); scenery(k, t + i * .7, x + 22, x + pane - 22, 128, 316); }
       k.box('#b9bdb8', 0, 60, v, 12); for (let x = m % 74 - 74; x < v + 40; x += 74) { const a = Math.sin(t * 2.1 + x) * .06; c.save(); c.translate(x, 72); c.rotate(a); k.line('#8a9098', 5, [0, 0], [0, 44]); c.strokeStyle = '#f0ede0'; c.lineWidth = 7; c.beginPath(); c.arc(0, 60, 14, 0, 7); c.stroke(); c.restore(); }
-      k.box('#d8a040', 0, 20, v, 26); for (let i = 0; i < v / 180; i++) k.box('#f4ecd4', 14 + i * 180, 6, 150, 46);
+      k.box('#a8aca8', 0, 0, v, 10); for (let i = 0; i < v / 178; i++) { const [ja, en] = ADS[i % ADS.length], x = 12 + i * 178, a = Math.sin(t * 2.1 + i) * .012; c.save(); c.translate(x + 82, 74); c.rotate(a); k.box('#fffdf2', -82, 2, 164, 50); k.box(['#c23b3b', '#3f6fa8', '#38805a', '#c8862c'][i % 4], -82, 2, 164, 5); k.text(ja, 0, 21, 20, '#282c3c', ''); k.text(en, 0, 41, 13.5, '#50566a', ''); c.restore(); }
       k.round('#3f7f66', -20, 350, v + 40, 92, 14); k.round('#4c967a', -20, 430, v + 40, 46, 12); for (let x = m % 110; x < v; x += 110) k.box('rgba(0,0,0,.14)', x, 352, 3, 122);
       k.box('#8a8f94', 0, 476, v, 18);
       g.live(dt); g.me(k, g.ready({ id: g.hero, ...HERO(g) }), m - Math.min(110, v * .2), 462, 168, { shadow: false, flip: true, turn: Math.sin(t * 2.1) * .015 });
@@ -328,7 +338,7 @@
       c.restore();
       k.wash(494, 600, '#a2a5a4', '#85898a'); k.wash(0, 600, 'rgba(255,240,210,0)', 'rgba(255,240,210,0)');
     });
-    await g.wait(900);
+    await g.wait(2600);
     await g.say('train.1', g.hero); far = .35;
     await g.wait(1200); await g.say('train.2', g.hero); far = .6;
     await g.wait(1000); await g.say('train.3', g.hero);
@@ -351,9 +361,9 @@
     k.wash(0, 440, '#7fa8d6', '#bcd4ea', '#e8e6dc');
     towers(k, -20, w, 440, 330);
     [[60, 150, 300, 250], [430, 90, 230, 300], [980, 130, 260, 260]].forEach(([x, y, a, b]) => { k.box('#545f74', x, y, a, 440 - y); k.box('#23283a', x + 18, y + 18, a - 36, b * .55); for (let i = 0; i < 4; i++) k.box(i % 2 ? '#d8dce4' : '#c4cad6', x + 18, y + b * .55 + 34 + i * 26, a - 36, 14); });
-    [['渋谷', 380, 190, '#e04848'], ['カラオケ', 720, 200, '#3f74cc'], ['薬', 940, 220, '#38a060'], ['ラーメン', 1290, 230, '#c86018']].forEach(([t, x, y, color]) => { const n = [...t]; k.round(color, x - 20, y, 40, n.length * 34 + 14, 4); n.forEach((ch, i) => k.text(ch, x, y + 24 + i * 34, 27, '#fff', '')); });
+    [['渋谷', 380, 190, '#e04848', 'Shibuya'], ['カラオケ', 720, 200, '#3f74cc', 'Karaoke'], ['薬', 940, 220, '#38a060', 'Drugstore'], ['ラーメン', 1290, 230, '#c86018', 'Ramen'], ['福袋', 800, 262, '#c8322e', 'Lucky bags for New Year\u2019s']].forEach(([t, x, y, color, en]) => { k.round(color, x - 20, y, 40, [...t].length * 34 + 14, 4); k.sign(t, en, x, y + 24, 29, '#fff', { down: true }); }); k.box('#6a7078', 1366, 372, 6, 72); S.notice(k, 1369, 330, 92, 82, ['年越しの', 'カウントダウンは', '中止です'], 'The New Year\u2019s countdown is cancelled', { tape: false }); for (const x of [1500, 1742]) S.kadomatsu(k, x, 442, .85);
     // The company's tower.
-    k.box('#2b3040', 1420, 0, 400, 440); k.wash(0, 1, '#2b3040', '#2b3040'); for (let x = 1434; x < 1806; x += 31) for (let y = 4; y < 290; y += 24) k.box((x + y) % 5 ? '#5f7ea8' : '#8fb4dc', x, y, 25, 18); k.box('#c9a23c', 1420, 294, 400, 10); k.box('#1a1d28', 1420, 304, 400, 50); k.text('MONEY MONEY TECH', 1620, 319, 22, '#f8d038', ''); k.text('AND MONEY CORP.', 1620, 341, 18, '#f8d038', ''); k.box('#c9a23c', 1530, 362, 180, 78); k.box('#a8d0e8', 1538, 368, 80, 72); k.box('#a8d0e8', 1622, 368, 80, 72);
+    k.box('#2b3040', 1420, 0, 400, 440); k.wash(0, 1, '#2b3040', '#2b3040'); for (let x = 1434; x < 1806; x += 31) for (let y = 4; y < 290; y += 24) k.box((x + y) % 5 ? '#5f7ea8' : '#8fb4dc', x, y, 25, 18); k.box('#c9a23c', 1420, 294, 400, 10); k.box('#1a1d28', 1420, 304, 400, 50); k.sign(COMPANY[0], CORP, 1620, 319, 23, '#f8d038'); k.sign(COMPANY[1], '', 1620, 342, 20, '#f8d038'); k.box('#c9a23c', 1530, 362, 180, 78); k.box('#a8d0e8', 1538, 368, 80, 72); k.box('#a8d0e8', 1622, 368, 80, 72);
     k.box('#b4b6b8', 0, 440, w, 26); k.wash(466, 600, '#5d626c', '#4a4e58'); for (let x = 330; x < 1240; x += 62) k.poly('#eceee8', [x, 478], [x + 34, 478], [x + 22, 592], [x - 20, 592]);
     k.box('#c0c2c0', 1330, 466, w - 1330, 134); k.box('#c0c2c0', 0, 466, 270, 134); for (let x = 0; x < w; x += 58) if (x < 230 || x > 1330) k.box('#e0b840', x, 470, 40, 12);
   }
@@ -365,7 +375,7 @@
     const place = g.walk({ wide: CROSS, start: 110, wear: () => HERO(g), back: { name: 'shibuya', paint: crossing }, floor: 540, high: 250, speed: 290,
       draw(k, t, dt) {
         const { c } = k;
-        [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); c.restore(); });
+        [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); const [ja, en] = [['2027年まで14時間', '14 hours until 2027'], ['年越しそば', 'New Year\u2019s Eve soba'], ['良いお年を', 'Have a good New Year']][i]; k.box('rgba(16,18,30,.82)', x, y + h - 30, w, 30); k.sign(ja, en, x + (i ? w / 2 : 84), y + h - 14, i ? 22 : 16.5, '#ffe28c'); c.restore(); });
         clock += dt;
         if (!green && clock > 9) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.limit(1700); place.fresh(); }
         const lx = 262; k.box('#4b5058', lx, 250, 8, 230); k.round('#282c34', lx - 18, 226, 44, 78, 6); k.oval(green ? '#5a2420' : '#ff5040', lx + 4, 246, 12, 12); k.oval(green ? '#40e070' : '#1c4a2c', lx + 4, 282, 12, 12);
@@ -385,8 +395,9 @@
     k.wash(0, 470, '#3a3f52', '#565d74'); for (let x = 0; x < w; x += 156) { k.box('#474d63', x, 0, 150, 470); k.box('rgba(255,255,255,.05)', x + 8, 0, 20, 470); }
     k.box('#c9a23c', 0, 104, w, 6);
     // The company's sign over the desk.
-    k.oval('#c9a23c', 330, 210, 62, 62); k.oval('#e8c860', 330, 210, 52, 52); k.text('\u00a5', 330, 214, 74, '#8a6a18', ''); k.text('MONEY MONEY TECH AND MONEY CORP.', 330, 296, 19, '#f0d880', '');
+    k.oval('#c9a23c', 330, 210, 62, 62); k.oval('#e8c860', 330, 210, 52, 52); k.text('\u00a5', 330, 214, 74, '#8a6a18', ''); k.sign(COMPANY.join(''), CORP, 330, 296, 17, '#f0d880');
     k.round('#e8e8ec', 180, 392, 300, 84, 8); k.box('#c9a23c', 180, 402, 300, 6); k.box('#b8bcc8', 180, 466, 300, 10);
+    S.kagami(k, 440, 393, .8); S.kadomatsu(k, 700, 478, 1.15); S.kadomatsu(k, 1140, 478, 1.15); k.box('#c9a23c', 92, 410, 6, 66); S.notice(k, 95, 324, 104, 88, ['面接の方は', '受付へ'], 'For interviews, go to the front desk', { tape: false, head: '#c9a23c' }); S.notice(k, 566, 196, 96, 84, ['年末年始も', '休まず営業'], 'Open through New Year\u2019s', { tape: false });
     // A plant.
     k.poly('#8a5a3c', [566, 424], [618, 424], [610, 476], [574, 476]); for (let i = 0; i < 9; i++) { const a = -2.7 + i * .28; k.line(i % 2 ? '#3f8a50' : '#2f7040', 9, [592, 426], [592 + Math.cos(a) * 54, 400 + Math.sin(a) * 84]); }
     // Two elevators.
@@ -440,7 +451,7 @@
   S.scene('wrong', { chapter: 1, step: 5, name: 'The wrong floor', async run(g) {
     g.goal(`Wrong floor (${g.at || 2}). Go back to the elevator.`);
     g.tools = [phone(g)];
-    const place = g.walk({ wide: 900, start: 80, wear: () => HERO(g), back: { name: 'wrong', paint: (k, w) => cubicles(k, w, true) }, floor: 530, hint: () => forgot(g), things: () => [{ x: 74, y: 120, box: [26, 184, 118, 470], exit: true, next: true, label: 'Elevator', run: () => lift(g) }] });
+    const place = g.walk({ wide: 900, start: 80, wear: () => HERO(g), back: { name: 'wrong', paint(k, w) { cubicles(k, w, true); S.notice(k, 340, 172, 176, 98, ['年末年始休業', '12/29〜1/3'], 'Closed for New Year\u2019s, December 29 to January 3', { color: '#c8ccd4' }); } }, floor: 530, hint: () => forgot(g), things: () => [{ x: 74, y: 120, box: [26, 184, 118, 470], exit: true, next: true, label: 'Elevator', run: () => lift(g) }] });
     await place.busy(() => g.say('lobby.wrong', g.hero));
     place.think(...forgot(g));
   } });
@@ -449,9 +460,10 @@
     g.goal('Say who you\u2019re here to see');
     g.tools = [phone(g)];
     g.at = floorOf(g);
+    const late = M.mix(g.deck.who.filter(id => id !== g.hero && id !== g.cast('i'))).slice(0, 2); // still at work today
     const helper = M.any(g.deck.who.filter(id => ![g.hero, g.cast('i'), g.cast('n'), g.cast('r')].includes(id)));
-    g.walk({ wide: 1200, start: 80, wear: () => HERO(g), back: { name: 'office', paint(k, w) { cubicles(k, w, false); k.box('#e6e8ea', 640, 0, w - 640, 470); k.box('#c9a23c', 640, 0, 8, 470); k.box('#6b4a30', 960, 150, 130, 320); k.box('#83603f', 970, 160, 110, 310); k.oval('#e8c860', 1062, 330, 7, 7); k.round('#f4f1e6', 985, 190, 80, 30, 3); k.text(nameOf(g.cast('i')).slice(0, 10), 1025, 206, 15, '#30323e', ''); k.round('#7a5a3a', 700, 396, 190, 78, 6); k.box('#93704a', 700, 396, 190, 10); } }, floor: 530,
-      draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, 1200, 398); c.clip(); k.mon(g.ready({ id: helper, extra: 'round' }), 795, 440, 126, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); },
+    g.walk({ wide: 1200, start: 80, wear: () => HERO(g), back: { name: 'office', paint(k, w) { cubicles(k, w, false); S.notice(k, 300, 160, 200, 96, ['年中無休', '12月31日　通常営業'], 'Open all year. December 31: open as usual', { tape: false }); S.calendar(k, 520, 160, 1.15, ['12月', '31', '木曜日', 'Thursday, December 31']); k.box('#e6e8ea', 640, 0, w - 640, 470); k.box('#c9a23c', 640, 0, 8, 470); k.box('#6b4a30', 960, 150, 130, 320); k.box('#83603f', 970, 160, 110, 310); k.oval('#e8c860', 1062, 330, 7, 7); k.round('#f4f1e6', 985, 190, 80, 30, 3); k.sign(S.nameJa(g.cast('i')), nameOf(g.cast('i')), 1025, 206, 14, '#30323e'); k.round('#7a5a3a', 700, 396, 190, 78, 6); k.box('#93704a', 700, 396, 190, 10); } }, floor: 530,
+      draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, 1200, 398); c.clip(); k.mon(g.ready({ id: helper, extra: 'round' }), 795, 440, 126, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); c.save(); c.beginPath(); c.rect(0, 0, 640, 350); c.clip(); late.forEach((id, i) => k.mon(g.ready({ id, outfit: 'suit', color: 'gray' }), 178 + i * 220, 412, 128, { flip: true, turn: Math.sin(t * .8 + i * 2) * .05, shadow: false })); c.restore(); },
       hint: () => ['The name is in my phone messages.', () => messages(g)],
       things: () => [{ x: 74, y: 120, box: [26, 184, 118, 470], exit: true, label: 'Elevator', run: () => lift(g) }, { x: 700, y: 250, box: [700, 300, 890, 474], next: true, label: 'Assistant', run: async () => {
         await g.say('office.desk', helper);
@@ -576,8 +588,9 @@
         c.save(); c.translate(v / 2, y + h / 2); c.rotate(-.012 + (left < 3.5 && state === 'run' ? Math.sin(t * 50) * .006 : 0)); c.translate(-v / 2, -y - h / 2);
         k.box('rgba(0,0,0,.3)', x + 7, y + 8, w, h); k.box('#fbfaf2', x, y, w, h); for (let i = 1; i < 8; i++) k.box('rgba(110,150,200,.25)', x, y + 20 + i * 27, w, 2); k.box('rgba(220,90,90,.35)', x + 30, y, 2, h);
         c.font = `${size}px DotGothic16, monospace`; const lines = wrap(c, problem, w - 70); lines.forEach((l, i) => k.text(l, x + 44, y + h / 2 - (lines.length - 1) * size * .63 + i * size * 1.26 - (short ? 0 : 8), size, '#282c3c', '', 'left'));
+        if (!short && lines.length < 4) { k.text('適性検査', x + 44, y + 21, 17, '#7a8296', '', 'left'); k.text('Aptitude test', x + 122, y + 21, 14, '#7a8296', '', 'left'); }
         blots.forEach(b => { k.oval('rgba(130,170,210,.30)', b.x * w + x, b.y * h + y, b.r, b.r * .8); k.oval('rgba(255,255,255,.4)', b.x * w + x - b.r * .3, b.y * h + y - b.r * .3, b.r * .25, b.r * .2); });
-        if (state === 'wrong') { stamp = Math.min(1, stamp + dt * 6); c.save(); c.translate(v / 2, y + h * .55); c.rotate(-.2); const z = 2.4 - stamp * 1.4; c.scale(z, z); c.globalAlpha = stamp; c.strokeStyle = '#d02c2c'; c.lineWidth = 6; c.strokeRect(-122, -30, 244, 60); k.text('INCORRECT', 0, 2, 42, '#d02c2c', ''); c.restore(); }
+        if (state === 'wrong') { stamp = Math.min(1, stamp + dt * 6); c.save(); c.translate(v / 2, y + h * .55); c.rotate(-.2); const z = 2.4 - stamp * 1.4; c.scale(z, z); c.globalAlpha = stamp; c.strokeStyle = '#d02c2c'; c.lineWidth = 6; c.strokeRect(-112, -38, 224, 88); k.text('不正解', 0, -6, 50, '#d02c2c', ''); k.text('Incorrect', 0, 33, 21, '#d02c2c', ''); c.restore(); }
         c.restore();
         next -= dt;
         if (next < 0 && state === 'run') { next = .25 + left * .06; drops.push({ x: .1 + Math.random() * .8, y: -30, to: .12 + Math.random() * .76, v: 200 }); }
