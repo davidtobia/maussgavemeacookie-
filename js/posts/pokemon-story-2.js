@@ -163,7 +163,7 @@
   }
   S.scene('escape', { chapter: 2, step: 20, name: 'The broken window', async run(g) {
     let fire = g.has('lit') ? 1 : 0, noise = 0;
-    const status = () => { g.goal('Find a way out'); g.tools = [stars(g), pack(g)]; };
+    const status = () => { g.goal(''); g.tools = [stars(g), pack(g)]; };
     status();
     const place = g.walk({ wide: ROOM, start: 420, wear: () => wear(g), back: { name: 'escape', paint: office }, floor: 545,
       draw(k, t, dt) {
@@ -295,15 +295,13 @@
   /* ---------- the rope ---------- */
   const ROW = 172;
   function climb(g, dir, name) {
-    const rows = 13 + g.num('want'), h = hearts(g, 3 + (g.has('strong') ? 1 : 0) + Math.floor(g.num('ks') / 2)), b = bar(g), cells = [], things = [], shots = [], links = [], glass = [];
-    const far = make('span', {});
+    const rows = 13 + g.num('want'), h = hearts(g, 3 + (g.has('strong') ? 1 : 0) + Math.floor(g.num('ks') / 2)), b = bar(g), cells = [], things = [], shots = [], links = [], glass = [], far = make('span', {});
     g.tools = [...g.tools, far];
-    const M3 = Math.max(120, 0);
     for (let i = 0; i < rows + 3; i++) for (let j = 0; j < 3; j++) {
       const p = i / rows, r = Math.random(), foe = i > 0 && i < rows && r < .24 + p * .3;
-      cells.push({ i, j, foe, kind: foe ? Math.random() < .42 ? 'mon' : 'cop' : r > .8 ? 'worker' : '', who: Math.floor(Math.random() * 12), look: Math.floor(Math.random() * 4), hp: foe ? 2 : 0, aim: -Math.random() * .8, lit: Math.random() < .6, broken: false, x: 0, y: 0 });
+      cells.push({ i, j, foe, kind: foe ? Math.random() < .42 ? 'mon' : 'cop' : r > .8 ? 'worker' : '', who: Math.floor(Math.random() * 24), look: Math.floor(Math.random() * 4), hp: foe ? 2 : 0, aim: -Math.random() * .8, lit: Math.random() < .6, broken: false, x: 0, y: 0 });
     }
-    let y = 0, x = 0, vx = 0, want = 0, from = null, moved = false, ready = 0, ended = false, drop = 3, said = false;
+    let y = 0, x = 0, vx = 0, want = 0, from = null, moved = false, ready = 0, ended = false, drop = 3;
     const size = () => { const v = g.W, w = Math.min(v - 16, 620); return [(v - w) / 2, w]; }, HY = dir > 0 ? 250 : 400;
     const keys = e => { if (!b.el.isConnected) return removeEventListener('keydown', keys); if (e.key === 'ArrowLeft') want = Math.max(-1, want - .4); if (e.key === 'ArrowRight') want = Math.min(1, want + .4); };
     addEventListener('keydown', keys);
@@ -335,7 +333,7 @@
         k.box('#2c3850', q.x - cw / 2, q.y + 66, cw, 10); k.box(q.i >= rows ? '#d8b050' : q.lit ? '#f4e6b0' : '#33405c', a, top, W, 118); if (q.lit) { k.box('rgba(120,90,40,.22)', a, top + 74, W, 44); k.box('rgba(255,255,255,.5)', a + W * .2, top + 8, W * .6, 5); }
         c.save(); c.beginPath(); c.rect(a, top - 4, W, 122); c.clip();
         const alive = q.hp > 0;
-        if (q.kind === 'worker') person(k, q.x, top + 142 + (Math.abs(hy - q.y) < 200 ? -10 + Math.abs(Math.sin(t * 8 + q.i)) * -6 : 0), 118, { who: q.who, kind: q.who % 2 ? 'salary' : 'worker', flip: hx < q.x, arm: Math.abs(hy - q.y) < 200 ? 2.6 : 0 });
+        if (q.kind === 'worker') person(k, q.x, top + 142 + (Math.abs(hy - q.y) < 200 ? -10 + Math.abs(Math.sin(t * 8 + q.i)) * -6 : 0), 118, { who: q.who, kind: q.look % 2 ? 'salary' : 'worker', flip: hx < q.x, arm: Math.abs(hy - q.y) < 200 ? 2.6 : 0 });
         else if (q.foe) {
           const show = alive ? Math.min(1, Math.max(0, (560 - q.y) / 90)) : Math.max(0, 1 - (q.out = (q.out || 0) + dt) * 2.5), Y = top + 124 + (1 - show) * 130;
           if (q.kind === 'mon') k.mon(g.ready(dog(g, q.look)), q.x, Y, 112, { flip: hx > q.x, shadow: false }); else person(k, q.x, Y + 6, 116, { kind: 'cop', who: q.who, flip: hx < q.x, arm: q.aim > .3 ? 1.6 + Math.min(1, q.aim) * 1.1 : 0 });
@@ -345,7 +343,7 @@
         if (!q.broken) { k.poly('rgba(255,255,255,.16)', [a + W * .1, top], [a + W * .35, top], [a + W * .12, top + 118], [a - W * .02 + 4, top + 118]); } else { c.strokeStyle = 'rgba(230,244,255,.9)'; c.lineWidth = 3; c.beginPath(); for (let i = 0; i <= 12; i++) { const an = i / 12 * 6.283, r = .82 + (i % 2) * .2; c.lineTo(q.x + Math.cos(an) * W * .5 * r, q.y + Math.sin(an) * 59 * r); } c.stroke(); }
         // Aim, then throw.
         if (alive && !ended && h.n > 0 && q.y > 60 && q.y < 540 && can(q)) {
-          q.aim += dt * (q.slow > 0 ? .3 : .62 + prog * .2);
+          q.aim += dt * (q.slow > 0 ? .25 : .5 + prog * .18);
           if (q.aim > 0) { k.oval('#282830', q.x + W * .32, top + 14, 15, 15); c.strokeStyle = '#f8d038'; c.lineWidth = 5; c.beginPath(); c.arc(q.x + W * .32, top + 14, 11, -1.57, -1.57 + Math.min(1, q.aim) * 6.283); c.stroke(); k.text('!', q.x + W * .32, top + 15, 18, '#ff6048', ''); }
           if (q.aim >= 1) { q.aim = -.9; q.broken = true; const d = Math.hypot(hx - q.x, hy - 40 - q.y), s = 200 + prog * 70; things.push({ x: q.x, y: q.y, vx: (hx - q.x) / d * s, vy: (hy - 40 - q.y) / d * s, a: 0, cuffs: true }); M.sound('tick'); }
         }
@@ -368,7 +366,6 @@
         if (o.y > 680 || o.y < -140 || o.x < -60 || o.x > v + 60) things.splice(things.indexOf(o), 1);
       }
       for (const s of [...glass]) { s.vy += 700 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.a += dt * 8; if (s.y > 660) { glass.splice(glass.indexOf(s), 1); continue; } c.save(); c.translate(s.x, s.y); c.rotate(s.a); k.poly('rgba(220,242,255,.85)', [-s.s, 0], [0, -s.s], [s.s, s.s * .4]); c.restore(); }
-      if (!said && prog > .3) said = true;
       if (prog >= 1 && !ended) { ended = true; M.sound('win'); g.wait(900).then(async () => { b.el.remove(); await train(g, 'ka'); g.go(dir > 0 ? 'alley' : 'roof'); }); }
     }, {
       down(px, py) { from = [px, py, x]; moved = false; },
@@ -379,8 +376,6 @@
   const rope = dir => async g => {
     const name = dir > 0 ? 'down' : 'up';
     g.goal('Tap a window to use your move. Drag to swing.');
-    const c0 = g.panel(make('p', { textContent: '' }));
-    c0.remove();
     climb(g, dir, name);
     g.wait(7000).then(() => { g.goalText = ''; const keep = g.tools; g.tools = keep; });
   };

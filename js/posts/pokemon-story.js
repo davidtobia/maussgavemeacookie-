@@ -233,7 +233,7 @@ const PokemonStory = (() => {
         tags.map(b => ({ b, px: (b.thing.x - slide) * scale })).sort((p, q) => Math.abs(p.px - W / 2) - Math.abs(q.px - W / 2)).forEach(({ b, px }) => {
           const w = b.offsetWidth, h = b.offsetHeight, left = Math.max(4, Math.min(W - w - 4, px - w / 2));
           let top = Math.max(52, (b.thing.y ?? 250) * scale);
-          for (let n = 0; n < 6 && put.some(o => left < o[0] + o[2] + 4 && left + w + 4 > o[0] && top < o[1] + h + 4 && top + h + 4 > o[1]); n++) top += 8 + h * .5;
+          for (let n = 0; n < 14 && put.some(o => left < o[0] + o[2] + 4 && left + w + 4 > o[0] && top < o[1] + h + 4 && top + h + 4 > o[1]); n++) top += 8 + h * .5;
           put.push([left, top, w]);
           b.style.transform = `translate(${left}px, ${top}px)`;
           b.classList.toggle('left', px < -10);
