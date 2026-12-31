@@ -43,13 +43,13 @@ const PokemonWorld = (() => {
   }
 
   /* ---------- drawing with the graphics chip ---------- */
-  const VS = { mesh: 'attribute vec3 p;attribute vec4 c;uniform mat4 m,v;varying vec4 k;varying float f;void main(){vec4 w=m*vec4(p,1.);vec4 q=v*w;gl_Position=q;k=c;f=q.w;}',
+  const VS = { mesh: 'attribute vec3 p;attribute vec4 c;uniform mat4 m,v;varying vec4 k;varying float f;varying vec3 g;void main(){vec4 w=m*vec4(p,1.);vec4 q=v*w;gl_Position=q;k=c;f=q.w;g=w.xyz;}',
     sea: 'attribute vec2 p;uniform mat4 v;uniform vec3 e;uniform float t,h,w;varying vec3 g;varying float f;float H(vec2 q){return w*(sin(q.x*.11+t*1.3)*.5+sin(q.y*.13-t*1.1+q.x*.05)*.5+sin(q.x*.31+q.y*.23+t*2.1)*.16);}void main(){vec2 q=p+floor(e.xz/8.)*8.;g=vec3(q.x,h+H(q),q.y);vec4 r=v*vec4(g,1.);gl_Position=r;f=r.w;}',
     pic: 'attribute vec3 p;attribute vec2 u;uniform mat4 v;varying vec2 s;varying float f;void main(){vec4 q=v*vec4(p,1.);gl_Position=q;s=u;f=q.w;}',
     dot: 'attribute vec4 p;attribute vec4 c;uniform mat4 v;uniform float z;varying vec4 k;void main(){vec4 q=v*vec4(p.xyz,1.);gl_Position=q;gl_PointSize=min(180.,p.w*z/q.w);k=vec4(c.rgb,c.a*(p.w>.45?clamp((q.w-3.)/9.,.12,1.):1.));}',
     sky: 'attribute vec2 p;varying vec2 s;void main(){s=p;gl_Position=vec4(p,.99999,1.);}' };
   const FOG = 'uniform vec3 fc;uniform vec2 fr;vec3 fog(vec3 a,float d){float q=clamp((d-fr.x)/(fr.y-fr.x),0.,1.);return mix(a,fc,q*q);}';
-  const FS = { mesh: `${FOG}varying vec4 k;varying float f;uniform vec3 tint;uniform float a;void main(){vec3 b=k.rgb*mix(tint,vec3(1.),k.a);gl_FragColor=vec4(mix(fog(b,f),b,k.a*.45),a);}`,
+  const FS = { mesh: `${FOG}varying vec4 k;varying float f;varying vec3 g;uniform vec3 tint;uniform float a,ca,t;void main(){vec3 b=k.rgb*mix(tint,vec3(1.),k.a);if(ca>0.){vec2 q=g.xz*.62+g.y*.2;float h=sin(q.x+t*.9+sin(q.y*.8-t*.6)*1.7)+sin(q.y*1.15-t*.7+sin(q.x*.9+t*.5)*1.7);b+=ca*(1.-k.a)*pow(max(0.,1.-abs(h)*.8),7.)*vec3(.8,1.,1.);}gl_FragColor=vec4(mix(fog(b,f),b,k.a*.45),a);}`,
     sea: `${FOG}varying vec3 g;varying float f;uniform vec3 e,lo,hi,sun,sc;uniform float t;void main(){vec3 d=normalize(g-e);vec2 q=g.xz;float a=sin(q.x*.9+t*2.2+sin(q.y*.37)*2.)*sin(q.y*1.1-t*1.7+sin(q.x*.29)*2.);float b=pow(1.-max(0.,-d.y),4.);vec3 c=mix(lo,hi,clamp(b+a*.12,0.,1.));vec3 r=reflect(d,normalize(vec3(a*.16,1.,sin(q.y*.7+q.x*.4+t*2.)*.16)));c+=sc*pow(max(0.,dot(r,sun)),60.)*1.1;c+=step(.93,a)*.16;gl_FragColor=vec4(fog(c,f),1.);}`,
     pic: `${FOG}varying vec2 s;varying float f;uniform sampler2D x;uniform vec4 a;void main(){vec4 c=texture2D(x,s);if(c.a<.06)discard;gl_FragColor=vec4(mix(fog(c.rgb/c.a,f),a.rgb,a.a>1.?a.a-1.:0.),c.a*min(1.,a.a));}`,
     dot: 'varying vec4 k;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(k.rgb,k.a*min(1.,(1.-d)*3.));}',
@@ -84,7 +84,7 @@ const PokemonWorld = (() => {
      solids: [{ d, w, z0, z1, y0, y1, under, color, side }], bumps: [{ d, z, r, h }], sky(z) -> { s0, s1, s2, sun color, tint, star }, water, waves } */
   function open(root, plan) {
     if (!start()) return null;
-    const chunks = new Map(), pics = new Map(), models = [], dots = [], sprites = [], off = [...COLS.slice(1).reverse().map(n => -n), ...COLS];
+    const chunks = new Map(), pics = new Map(), models = [], dots = [], sprites = [], off = plan.cols || [...COLS.slice(1).reverse().map(n => -n), ...COLS];
     let W = 0, H = 0, ratio = 1, time = 0, view = null, eye = [0, 0, 0], right = [1, 0, 0], ahead = [0, 0, 1], lens = 1;
     const solids = new Map(), bumps = new Map(), put = (map, z0, z1, o) => { for (let i = Math.floor(z0 / CH); i <= Math.floor(z1 / CH); i++) (map.get(i) || map.set(i, []).get(i)).push(o); };
     plan.solids?.forEach(o => put(solids, o.z0, o.z1, o)); plan.bumps?.forEach(o => put(bumps, o.z - o.r, o.z + o.r, o));
@@ -106,9 +106,9 @@ const PokemonWorld = (() => {
       return null;
     }
     function build(i) {
-      const s = shapes(), z0 = i * CH, step = 5, rows = CH / step, P0 = (j, r) => { const z = z0 + r * step, d = off[j], y = land(d, z); return [plan.line(z) + d, y, z, d]; };
+      const s = shapes(), z0 = i * CH, step = plan.step || 5, rows = CH / step, P0 = (j, r) => { const z = z0 + r * step, d = off[j], y = land(d, z); return [plan.line(z) + d, y, z, d]; };
       let line = off.map((_, j) => P0(j, 0));
-      for (let r = 0; r < rows; r++) { const next = off.map((_, j) => P0(j, r + 1)); for (let j = 0; j < off.length - 1; j++) { const a = line[j], b = line[j + 1], c = next[j + 1], d = next[j], m = (a[3] + b[3]) / 2, z = z0 + (r + .5) * step; const col = plan.paint(m, z, (a[1] + c[1]) / 2, (Math.max(a[1], b[1], c[1], d[1]) - Math.min(a[1], b[1], c[1], d[1])) / Math.max(4, off[j + 1] - off[j])); const j1 = 1 + (hash(j * 3.3, i * 16 + r) - .5) * .09, col2 = col.map(v => v * j1); s.tri(a, d, c, col2); s.tri(a, c, b, col); } line = next; }
+      for (let r = 0; r < rows; r++) { const next = off.map((_, j) => P0(j, r + 1)); for (let j = 0; j < off.length - 1; j++) { const a = line[j], b = line[j + 1], c = next[j + 1], d = next[j], m = (a[3] + b[3]) / 2, z = z0 + (r + .5) * step; const col = plan.paint(m, z, (a[1] + c[1]) / 2, (Math.max(a[1], b[1], c[1], d[1]) - Math.min(a[1], b[1], c[1], d[1])) / Math.max(4, off[j + 1] - off[j])); const j1 = 1 + (hash(j * 3.3, i * 16 + r) - .5) * .09, col2 = col.map(v => v * j1); s.tri(a, d, c, col2, col[3] || 0); s.tri(a, c, b, col, col[3] || 0); } line = next; }
       for (const o of solids.get(i) || []) solid(s, o, Math.max(o.z0, z0), Math.min(o.z1, z0 + CH));
       plan.things?.(z0, z0 + CH, s, world);
       return { vbo: buffer(s.data), n: s.count };
@@ -149,6 +149,10 @@ const PokemonWorld = (() => {
     const world = {
       sharp: 1.6, floor, wall, land, hash, noise, topOf, plan, shapes,
       model(make) { const s = shapes(); make(s); return { vbo: buffer(s.data), n: s.count }; },
+      // A shape that's different every time it's drawn.
+      remake(model, make) { const s = shapes(); make(s); gl.bindBuffer(gl.ARRAY_BUFFER, model.vbo); gl.bufferData(gl.ARRAY_BUFFER, s.data, gl.DYNAMIC_DRAW); model.n = s.count; },
+      // Makes the land between z0 and z1 again, after its height or color changed.
+      redo(z0, z1) { for (let i = Math.floor(z0 / CH); i <= Math.floor(z1 / CH); i++) if (chunks.has(i)) { gl.deleteBuffer(chunks.get(i).vbo); chunks.set(i, build(i)); } },
       // Things to draw this time only.
       add(model, matrix, tint = null, alpha = 1) { models.push([model, matrix, tint, alpha]); },
       // Someone from PokemonPlaces.dress: feet at x, y, z, tall high. flash turns them one color for a moment.
@@ -176,7 +180,7 @@ const PokemonWorld = (() => {
         const now = Math.floor(from[2] / CH), reach = plan.reach || 6; let made = 0;
         for (let i = now - 1; i <= now + reach; i++) if (!chunks.has(i) && (made < 1 || time < .3)) { chunks.set(i, build(i)); made++; }
         for (const [i, c] of chunks) if (i < now - 2 || i > now + reach + 2) { gl.deleteBuffer(c.vbo); chunks.delete(i); }
-        p = P.mesh; gl.useProgram(p.p); gl.enableVertexAttribArray(p.c); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view);
+        p = P.mesh; gl.useProgram(p.p); gl.enableVertexAttribArray(p.c); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform1f(p.u.ca, plan.ripple || 0); gl.uniform1f(p.u.t, time);
         const mesh = (o, m, tint, alpha = 1) => { gl.uniformMatrix4fv(p.u.m, false, m); gl.uniform3fv(p.u.tint, tint || sky.tint); gl.uniform1f(p.u.a, alpha); gl.bindBuffer(gl.ARRAY_BUFFER, o.vbo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(p.c, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.drawArrays(gl.TRIANGLES, 0, o.n); };
         for (const c of chunks.values()) mesh(c, ONE); models.filter(m => m[3] >= 1).forEach(m => mesh(...m));
         if (sea) { p = P.sea; gl.useProgram(p.p); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform3fv(p.u.e, from); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.h, plan.water); gl.uniform1f(p.u.w, plan.waves || 0); gl.uniform3fv(p.u.lo, sky.lo || hex('#1f5f8c')); gl.uniform3fv(p.u.hi, sky.hi || sky.s0); gl.uniform3fv(p.u.sun, norm(sky.at || [.2, .13, 1])); gl.uniform3fv(p.u.sc, sky.sun); gl.bindBuffer(gl.ARRAY_BUFFER, sea.vbo); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); gl.drawArrays(gl.TRIANGLES, 0, sea.n); }

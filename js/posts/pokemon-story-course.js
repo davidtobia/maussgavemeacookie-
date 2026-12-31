@@ -1,3 +1,34 @@
+/* Story: what every training in 3D shares. Each game puts itself in S.trainings and gives back 0-100; S.course(g, 'swim') plays one. */
+(() => {
+  const S = PokemonStory, M = PokemonMinis, W3 = PokemonWorld, { hex, hold, place } = W3, say = Math.random;
+  S.trainings = {};
+  S.course = (g, kind) => { S.course.now = null; return new Promise(done => S.trainings[kind](g).then(done)); };
+  /* Opens a world and gives back what a game needs: the player (b), sparks, small words that pop up, the bar at the top and the end. */
+  S.arena = (g, plan) => {
+    const world = W3.open(g.root, { line: () => 0, high: () => 0, ...plan }); if (!world) return null;
+    const leave = g.leave, bits = [], pops = [], chips = [], b = { d: 0, y: 0, z: 0, face: 1, safe: 0, out: 0 }; let hint = 0;
+    g.see = true; g.tools = []; g.leave = () => { world.close(); g.see = false; g.leave = leave; leave?.(); };
+    const A = { world, b, chips, slim: () => g.W / 600 < 1,
+      puff(o) { if (bits.length < 380) bits.push({ x: b.d, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0, r: .5, t: 0, life: .5, color: [1, 1, 1], ...o }); },
+      burst(x, y, z, n, color, fast = 9) { for (let i = 0; i < n; i++) A.puff({ x, y, z, vx: (say() - .5) * fast, vy: say() * fast, vz: (say() - .5) * fast, r: .8, life: .4 + say() * .5, color }); },
+      pop(text, color = '#fff') { pops.unshift({ text, color, t: 0 }); pops.length = Math.min(3, pops.length); },
+      pad(o = {}) { const out = { fire: 9, attack() {}, tapAt() {} }, pad = S.pad(g, out, { all: true, fire: false, ...o }); A.el = pad.el; return pad; },
+      hero({ lift = 0, lean = 0, squash = 1, wide = 1, tall = 1.95 } = {}) { if (b.safe > 0 && Math.sin(world.time * 36) > .3) return; world.mon(g.ready({ id: g.hero, ...S.wear(g) }), b.d, b.y + lift, b.z, tall, { flip: b.face > 0, lean, squash, wide, front: .3 }); },
+      bits(dt) {
+        for (const p of [...bits]) { p.t += dt; if (p.t > p.life) { bits.splice(bits.indexOf(p), 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const q = p.t / p.life; world.dot(p.x, p.y, p.z, p.r * 1.6 * (p.soft ? .7 + q : 1 - q * .6), p.color, (1 - q) * (p.soft ? .5 : .9)); }
+        for (const p of [...chips]) { p.t += dt; if (p.t > 1.7) { chips.splice(chips.indexOf(p), 1); continue; } p.vy -= 20 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; world.add(p.model, place(p.x, p.y, p.z, p.t * p.spin, p.t * p.spin * 1.3, 0, (1 - p.t / 1.7) * (p.size || 1.3))); }
+      },
+      bar(k, q, text) { const m = g.W / 2, w = Math.min(g.W - 40, 380), x = m - w / 2; k.round('rgba(20,24,44,.55)', x - 4, 66, w + 8, 10, 5); k.round('#f8d038', x, 68, Math.max(6, q * w), 6, 3); k.oval('#fff', x + q * w, 71, 7, 7); k.text(text, m, 100, 28, '#f8d038'); },
+      // How to play, for a few seconds, then what just happened.
+      words(k, dt, clock, hints) { const m = g.W / 2; pops.forEach((p, i) => { p.t += dt; if (p.t < 1.5) fit(k, p.text, m, 140 + i * 31, 25, p.color); }); if (clock < 3.4) hints.forEach((s, i) => fit(k, s, m, 238 + i * 31, 24)); if (clock < 0) k.text(String(Math.ceil(-clock)), m, 330, 76); },
+      async end(done, score, won = true) { A.el?.remove(); M.sound(won ? 'win' : 'good'); await g.wait(1500); world.close(); g.see = false; g.leave = leave; done(Math.round(hold(score, 0, 100))); }
+    };
+    // Smaller when the screen is too narrow for it.
+    const fit = (k, text, x, y, size, color = '#fff') => { k.c.font = '24px "DotGothic16", monospace'; k.text(text, x, y, Math.min(size, (g.W - 16) / Math.max(1, text.length) / .56), color); };
+    return A;
+  };
+})();
+
 /* Story: the training you run, swim or sneak through, seen from behind: hurdles, fire, swinging logs, the pond and the lanterns.
    S.course(g, 'hurdles') plays one and gives back 0-100. Every one of them is a stretch of land and a list of things in the way. */
 (() => {
@@ -41,7 +72,7 @@
     ropes: () => Array.from({ length: 17 }, (_, i) => ({ d: Math.sin(i * 2) * 1.1, z: 15 + i * 14, y: 1 })), swim: () => [], sneak: () => Array.from({ length: 14 }, (_, i) => ({ d: Math.sin(i * 1.9) * 7, z: 18 + i * 12.4, y: 1 }))
   };
 
-  S.course = (g, kind) => new Promise(async done => {
+  for (const kind of Object.keys(LANDS)) S.trainings[kind] = g => new Promise(async done => {
     const R = LANDS[kind], line = () => 0, high = () => 12, ground = R.ground, solids = [], bumps = [], kit = builder({ line, high, ground }), Y = 12;
     if (R.beam) for (let z = 0, i = 0; z < R.long + 6; z += 14.2, i++) solids.push({ d: 0, w: i % 4 === 3 ? 2.6 : 3.8, z0: z - 1, z1: z + 13, y0: 0, y1: 0, under: .5, color: C.wood, side: C.wood2 });
     if (kind === 'hurdles' || kind === 'sneak') for (let i = 0; i < 150; i++) { const z = hash(i, 71) * (R.long + 80) - 20, d = (hash(i, 72) < .5 ? -1 : 1) * (R.wide + 6 + hash(i, 73) * 44); bumps.push({ d, z, r: .7, h: 6, kind: hash(i, 74) < .5 ? 'snowy' : hash(i, 74) < .8 ? 'round' : 'pine', s: 1 + hash(i, 75) * .8 }); }

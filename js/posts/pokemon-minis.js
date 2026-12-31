@@ -84,6 +84,8 @@ const PokemonMinis = (() => {
     if (muted()) return;
     try {
       const ctx = PokemonSound.wake(), t = ctx.currentTime + .01;
+      // Rock breaking and the ground shaking: filtered noise that dies away.
+      if (name === 'boom' || name === 'rumble') { const long = name === 'boom' ? 1.3 : 2.4, b = ctx.createBuffer(1, ctx.sampleRate * long, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (name === 'boom' ? (1 - i / d.length) ** 2.4 : Math.sin(i / d.length * 3.14)); const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(name === 'boom' ? 900 : 160, t); f.frequency.exponentialRampToValueAtTime(70, t + long); g.gain.value = name === 'boom' ? .34 : .3; n.connect(f).connect(g).connect(ctx.destination); n.start(t); return; }
       if (name === 'gong') return [[73.4, .16, 6], [147, .12, 5], [175, .06, 3.4], [251, .045, 2.4], [294.8, .04, 2.6], [403, .02, 1.2]].forEach(([pitch, loud, long]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = pitch; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + .008); g.gain.exponentialRampToValueAtTime(.0004, t + long); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + long + .05); });
       NOTES[name].forEach(([at, pitch, long]) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
