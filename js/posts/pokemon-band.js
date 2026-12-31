@@ -216,7 +216,8 @@ const PokemonBand = (() => {
     }
     return writeNotes(notes);
   }
-  const track = (sound, more) => ({ sound, vol: 70, pan: 0, echo: 0, verb: 0, cut: 100, ...more });
+  // Its parts are in the order that PokemonStore keeps them.
+  const track = (sound, { drums, notes, ...more }) => ({ sound, ...(drums ? { drums } : { notes }), vol: 70, pan: 0, echo: 0, verb: 0, cut: 100, ...more });
   function drumsFrom(song, pattern) {
     const size = barOf(song);
     return DRUM_KEYS.map(k => {
