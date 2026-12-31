@@ -141,6 +141,7 @@ const PokemonStory = (() => {
         g.leave = null;
         g.see = false;
         const scene = scenes[name];
+        PokemonMusic.scene(SCORE[name] || 'home', SCORE[NEXT[name]] || (name === 'floors' ? 'sky' : null));
         drawing = null;
         hands = {};
         g.resized = null;
@@ -374,6 +375,8 @@ const PokemonStory = (() => {
     // Every part, in order, to go straight to.
     const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
     // Skipping goes to the next part in the order they're played.
+    // Which piece of music each part has.
+    const SCORE = { home: 'home', hall: 'home', street: 'commute', train: 'commute', shibuya: 'commute', lobby: 'office', wrong: 'office', office: 'office', interview: 'interview', battle: 'battle', choice: 'choice', escape: 'escape', down: 'escape', up: 'escape', floors: 'escape', alley: 'escape', roof: 'escape', fly: 'sky', dive: 'sky', ski: 'sky', boat: 'chase', bike: 'chase', rails: 'chase', away: 'away' };
     const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly' };
     const onward = () => { const key = NEXT[story.now]; if (!key || !scenes[key]) return menu(); const ch = chapters.find(ch => ch.n === scenes[key].chapter); if (scenes[key].chapter !== scenes[story.now].chapter || key === 'street') to(ch, key); else g.go(key); };
     function jumpTo() {
@@ -382,6 +385,7 @@ const PokemonStory = (() => {
     }
     function menu() {
       token++;
+      PokemonMusic.scene('home');
       g.leave?.();
       g.leave = null;
       drawing = null;
@@ -399,7 +403,7 @@ const PokemonStory = (() => {
     menu();
     // Straight to one part, from a link.
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); g.go(part); }
-    return () => { live = false; token++; g.leave?.(); cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,

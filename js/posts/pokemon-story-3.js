@@ -57,7 +57,7 @@
         else if (r < .66) { const key = Math.random() < .5 ? 'coffee' : 'water'; g.num('b' + key, 6); if (h.n < h.most) { h.n++; h.draw(); } M.sound('glug'); pops.push({ x: mid(x), y: mid(y), text: key === 'coffee' ? 'Coffee' : 'Water', t: 1.3 }); g.num('buzz', Math.min(6, g.num('buzz') + (key === 'coffee' ? 2 : 0))); }
         else pops.push({ x: mid(x), y: mid(y), text: 'Empty', t: 1 });
       }
-      if (t === 'C') { if (foes.some(f => f.chase > 0 && f.hp > 0 && clear(f, me))) return pops.push({ x: mid(x), y: mid(y), text: 'They saw you', t: 1.2 }); hidden = [x, y]; M.sound('clunk'); menuFor(); }
+      if (t === 'C') { if (foes.some(f => f.chase > 0 && f.hp > 0 && clear(f, me))) return pops.push({ x: mid(x), y: mid(y), text: 'They saw you', t: 1.2 }); hidden = [x, y]; M.sound('boing'); PokemonMusic.muffle(true); menuFor(); }
       if (t === 'B') { if (!S.moves(g).includes('fire') && !g.has('lighter')) return pops.push({ x: mid(x), y: mid(y), text: 'Nothing to light it with', t: 1.4 }); burn(x, y); }
       if (t === 'A') ring(mid(x), mid(y));
       if (t === 'L') { paused = true; if (await pick(g)) { map[y][x] = 'd'; M.sound('win'); } paused = false; }
@@ -68,7 +68,7 @@
     function menuFor() {
       closet?.remove(); closet = null;
       if (!hidden) return;
-      closet = g.panel(button('Come out', 'main-button', () => { hidden = null; menuFor(); M.sound('clunk'); }), button('Change clothes', 'wide-button', async () => { paused = true; closet.hidden = true; const first = !g.num('look'); await S.dressUp(g); if (first) await train(g, 'kh'); seen = 0; foes.forEach(f => { f.chase = 0; }); paused = false; if (closet) closet.hidden = false; }));
+      closet = g.panel(button('Come out', 'main-button', () => { hidden = null; menuFor(); PokemonMusic.muffle(false); M.sound('clunk'); }), button('Change clothes', 'wide-button', async () => { paused = true; closet.hidden = true; const first = !g.num('look'); await S.dressUp(g); if (first) await train(g, 'kh'); seen = 0; foes.forEach(f => { f.chase = 0; }); paused = false; if (closet) closet.hidden = false; }));
       closet.classList.add('closet');
     }
     async function leave(lift) {
@@ -150,7 +150,7 @@
         // Being noticed fills up. A disguise and stealth slow it down.
         const calm = (g.num('look') ? .5 : 1) * Math.max(.45, 1 - g.num('kh') * .1);
         seen = Math.max(0, Math.min(1, seen + (watched ? watched * calm : -.55) * dt));
-        if (seen >= 1) { seen = 0; const who = foes.filter(f => f.sees && f.hp > 0), guard = who.filter(f => f.kind !== 'worker'); if (guard.length) { guard.forEach(f => { f.chase = 3.2; }); foes.filter(f => f.kind !== 'worker' && guard.some(o => Math.hypot(o.x - f.x, o.y - f.y) < T * 3.4)).forEach(f => { f.chase = 3.2; }); wanted(g); tell(); M.sound('bad'); } else if (who.length) ring(who[0].x, who[0].y); if (!told) { told = true; g.flag('seen'); paused = true; g.say('floors.seen', g.hero).then(() => { paused = false; }); } }
+        if (seen >= 1) { seen = 0; const who = foes.filter(f => f.sees && f.hp > 0), guard = who.filter(f => f.kind !== 'worker'); if (guard.length) { guard.forEach(f => { f.chase = 3.2; }); foes.filter(f => f.kind !== 'worker' && guard.some(o => Math.hypot(o.x - f.x, o.y - f.y) < T * 3.4)).forEach(f => { f.chase = 3.2; }); wanted(g); tell(); M.sound('spot'); } else if (who.length) ring(who[0].x, who[0].y); if (!told) { told = true; g.flag('seen'); paused = true; g.say('floors.seen', g.hero).then(() => { paused = false; }); } }
         // The more they want you, the sooner more of them come.
         if (g.num('want') > 1 && (more -= dt) < 0 && foes.length < 9) { more = 30 - g.num('want') * 4; const door = []; map.forEach((r, y) => r.forEach((q, x) => { if (q === 'T') door.push([x, y]); })); const p = open.filter(([x, y]) => door.some(([a, c]) => Math.abs(a - x) + Math.abs(c - y) === 1))[0]; if (p && Math.hypot(mid(p[0]) - me.x, mid(p[1]) - me.y) > T * 3) { add(Math.random() < .4 ? 'mon' : 'cop', p); M.sound('tick'); } }
       }

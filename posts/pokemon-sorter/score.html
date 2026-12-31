@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Story music</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Fraunces:wght@600;700&family=Pixelify+Sans:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../css/base.css">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=55">
+  <style>
+    body, h1 { font-family: 'DotGothic16', monospace; font-weight: 400; }
+    main { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+    li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem 1rem; padding: .8rem 1rem; background: #fff; border: 2px solid #2b2b3a; border-radius: 10px; }
+    li strong { font-size: 1.05rem; }
+    li a { min-height: 44px; display: inline-flex; align-items: center; color: inherit; text-decoration: underline; }
+    audio { grid-column: 1 / -1; width: 100%; height: 40px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Story music</h1>
+    <ol></ol>
+  </main>
+  <script>
+    // Every piece of the story's score, in order, with the part of the story where it plays.
+    const PIECES = [['home', 'Home', 'home'], ['commute', 'The way to work', 'street'], ['office', 'The office', 'lobby'], ['interview', 'The interview', 'interview'], ['battle', 'Technical assessment', 'battle'], ['choice', 'The decision', 'choice'], ['escape', 'The escape', 'escape'], ['chase', 'The motorcycle', 'bike'], ['sky', 'In the air', 'fly'], ['away', 'Got away', 'away'], ['dojo', 'The dojo', null]];
+    document.querySelector('ol').append(...PIECES.map(([file, name, part]) => {
+      const li = document.createElement('li'), title = document.createElement('strong'), sound = document.createElement('audio'), link = document.createElement(part ? 'a' : 'span');
+      title.textContent = name;
+      link.textContent = part ? 'Open in the story' : '';
+      if (part) link.href = `minis.html#play=story.${part}`;
+      Object.assign(sound, { controls: true, preload: 'none', loop: true, src: `music/story-${file}.mp3?v=1` });
+      sound.addEventListener('play', () => document.querySelectorAll('audio').forEach(a => a !== sound && a.pause()));
+      li.append(title, link, sound);
+      return li;
+    }));
+  </script>
+</body>
+</html>
