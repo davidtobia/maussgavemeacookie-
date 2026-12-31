@@ -42,10 +42,17 @@
   S.how.hurdles = {
     goal: 'Climb to the top of the hill. Logs roll down at you. Stop and look before you go.', line: 'Climb the hill, get past the rolling logs',
     rows: [['slide', 'Slide to walk any way, also back down', '← ↑ ↓ →', 'Walk any way, also back down'], ['up', 'Swipe up fast to jump a log', 'Space', 'Jump a log'], [() => {
+      const el = M.make('canvas', { width: 160, height: 160 }), c = el.getContext('2d'); c.fillStyle = '#1c2440'; c.beginPath(); c.roundRect(6, 50, 148, 60, 22); c.fill(); c.fillStyle = '#30a060'; c.beginPath(); c.roundRect(58, 56, 44, 48, 14); c.fill(); c.fillStyle = '#fff'; c.fillRect(24, 70, 20, 20); for (const [x, n] of [[74, 1], [110, 2]]) for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x + i * 16, 68); c.lineTo(x + 16 + i * 16, 80); c.lineTo(x + i * 16, 92); c.fill(); } return el;
+    }, 'Tap the bar to keep walking. Slide back to stop', '1 2 3', 'Stop, walk slowly or walk normally'], [() => {
       const el = M.make('canvas', { width: 160, height: 160 }), c = el.getContext('2d'); c.lineCap = 'round'; const line = (color, w, ...p) => { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
       for (const [x, y] of [[34, 40], [56, 32], [116, 40], [136, 50], [32, 122], [128, 124]]) { line('#5e4030', 8, [x, 82], [x, y]); c.fillStyle = '#58a850'; c.beginPath(); c.arc(x, y, 13, 0, 7); c.fill(); } line('#5e4030', 34, [28, 84], [58, 84]); line('#5e4030', 34, [104, 84], [134, 84]); c.lineCap = 'butt'; line('#d8a468', 34, [60, 84], [102, 84]); c.lineCap = 'round'; line('#f8d038', 9, [81, 54], [81, 20]); line('#f8d038', 9, [68, 33], [81, 18], [94, 33]); return el;
     }, 'Branches are too high to jump. Find the clear part', '', 'Branches are too high to jump. Find the clear part'], [['button', 'Kick', '#d8402f'], 'Tap to kick a red log back up', 'X', 'Kick a red log back up']]
   };
+
+  // The bar for how fast to keep walking.
+  const PACES = [['Stop', 0], ['Slow', .5], ['Normal', 1]];
+  const css = () => { if (document.getElementById('pace-css')) return; document.head.append(M.make('style', { id: 'pace-css', textContent: `.pace { touch-action: none; pointer-events: auto; position: absolute; left: .6rem; bottom: 1.1rem; display: flex; padding: 4px; border-radius: 16px; background: rgb(20 24 44 / .72); box-shadow: 0 4px 10px rgb(10 14 34 / .4); } .story-layer:has(.talk, .ask-story, .race-card) .pace { visibility: hidden; }
+.pace button { width: 60px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: #fff; font: 1rem/1 var(--font-sans); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; } .pace button[aria-pressed=true] { background: linear-gradient(rgb(255 255 255 / .3), transparent 55%), var(--c); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .8); } @media (max-height: 460px) { .pace { bottom: .6rem; } .pace button { height: 44px; } }` })); };
 
   S.trainings.hurdles = g => new Promise(done => {
     const hillAt = (d, z) => { const a = Math.abs(d); return smooth(6.2, 9, a) * 1.6 + smooth(9, 34, a) * (4 + noise(d / 12, z / 14) * 6) + smooth(34, 120, a) * 46 * (.4 + noise(d / 34, z / 40)); }, ground = (d, z) => rise(z) + hillAt(d, z), kit = builder({ line: () => 0, high: () => 0, ground });
@@ -83,6 +90,15 @@
     };
     const T = A.thumbs = S.thumbs(g, [{ at: 'a1', name: 'Kick', key: ['x', 'e', 'Enter'], big: true, color: '#d8402f', down: kick }]), keys = e => { if (!pad.el.isConnected) return removeEventListener('keydown', keys); if (e.key === ' ' && !e.repeat) { e.preventDefault(); leap(); } }; addEventListener('keydown', keys);
 
+    // The pace: walks up the hill by itself. Pulling back, or being hit, sets it to Stop.
+    css(); let pace = 0; const paces = M.make('div', { className: 'pace' }), setPace = n => { pace = n; [...paces.children].forEach((el, i) => el.setAttribute('aria-pressed', i === n)); }; A.left = { el: paces }; paces.setAttribute('role', 'group'); paces.setAttribute('aria-label', 'Walking pace');
+    PACES.forEach(([name], i) => { const el = M.make('button', { type: 'button', textContent: name }); el.style.setProperty('--c', ['#5a6480', '#c08a20', '#30a060'][i]); el.addEventListener('click', e => { if (!e.detail) setPace(i); }); paces.append(el); }); setPace(0); g.layer.append(paces);
+    // A tap picks a pace. A slide that begins on the bar still walks.
+    let from = null; const spot = e => { const q = g.root.getBoundingClientRect(), p = px(); return [(e.clientX - q.left) / p, (e.clientY - q.top) / p, `pace${e.pointerId}`]; }, drop = e => { if (!from || e.pointerId !== from.id) return; if (from.slid) hands.up(...spot(e)); else if (e.type === 'pointerup' && from.n >= 0) { M.sound('tap'); setPace(from.n); } from = null; };
+    paces.addEventListener('pointerdown', e => { e.preventDefault(); if (from) return; from = { id: e.pointerId, n: [...paces.children].indexOf(e.target), at: spot(e), x: e.clientX, y: e.clientY }; try { paces.setPointerCapture(e.pointerId); } catch { /* fine without */ } }); paces.addEventListener('pointerup', drop); paces.addEventListener('pointercancel', drop); paces.addEventListener('contextmenu', e => e.preventDefault());
+    paces.addEventListener('pointermove', e => { if (!from || e.pointerId !== from.id) return; if (!from.slid && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 14) { from.slid = true; hands.down(...from.at); } if (from.slid) hands.move(...spot(e)); });
+    const paceKeys = e => { if (!paces.isConnected) return removeEventListener('keydown', paceKeys); if (['1', '2', '3'].includes(e.key) && !e.target.matches?.('textarea,input')) setPace(e.key - 1); }; addEventListener('keydown', paceKeys);
+
     /* ---------- the logs ---------- */
     const chip = (x, y, z, kind, n) => { for (let i = 0; i < n && A.chips.length < 90; i++) A.chips.push({ x: x + (say() - .5) * 1.8, y, z, vx: (say() - .5) * 8, vy: 3 + say() * 6, vz: (say() - .6) * 7, t: 0, spin: say() * 9, model: model[kind] }); };
     function crack(o, l) { const kind = o.mask[l]; if (kind === '.') return; o.mask[l] = '.'; const x = laneX(l), y = rise(o.z) + 1; chip(x, y, o.z, kind === 'R' ? 'redbit' : 'bit', 4); if (kind === 'Y') chip(x, y, o.z, 'leaf', 3); if (o.z - b.z < 24 && o.z > b.z - 8) M.sound('clunk'); if (o.mask.every(m => m === '.')) o.gone = true; }
@@ -110,7 +126,7 @@
 
     /* ---------- walking, jumping, being hit ---------- */
     const under = () => boughs.find(o => Math.abs(b.z - o.z) < 2 && b.d > laneX(o.a) - LANE / 2 - .1 && b.d < laneX(o.c) + LANE / 2 + .1), inside = () => hollows.find(o => b.z > o.z - .1 && b.z < o.end + .1 && Math.abs(b.d - o.d) < 1.1);
-    function hurt(text) { if (b.safe > 0 || over) return; hits++; b.safe = 2.1; b.out = .75; b.vz = -11; b.vd *= .3; b.vh = 5; b.air = true; shake = 1; M.sound('punch'); A.burst(b.d, b.y + 1, b.z, 12, C.gold); A.pop(text, '#ff8078'); }
+    function hurt(text) { if (b.safe > 0 || over) return; hits++; b.safe = 2.1; b.out = .75; b.vz = -11; b.vd *= .3; b.vh = 5; b.air = true; shake = 1; setPace(0); M.sound('punch'); A.burst(b.d, b.y + 1, b.z, 12, C.gold); A.pop(text, '#ff8078'); }
     function solid(dt, wasD, wasZ) {
       for (const o of rocks) { const x = b.d - o.d, z = b.z - o.z, l = Math.hypot(x, z) || 1; if (l < 1.35) { b.d = o.d + x / l * 1.35; b.z = o.z + z / l * 1.35; } }
       for (const o of stones) { // walk against its side to push it along the groove
@@ -121,11 +137,11 @@
       b.d = hold(b.d, -EDGE, EDGE); b.z = Math.max(b.base, b.z);
     }
     function move(dt) {
-      for (const k of ['safe', 'out', 'kick', 'want', 'jump']) b[k] -= dt; const go = 6 + g.num('ka') * .14, wasD = b.d, wasZ = b.z, held = lead !== null || pad.steer || pad.lift;
-      if (b.out > 0) { b.vz *= 1 - dt * 1.4; } else if (!b.air || held) { const q = Math.min(1, dt * (b.air ? 6 : 13)); b.vd += (pad.steer * go * 1.1 - b.vd) * q; b.vz += (-pad.lift * go * (pad.lift > 0 ? 1.15 : 1) - b.vz) * q; }
+      for (const k of ['safe', 'out', 'kick', 'want']) b[k] -= dt; const go = 6 + g.num('ka') * .14, wasD = b.d, wasZ = b.z, back = pad.lift > .5 && pad.lift > Math.abs(pad.steer); if (pace && back) setPace(0); const lift = pace ? Math.min(-PACES[pace][1], pad.lift < -.5 ? pad.lift : 0) : pad.lift, held = lead !== null || pad.steer || lift;
+      if (b.out > 0) { b.vz *= 1 - dt * 1.4; } else if (!b.air || held) { const q = Math.min(1, dt * (b.air ? 6 : 13)); b.vd += (pad.steer * go * 1.1 - b.vd) * q; b.vz += (-lift * go * (lift > 0 ? 1.15 : 1) - b.vz) * q; }
       b.d += b.vd * dt; b.z += b.vz * dt; if (Math.abs(b.vd) > 1) b.face = Math.sign(b.vd); solid(dt, wasD, wasZ);
       if (b.jump > 0 && !b.air && b.out <= 0) { b.jump = 0; b.air = true; b.vh = 10.4; M.sound('jump'); for (let i = 0; i < 4; i++) A.puff({ vx: (say() - .5) * 5, r: .6 }); }
-      if (b.air) { b.vh -= G * dt; b.h += b.vh * dt; const roof = inside() ? .1 : under() ? .62 : 99; if (b.h > roof && b.vh > 0 && b.out <= 0) { b.h = roof; b.vh = -1; M.sound('clunk'); if (roof > .5) { chip(b.d, b.y + 2.4, b.z, 'leaf', 5); if (!(b.bonk > clock)) A.pop('A branch is in the way', '#ffd070'); b.bonk = clock + 2; } } if (b.h <= 0 && b.vh < 0) { b.h = 0; b.air = false; b.vh = 0; b.squash = .28; M.sound('tick'); } }
+      b.jump -= dt; if (b.air) { b.vh -= G * dt; b.h += b.vh * dt; const roof = inside() ? .1 : under() ? .62 : 99; if (b.h > roof && b.vh > 0 && b.out <= 0) { b.h = roof; b.vh = -1; M.sound('clunk'); if (roof > .5) { chip(b.d, b.y + 2.4, b.z, 'leaf', 5); if (!(b.bonk > clock)) A.pop('A branch is in the way', '#ffd070'); b.bonk = clock + 2; } } if (b.h <= 0 && b.vh < 0) { b.h = 0; b.air = false; b.vh = 0; b.squash = .28; M.sound('tick'); } }
       b.y = rise(b.z) + b.h; const i = HILL.findIndex((_, j) => b.z > start(j) - REST + 1 && b.z < start(j) + LONG); if (i >= 0) b.base = Math.max(b.base, start(i) - REST + 1.5); if (b.z > TOP) b.base = Math.max(b.base, TOP + .5);
       for (const f of foes) if (!f.boss && !f.gone && b.z > f.z - 3.4) beat(f);
       const mine = o => { const l = o.mask.indexOf('R'); return l >= 0 && !o.up && Math.abs(laneX(l) - b.d) < 1.75 ? l : -1; };
@@ -159,7 +175,7 @@
     // What this stretch asks for, on as many lines as it needs.
     const lines = (k, text) => { const size = 25, most = Math.max(12, Math.floor((g.W - 24) / size / .62)), rows = ['']; for (const w of text.split(' ')) { const last = rows.length - 1; if ((rows[last] + ' ' + w).trim().length > most) rows.push(w); else rows[last] = (rows[last] + ' ' + w).trim(); } k.c.font = '24px "DotGothic16", monospace'; const wide = Math.min(g.W - 8, Math.max(...rows.map(r => r.length)) * size * .56 + 30); k.round('rgba(20,24,44,.62)', g.W / 2 - wide / 2, 212, wide, rows.length * 31 + 14, 12); rows.forEach((r, i) => k.text(r, g.W / 2, 243 + i * 31, size, '#fff')); };
     g.stage((k, t, dt) => { clock += dt; if (clock > 0 && !over) { pad.tick(dt); spawn(dt); move(dt); } if (clock > 0) moveLogs(dt); if (over) { b.z = Math.min(END + 2, b.z + 4 * dt); b.h = Math.max(0, b.h - 6 * dt); b.y = rise(b.z) + b.h; } show(k, t, dt); }, hands);
-    S.course.now = { kind: 'hurdles', b, pad, logs, stones, walls, rocks, boughs, hollows, foes, coins, world, kick, leap, HILL, start, laneX, laneOf, get hits() { return hits; }, get got() { return got; }, get clock() { return clock; }, set clock(v) { b.z = v; b.d = 0; } };
+    S.course.now = { kind: 'hurdles', b, pad, logs, stones, walls, rocks, boughs, hollows, foes, coins, world, kick, leap, setPace, get pace() { return pace; }, HILL, start, laneX, laneOf, get hits() { return hits; }, get got() { return got; }, get clock() { return clock; }, set clock(v) { b.z = v; b.d = 0; } };
     function finish() { if (over) return; over = true; A.end(done, 100 - hits * 5 - Math.max(0, coins.length - 6 - got) * 1); }
   });
 })();
