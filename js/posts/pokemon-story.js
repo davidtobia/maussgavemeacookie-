@@ -13,6 +13,10 @@ const PokemonStory = (() => {
   // Everything there is to write, with what's written so far, to send on.
   const script = () => [...slots].map(([key, note]) => `[${key}] ${note}\n${(written(key) || ['']).join('\n\n')}\n`).join('\n');
 
+  // Where the savings can go, and how each moves: slow and steady, small gains until it drops, or all or nothing.
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const FUNDS = [['Nikkei index', () => Math.random() < .2 ? rnd(.93, .98) : rnd(1.02, 1.08)], ['Carry trade', () => Math.random() < .12 ? rnd(.3, .5) : rnd(1.06, 1.12)], ['SoftBank', age => age < 4 ? rnd(.6, 1.7) : age > 4 ? rnd(.85, 1.2) : Math.random() < .4 ? 4 : 0]];
+
   /* ---------- drawing ---------- */
   // Every scene is drawn 600 units high. k.mon draws someone standing with their feet at x, y.
   const HIGH = 600;
@@ -146,16 +150,18 @@ const PokemonStory = (() => {
         rise = 0;
         root.replaceChildren(el, hud, layer);
         size();
-        if (scene.step > story.step) { story.step = scene.step; save(); }
+        const later = scene.step > story.step;
+        if (later) { story.step = scene.step; save(); }
         story.now = name;
         head(button('Menu', 'small-button', menu));
         g.hud();
+        if (later) market();
         Promise.resolve(scene.run(g)).catch(e => { if (live) console.error(e); });
       },
       goal(text) { g.goalText = text; g.hud(); },
       hud() {
         if (!tools) return hud.replaceChildren();
-        hud.replaceChildren(make('span', { className: 'yen', textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
+        hud.replaceChildren(make('span', { className: 'yen', textContent: yen(story.money) }), ...(g.num('stk') ? [button(`${g.has('dip') ? '\u25bc' : '\u25b2'} ${yen(g.num('stk'))}`, `stock${g.has('dip') ? ' down' : ''}`, sell)] : []), ...(g.goalText ? [make('span', { className: 'goal', textContent: g.goalText })] : []), ...tools);
       },
       // Someone says the words in a slot, or its note while there are none. who: an id, or nothing for no portrait.
       say(key, who) {
@@ -204,6 +210,28 @@ const PokemonStory = (() => {
       friends: () => story.flags.filter(f => /^u\d+$/.test(f)).map(f => +f.slice(1)),
       menu, quit
     };
+
+    /* ---------- savings that are invested ---------- */
+    // The amount is the number stk, and what it's in is inv. It moves once for every new part of the story.
+    const yen = n => `\u00a5${n.toLocaleString('en-US')}`;
+    g.yen = yen;
+    g.invest = (kind, n) => { g.num('inv', kind); g.num('stk', n); g.num('tik', 0); g.unflag('dip'); g.hud(); };
+    function market() {
+      const kind = g.num('inv'), was = g.num('stk'), [name, move] = FUNDS[kind - 1] || [];
+      if (!was || !name) return;
+      const age = g.num('tik') + 1, now = Math.min(99999, Math.round(was * move(age) / 10) * 10), by = Math.round((now / was - 1) * 100), strip = make('div', { className: 'market' + (now < was ? ' down' : ''), textContent: `${name} ${by < 0 ? '\u2212' : '+'}${Math.abs(by)}%: ${yen(now)}` });
+      g.num('tik', age);
+      g.num('stk', now);
+      if (now < was) g.flag('dip'); else g.unflag('dip');
+      if (!now) g.num('inv', 0);
+      g.hud();
+      layer.append(strip);
+      M.sound(now < was ? 'bad' : 'coin');
+      setTimeout(() => strip.remove(), 5200);
+    }
+    function sell() {
+      const n = g.num('stk'), d = dialog(FUNDS[g.num('inv') - 1][0], make('p', { textContent: `Worth ${yen(n)}.` }), button(`Sell for ${yen(n)}`, 'main-button', () => { d.close(); g.num('stk', 0); g.num('inv', 0); g.pay(-n); M.sound('coin'); }), button('Keep it', 'plain wide', () => d.close()));
+    }
 
     /* ---------- what you're carrying, and what it does to you ---------- */
     // Things you own are flags like bcoffee6, with how much is left. The one in your hand is xcoffee.
@@ -254,8 +282,8 @@ const PokemonStory = (() => {
     }
 
     /* A place to walk around in. things(): [{ x, y, label, run, box, exit, next, small }]. Tapping something, or its label,
-       walks there and uses it. box: where it is, x0 y0 x1 y1. exit: it leads somewhere. next: it's what to do now.
-       small: something to try, with no label until you're near. hint(): what they think when nothing's happened for a while. */
+       walks there and uses it. box: where it is, x0 y0 x1 y1. exit: it leads somewhere. next: it's what to do now, with a yellow dot.
+       small: something to try, with a fainter dot. hint(): what they think when nothing's happened for a while. */
     g.walk = function ({ wide, start, wear, size: tall = 150, floor = 520, back, draw, front, things, speed = 260, low = 40, high, hint }) {
       let x = start, to = start, then = null, face = 1, busy = 0, stepping = 0, tags = [], cam = 0, over = null, idle = 0, spot = null, slide = 0, thought = null;
       const world = () => Math.max(wide, view()), end = () => high ?? wide - 40;
@@ -266,7 +294,7 @@ const PokemonStory = (() => {
       const visit = thing => { if (busy) return; idle = 0; to = Math.max(low, Math.min(end(), thing.x)); then = thing; spot = null; };
       async function run(thing) { busy++; layerOf.hidden = true; await thing.run(); busy--; layerOf.hidden = busy > 0; idle = 0; fresh(); }
       function fresh() {
-        tags = things().map(thing => { const b = button(thing.label, `tag${thing.exit ? ' exit' : ''}${thing.next ? ' next' : ''}`, () => visit(thing)); b.thing = thing; return b; });
+        tags = things().map(thing => { const b = button(thing.label, 'tag', () => visit(thing)); b.thing = thing; return b; });
         thought = null;
         layerOf.replaceChildren(...tags, ...edges, holding);
         holding.isConnected && g.handed();
@@ -275,18 +303,13 @@ const PokemonStory = (() => {
       // A thought over their head. Tapping it does something about it.
       const think = (text, act) => { thought?.remove(); thought = button(text, 'thought', () => { thought?.remove(); thought = null; idle = 0; act?.(); }); layerOf.append(thought); };
       const found = (px, py) => tags.map(b => b.thing).filter(o => { const [a, b, c, d] = boxOf(o); return px > a - 8 && px < c + 8 && py > b - 8 && py < d + 8; }).sort((p, q) => { const [a, b, c, d] = boxOf(p), [e, f, h, i] = boxOf(q); return (c - a) * (d - b) - (h - e) * (i - f); })[0];
-      // Corners around something that can be used.
-      function corners(k, thing, strong, t) {
-        const [a, b, d, e] = boxOf(thing), { c } = k, n = Math.min(26, (d - a) * .28, (e - b) * .28), p = 3 + Math.sin(t * 3.2) * 3, color = thing.next ? '#f8d038' : thing.exit ? '#7df0a0' : '#ffffff';
-        if (strong) { c.fillStyle = thing.next ? 'rgba(248,208,56,.2)' : 'rgba(255,255,255,.2)'; c.fillRect(a, b, d - a, e - b); }
-        c.globalAlpha = strong || thing.next ? 1 : .72;
-        [['#22222b', 9], [color, 4.5]].forEach(([col, w]) => [[a - p, b - p, 1, 1], [d + p, b - p, -1, 1], [a - p, e + p, 1, -1], [d + p, e + p, -1, -1]].forEach(([X, Y, sx, sy]) => k.line(col, w, [X, Y + n * sy], [X, Y], [X + n * sx, Y])));
-        c.globalAlpha = 1;
-      }
+      // The one thing close enough to say what it does. The rest only have a small dot.
+      const close = () => over || (busy ? null : then || tags.map(b => b.thing).filter(o => Math.abs(o.x - x) < 95).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0]) || null;
+      const dot = (k, thing, t) => { const { c } = k, [a, q, d, e] = boxOf(thing), X = (a + d) / 2, Y = Math.max(q + 14, Math.min((q + e) / 2, q + 90)), n = 3.4 + Math.sin(t * 2.6 + a) * .8; c.globalAlpha = thing.small ? .5 : .8; k.oval('rgba(20,24,44,.55)', X, Y, n + 2, n + 2); k.oval(thing.next ? '#ffe28c' : '#fff', X, Y, n, n); c.globalAlpha = 1; };
       g.stage((k, t, dt) => {
         const quick = speed * g.speed();
         if (Math.abs(to - x) > 4) { const step = Math.sign(to - x) * Math.min(Math.abs(to - x), quick * dt); x += step; face = Math.sign(step) || face; stepping += dt * g.speed(); idle = 0; } else { stepping = 0; spot = null; if (then && !busy) { const thing = then; then = null; run(thing); } }
-        if (!busy) { living(dt); idle += dt; if (idle > 9 && !thought && hint) { const h = hint(); if (h) think(...[].concat(h)); } }
+        if (!busy) { living(dt); idle += dt; if (idle > 12 && !thought && hint) { const h = hint(); if (h) think(...[].concat(h)); } }
         const v = view(), room = world();
         cam = Math.max(0, Math.min(room - v, x - v / 2));
         slide = room > wide ? 0 : cam;
@@ -294,26 +317,22 @@ const PokemonStory = (() => {
         c.save();
         c.translate(-slide, 0);
         draw?.(k, t, dt, x);
-        if (!busy) tags.forEach(b => { if (!b.thing.small || over === b.thing || Math.abs(b.thing.x - x) < 130) corners(k, b.thing, over === b.thing || then === b.thing, t); else { const [a, q, d, e] = boxOf(b.thing), s = 5 + Math.sin(t * 4 + a) * 2; k.poly('#fff', [(a + d) / 2, (q + e) / 2 - s * 1.8], [(a + d) / 2 + s, (q + e) / 2], [(a + d) / 2, (q + e) / 2 + s * 1.8], [(a + d) / 2 - s, (q + e) / 2]); } });
+        const near = close();
+        if (!busy) tags.forEach(b => { if (b.thing !== near) dot(k, b.thing, t); });
         if (spot !== null) { c.strokeStyle = '#f8d038'; c.lineWidth = 5; c.beginPath(); c.ellipse(spot, floor + 4, 20 + Math.sin(t * 8) * 5, 7, 0, 0, 7); c.stroke(); }
         const hop = body.hop > 0 ? 3.2 : 1;
         if (stepping && g.num('buzz') > 1) for (let i = 0; i < 3; i++) k.line('rgba(255,255,255,.75)', 4, [x - face * (70 + i * 10), floor - 34 - i * 28], [x - face * (104 + i * 10 + g.num('buzz') * 7), floor - 34 - i * 28]);
         g.me(k, g.ready(dressed()), x, floor, tall, { flip: face > 0, lift: stepping ? Math.abs(Math.sin(stepping * 11)) * 8 * hop : 0, turn: stepping ? Math.sin(stepping * 11) * .04 : 0, tall: 1 + Math.sin(t * (2.4 + g.num('buzz'))) * .008 });
         front?.(k, t, dt, x);
         c.restore();
-        // Labels sit over what they name, and none covers another. What's out of sight is behind the arrows at the sides.
-        const put = [], scale = H / HIGH;
-        tags.map(b => ({ b, px: (b.thing.x - slide) * scale })).sort((p, q) => !!q.b.thing.next - !!p.b.thing.next || Math.abs(p.px - W / 2) - Math.abs(q.px - W / 2)).forEach(({ b, px }) => {
-          const off = px < -10 ? 'left' : px > W + 10 ? 'right' : '', hide = b.thing.small ? Math.abs(b.thing.x - x) > 130 || off : off && !b.thing.next;
-          b.hidden = !!hide;
-          b.classList.toggle('left', off === 'left');
-          b.classList.toggle('right', off === 'right');
-          if (hide) return;
-          const w = b.offsetWidth, h = b.offsetHeight, left = Math.max(6, Math.min(W - w - 6, px - w / 2));
-          let top = Math.max(52, off ? H * .64 - h - 8 : (b.thing.y ?? 250) * scale);
-          for (let n = 0; n < 14 && put.some(o => left < o[0] + o[2] + 4 && left + w + 4 > o[0] && top < o[1] + h + 4 && top + h + 4 > o[1]); n++) top += 8 + h * .5;
-          put.push([left, top, w]);
-          b.style.transform = `translate(${left}px, ${top}px)`;
+        // Only the label of what's close shows, just over it.
+        const scale = H / HIGH;
+        tags.forEach(b => {
+          const mine = b.thing === near;
+          b.classList.toggle('near', mine);
+          if (!mine && document.activeElement !== b) return;
+          const w = b.offsetWidth, h = b.offsetHeight, px = (b.thing.x - slide) * scale, top = Math.max(52, Math.min((b.thing.y ?? 250) * scale + 6, (Math.abs(b.thing.x - x) < tall ? floor - tall - 14 : floor - 30) * scale - h));
+          b.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, px - w / 2))}px, ${top}px)`;
         });
         edges[0].hidden = slide < 12 || wide <= v; edges[1].hidden = slide > room - v - 12 || wide <= v;
         if (thought) { const w = thought.offsetWidth, px = (x - slide) * scale; thought.style.transform = `translate(${Math.max(6, Math.min(W - w - 6, px - w * .3))}px, ${Math.max(50, (floor - tall) * scale - thought.offsetHeight - 26)}px)`; }
@@ -368,5 +387,5 @@ const PokemonStory = (() => {
 
   M.add('story', { name: 'Story', need: 8, color: '#5a4a8c', note: 'Under construction', how: ['Pick one Pok\u00e9mon as the main character. Tap where you want to walk, or tap a label to go there.'], start: open,
     icon: ['............', '.....##.....', '....####....', '...######...', '..########..', '.##########.', '..########..', '..##.##.##..', '..##.##.##..', '..######.#..', '..######.#..', '............'] });
-  return { slots, items, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
+  return { slots, items, FUNDS, lines(list) { Object.entries(list).forEach(([key, note]) => slots.set(key, note)); }, scene(key, s) { scenes[key] = s; }, chapter(ch) { chapters.push(ch); }, scenes, script };
 })();

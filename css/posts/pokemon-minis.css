@@ -233,8 +233,7 @@
 @keyframes nudge { 50% { transform: translateY(-3px); } }
 .tags { position: absolute; inset: 0; pointer-events: none !important; }
 .tags[hidden], .held .tags { display: none; }
-.tag { position: absolute; left: 0; top: 0; min-height: 44px; max-width: 46vw; padding: .2rem .8rem; border: 3px solid var(--edge); border-radius: 11px; background: var(--tile); color: var(--color-text); font: 1.05rem/1.15 var(--font-sans); white-space: nowrap; pointer-events: auto; cursor: pointer;  box-shadow: var(--tile-lip);}
-.tag.left::before { content: '\25C0  '; font-size: .8em; } .tag.right::after { content: '  \25B6'; font-size: .8em; }
+.tag { position: absolute; left: 0; top: 0; max-width: 60vw; white-space: nowrap; font: .95rem/1.15 var(--font-sans); opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .15s; }
 .tag:focus-visible { outline: 3px solid #f8d038; }
 .talk, .ask-story, .story-panel.low, .story-panel.battle-text { position: absolute; left: 50%; bottom: 0; width: min(100%, 46rem); transform: translateX(-50%); }
 .talk { display: flex; align-items: flex-end; padding: 0 .4rem .4rem; cursor: pointer; outline: 0; }
@@ -294,13 +293,10 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .dress-up { text-align: center; } .dress-up canvas { width: min(56vw, 34dvh); height: min(56vw, 34dvh); } .dress-up .counter { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .6rem; } .dress-up .counter strong { flex: 1; }
 
 /* ---------- getting around the story ---------- */
-.tag { min-height: 40px; padding: .1rem .75rem; border: 3px solid #1c2440; border-radius: 12px; background: var(--tile); box-shadow: var(--tile-lip); font-size: 1rem; }
+.tag { min-height: 32px; padding: 0 .6rem; border: 0; border-radius: 9px; background: rgb(24 28 48 / .74); color: #fff; }
+.tag.near, .tag:focus-visible { opacity: 1; pointer-events: auto; }
 .tag[hidden], .edge[hidden], .in-hand[hidden] { display: none; }
-.tag:not(.left):not(.right)::before { content: ''; position: absolute; left: 50%; bottom: -10px; width: 14px; height: 14px; border: solid #1c2440; border-width: 0 3px 3px 0; background: #e2eaf5; transform: translateX(-50%) rotate(45deg); }
-.tag.exit { background: linear-gradient(#f0fff4 40%, #bdeccb); } .tag.exit:not(.left):not(.right)::before { background: #bdeccb; }
-.tag.next { background: linear-gradient(#fffbe0 40%, #f8d860); } .tag.next:not(.left):not(.right)::before { background: #f8d860; }
-.tag.left::before { content: '\25C0  '; } .tag.right::after { content: '  \25B6'; }
-.edge { position: absolute; top: 64%; width: 44px; height: 72px; padding: 0; border: 3px solid #1c2440; background: var(--gloss), #3c78cc; box-shadow: var(--raise); color: #fff; font-size: 1.3rem; text-shadow: var(--under-dark); pointer-events: auto; cursor: pointer; animation: nudge 1.2s steps(2) infinite; }
+.edge { position: absolute; top: 66%; width: 38px; height: 56px; padding: 0; border: 0; background: rgb(24 28 48 / .42); color: #fff; font-size: 1rem; pointer-events: auto; cursor: pointer; }
 .to-left { left: 0; border-left: 0; border-radius: 0 14px 14px 0; } .to-right { right: 0; border-right: 0; border-radius: 14px 0 0 14px; }
 .in-hand { position: absolute; left: .5rem; bottom: .55rem; display: flex; align-items: flex-end; gap: .4rem; pointer-events: auto; }
 .use { position: relative; display: flex; align-items: center; gap: .5rem; min-height: 58px; padding: .2rem .8rem .2rem .3rem; border: 3px solid #1c2440; border-radius: 14px; background: var(--tile); box-shadow: var(--tile-lip); color: var(--color-text); font: 1rem/1.15 var(--font-sans); text-align: left; cursor: pointer; }
@@ -345,3 +341,6 @@ dialog textarea { width: 100%; padding: .5rem; border: 3px solid var(--edge); bo
 .minis-page .tile-card .suit { background: none; }
 .minis-page .tiles .tile-card .suit { position: static; width: auto; height: auto; padding: 0; border: 0; }
 .minis-page.making .toast { bottom: calc(var(--dock) + 10.5rem); pointer-events: none; }
+.story-hud .stock { min-height: 32px; margin: 0; padding: 0 .6rem; border: 0; border-radius: 9px; background: rgb(24 26 34 / .82); color: #7df0a0; font: 1rem var(--font-sans); white-space: nowrap; cursor: pointer; } .story-hud .stock.down { color: #ff8078; }
+.market { position: absolute; left: .5rem; top: 3.1rem; padding: .25rem .65rem; border-radius: 9px; background: rgb(24 28 48 / .82); color: #7df0a0; font-size: .95rem; pointer-events: none !important; animation: appear .3s; } .market.down { color: #ff8078; }
+.story-hud:has(.stock) { flex-wrap: wrap; } .story-hud:has(.stock) .goal { order: 9; } .story-hud:has(.stock) + .story-layer .market { top: 5.6rem; }
