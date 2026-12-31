@@ -91,8 +91,8 @@
   const SHOTS = { spark: 'zap', fire: 'blaze', water: 'gush', ice: 'chime' };
   // The bike goes by itself. One thumb anywhere on the picture steers. The other one has buttons: attack, change gear, use an item.
   const AUTO = 'pokemon-gears';
-  S.pad = (g, out, { gears = false, bag = null, all = false, jump = false, fire: hits = true } = {}) => {
-    const { make } = M, list = S.moves(g), pad = { steer: 0, pull: 0, lift: 0, jump: 0, firing: false, from: null, still: 9, now: list[0], shift: 0, auto: true, rev: 0, gear: 1 }, el = make('div', { className: 'ride-pad' });
+  S.pad = (g, out, { gears = false, bag = null, all = false, jump = false, flick = false, fire: hits = true } = {}) => {
+    const { make } = M, list = S.moves(g), pad = { steer: 0, pull: 0, lift: 0, jump: 0, duck: 0, firing: false, from: null, still: 9, now: list[0], shift: 0, auto: true, rev: 0, gear: 1 }, el = make('div', { className: 'ride-pad' });
     const press = (b, down, up) => { b.type = 'button'; b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* fine without */ } b.classList.add('down'); down(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { b.classList.remove('down'); up?.(); })); b.addEventListener('contextmenu', e => e.preventDefault()); return b; };
     out.bar = pad;
     const name = make('small'), fire = press(make('button', { className: 'ride-fire' }, 'Attack', name), () => { pad.firing = true; }, () => { pad.firing = false; }), swap = press(make('button', { className: 'ride-swap', textContent: 'Switch' }), () => { pad.now = list[(list.indexOf(pad.now) + 1) % list.length]; M.sound('tap'); paint(); });
@@ -109,17 +109,28 @@
     g.layer.append(el); pad.el = el;
     let id = null;
     const span = () => Math.min(g.W * .16, 76);
+    // A quick swipe up jumps and a quick one down ducks, also in the middle of steering.
+    let track = [], ready = true;
+    const swipe = (x, y) => { const now = performance.now(); track = track.filter(p => now - p[2] < 150); track.push([x, y, now]); const [x0, y0] = track[0], dy = y - y0, dx = x - x0; if (!ready) { if (Math.abs(dy) < 9) ready = true; return; } if (Math.abs(dy) > 42 && Math.abs(dy) > Math.abs(dx) * 1.2) { ready = false; track = [[x, y, now]]; if (dy < 0) pad.jump = .2; else pad.duck = .7; } };
     pad.hands = {
-      down(x, y, n) { if (id !== null) { const o = out.tapAt(x, y); if (o) out.attack(o); return; } id = n; pad.from = [x, y, x, y]; const o = out.tapAt(x, y); if (o && !o.id) out.attack(o); },
-      move(x, y, n) { if (n !== id || !pad.from) return; const w = span(), f = pad.from; f[2] = hold(f[2], x - w, x + w); f[3] = hold(f[3], y - w, y + w); f[0] = x; f[1] = y; const a = (x - f[2]) / w, b = (y - f[3]) / w; pad.steer = Math.abs(a) < .08 ? 0 : a; pad.lift = Math.abs(b) < .08 ? 0 : b; pad.pull = Math.abs(b) < .5 ? 0 : (b - Math.sign(b) * .5) / .5; },
+      down(x, y, n) { if (id !== null) { const o = out.tapAt(x, y); if (o) out.attack(o); return; } id = n; track = [[x, y, performance.now()]]; ready = true; pad.from = [x, y, x, y]; const o = out.tapAt(x, y); if (o && !o.id) out.attack(o); },
+      move(x, y, n) { if (n !== id || !pad.from) return; const w = span(), f = pad.from; f[2] = hold(f[2], x - w, x + w); f[3] = hold(f[3], y - w, y + w); f[0] = x; f[1] = y; const a = (x - f[2]) / w, b = (y - f[3]) / w; pad.steer = Math.abs(a) < .08 ? 0 : a; pad.lift = Math.abs(b) < .08 ? 0 : b; pad.pull = Math.abs(b) < .5 ? 0 : (b - Math.sign(b) * .5) / .5; if (flick) swipe(x, y); },
       up(x, y, n) { if (n !== id) return; id = null; pad.from = null; pad.steer = pad.pull = pad.lift = 0; }
     };
     const held = new Set(), KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowDown: 'b', s: 'b', ArrowUp: 'u', w: 'u', ' ': 'f', Shift: 'g', Enter: 'i', x: 'i' }, keys = e => { if (!el.isConnected) { removeEventListener('keydown', keys); removeEventListener('keyup', keys); return; } const n = KEYS[e.key]; if (!n || e.target.matches?.('textarea,input')) return; e.preventDefault(); const fresh = e.type === 'keydown' && !e.repeat; if (e.type === 'keydown') held.add(n); else held.delete(n); pad.steer = (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0); pad.lift = pad.pull = held.has('b') ? 1 : held.has('u') ? -1 : 0; pad.firing = held.has('f'); if (fresh && n === 'g') { if (jump) pad.jump = .18; else if (!pad.auto) pad.shift = .3; } if (fresh && n === 'i') bag?.use(); if (held.size) pad.still = 0; };
     addEventListener('keydown', keys); addEventListener('keyup', keys);
-    pad.tick = dt => { if (pad.from) pad.still = 0; else pad.still += dt; pad.shift -= dt; pad.jump -= dt; bag?.tick(dt); pad.dial?.(); if (pad.firing && (out.fire -= dt) <= 0) { out.attack(); out.fire = Math.max(.2, .34 - g.num('kf') * .015); } else if (!pad.firing) out.fire = Math.min(out.fire, .05); };
+    pad.tick = dt => { if (pad.from) pad.still = 0; else pad.still += dt; pad.shift -= dt; pad.jump -= dt; pad.duck -= dt; bag?.tick(dt); pad.dial?.(); if (pad.firing && (out.fire -= dt) <= 0) { out.attack(); out.fire = Math.max(.2, .34 - g.num('kf') * .015); } else if (!pad.firing) out.fire = Math.min(out.fire, .05); };
     // Where the thumb is and how far it's turned.
     pad.draw = k => { const f = pad.from; if (!f) return; if (all) { const { c } = k, w = span(), X = f[2], Y = f[3]; c.globalAlpha = .32; k.oval('rgba(20,24,44,.6)', X, Y, w + 22, w + 22); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const r = w + 14, q = w + 2; k.poly('#fff', [X + i * r, Y + j * r], [X + i * q - j * 9, Y + j * q - i * 9], [X + i * q + j * 9, Y + j * q + i * 9]); } c.globalAlpha = .85; const x = hold(f[0], X - w, X + w), y = hold(f[1], Y - w, Y + w); k.oval('#fff', x, y, 23, 23); k.oval('#4a8cf0', x, y, 18, 18); c.globalAlpha = 1; return; } const { c } = k, w = span(), X = f[2], Y = f[3], x = hold(f[0], X - w, X + w), y = hold(f[1], Y - w, Y + w); c.globalAlpha = .5; k.round('rgba(20,24,44,.6)', X - w - 26, Y - 24, w * 2 + 52, 48, 24); for (const i of [-1, 1]) k.poly('#fff', [X + i * (w + 18), Y], [X + i * (w + 4), Y - 10], [X + i * (w + 4), Y + 10]); c.globalAlpha = .85; k.oval('#fff', x, y, 23, 23); k.oval(pad.pull > .3 ? '#ff5a48' : '#4a8cf0', x, y, 18, 18); c.globalAlpha = 1; };
     return pad;
+  };
+
+  // Round buttons for the other thumb. list: [{ at, name, key, down, up, big, color }]; at is its place, like 'a1' (from the bottom right).
+  S.thumbs = (g, list) => {
+    const el = M.make('div', { className: 'run-pad' }), on = {}, held = new Set();
+    for (const o of list) { const b = M.make('button', { className: `run-button${o.big ? ' big' : ''}`, type: 'button' }, M.make('span', { textContent: o.name }), o.small = M.make('small')); b.style.gridArea = o.at; b.style.setProperty('--c', o.color); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* fine without */ } b.classList.add('down'); o.down?.(); }); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => b.addEventListener(n, () => { if (b.classList.contains('down')) { b.classList.remove('down'); o.up?.(); } })); b.addEventListener('contextmenu', e => e.preventDefault()); on[o.name] = o; o.el = b; el.append(b); }
+    const keys = e => { if (!el.isConnected) { removeEventListener('keydown', keys); removeEventListener('keyup', keys); return; } const o = list.find(o => o.key?.includes(e.key)); if (!o || e.target.matches?.('textarea,input')) return; e.preventDefault(); if (e.type === 'keydown') { if (!held.has(o)) { held.add(o); o.el.classList.add('down'); o.down?.(); } } else { held.delete(o); o.el.classList.remove('down'); o.up?.(); } };
+    addEventListener('keydown', keys); addEventListener('keyup', keys); g.layer.append(el); return { el, on };
   };
 
   /* ---------- items ---------- */

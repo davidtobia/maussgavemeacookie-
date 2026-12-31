@@ -21,10 +21,10 @@
       bar(k, q, text) { const m = g.W / 2, w = Math.min(g.W - 40, 380), x = m - w / 2; k.round('rgba(20,24,44,.55)', x - 4, 66, w + 8, 10, 5); k.round('#f8d038', x, 68, Math.max(6, q * w), 6, 3); k.oval('#fff', x + q * w, 71, 7, 7); k.text(text, m, 100, 28, '#f8d038'); },
       // How to play, for a few seconds, then what just happened.
       words(k, dt, clock, hints) { const m = g.W / 2; pops.forEach((p, i) => { p.t += dt; if (p.t < 1.5) fit(k, p.text, m, 140 + i * 31, 25, p.color); }); if (clock < 3.4) hints.forEach((s, i) => fit(k, s, m, 238 + i * 31, 24)); if (clock < 0) k.text(String(Math.ceil(-clock)), m, 330, 76); },
-      async end(done, score, won = true) { A.el?.remove(); M.sound(won ? 'win' : 'good'); await g.wait(1500); world.close(); g.see = false; g.leave = leave; done(Math.round(hold(score, 0, 100))); }
+      async end(done, score, won = true) { A.el?.remove(); A.thumbs?.el.remove(); M.sound(won ? 'win' : 'good'); await g.wait(1500); world.close(); g.see = false; g.leave = leave; done(Math.round(hold(score, 0, 100))); }
     };
     // Smaller when the screen is too narrow for it.
-    const fit = (k, text, x, y, size, color = '#fff') => { k.c.font = '24px "DotGothic16", monospace'; k.text(text, x, y, Math.min(size, (g.W - 16) / Math.max(1, text.length) / .56), color); };
+    const fit = (k, text, x, y, size, color = '#fff') => { k.c.font = '24px "DotGothic16", monospace'; k.text(text, x, y, Math.min(size, (g.W - 16) / Math.max(1, text.length) / .62), color); };
     return A;
   };
 })();
