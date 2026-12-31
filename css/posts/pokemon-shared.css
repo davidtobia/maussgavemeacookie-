@@ -158,3 +158,21 @@ input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(
 .recap-go .plain { color: #fff; }
 .recap-go button:disabled { opacity: .5; }
 @media (min-width: 700px) { .recap-arrow { display: block; } }
+
+/* Settings: how to rate, and which Pokemon are included. */
+.settings h3 { margin: 1rem 0 .4rem; }
+.settings h2 + h3 { margin-top: 0; }
+.include-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.include-top p { margin: 0; }
+.include { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.2rem), 1fr)); gap: .4rem; }
+.include button { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 0 .5rem; min-height: 52px; padding: .35rem .55rem; border: 2px solid var(--color-border); border-radius: 10px; background: #fff; text-align: left; line-height: 1.2; }
+.include b { grid-row: 1 / 3; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--color-border); border-radius: 6px; font-size: .85rem; }
+.include small { color: var(--color-text-light); font-size: .8rem; }
+.include [aria-pressed=true] { border-color: var(--color-accent); background: #fbeade; }
+.include [aria-pressed=true] b { border-color: var(--color-accent); background: var(--color-accent); color: #fff; }
+.settings .check { display: flex; align-items: center; gap: .5rem; min-height: 44px; margin-top: .5rem; }
+.settings-foot { position: sticky; bottom: -1rem; margin: .6rem -1rem -1rem; padding: .5rem 1rem calc(.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border); background: var(--color-background); }
+.settings-foot button:disabled { opacity: .5; }
+.progress-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: .6rem 0 .3rem; }
+.progress-top h2 { margin: 0; }
+.progress-top button { flex: none; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--color-accent); border-radius: 8px; background: #fff; color: var(--color-accent); font-weight: 600; }

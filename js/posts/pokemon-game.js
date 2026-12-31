@@ -1,4 +1,4 @@
-/* Pokemon game: meet them one at a time in different settings, and catch each in a ball.
+/* Pokemon game: meet them one at a time in different settings, pick each one up, and drop it in a place it loves or hates.
    Ratings go straight into PokemonStore, so the sorter always shows the same choices. */
 (() => {
   const { labels, marks, REGIONS, TYPES, make, icon } = PokemonStore;
@@ -47,7 +47,15 @@
   }
 
   /* ---------- the setting ---------- */
-  function paintScene() { PokemonScenes.paint($('scene'), trip.scene, innerWidth, innerHeight); }
+  // Painted so that its ground line meets their feet, with the places below it.
+  function paintScene() {
+    const feet = innerHeight - Math.max(150, Math.min(300, innerHeight * .31)) - 70, tall = Math.round(feet / .72);
+    PokemonScenes.paint($('scene'), trip.scene, innerWidth, tall);
+    $('scene').style.height = $('scene-old').style.height = tall + 'px';
+    // The ground carries on below the picture, beside the places on a wide screen.
+    const { width, height } = $('scene'), [r, g, b] = $('scene').getContext('2d').getImageData(width >> 1, height - 2, 1, 1).data;
+    $('game').style.background = `rgb(${r} ${g} ${b})`;
+  }
   let motes = [];
   function resetMotes() {
     const { drift } = SCENES[trip.scene];
@@ -140,8 +148,9 @@
     keepTrip();
     const [name, , , types, kind] = POKEMON[id - 1];
     const mon = $('mon'), art = $('art');
-    place(0, 0);
+    letGo();
     mon.classList.remove('ready', 'hop');
+    PokemonPlaces.set(id);
     art.alt = name;
     art.onload = () => { if (current === id) { void mon.offsetWidth; mon.classList.add('ready'); } };
     art.src = '';
@@ -174,26 +183,13 @@
     $('card-family').replaceChildren(...(family.length > 1 ? family.map(small) : []));
   }
   // Character or card: the same Pokemon either way, and the choice is remembered.
-  const looks = document.querySelectorAll('[data-look]');
-  function drawLook() {
-    $('play').classList.toggle('cards', trip.card);
-    looks.forEach(b => b.setAttribute('aria-pressed', (b.dataset.look === 'card') === trip.card));
-  }
-  looks.forEach(b => b.addEventListener('click', () => {
-    trip.card = b.dataset.look === 'card';
-    keepTrip();
-    drawLook();
-  }));
+  const drawLook = () => $('play').classList.toggle('cards', trip.card);
   drawLook();
-  function place(x, y) {
-    $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 30}deg) scale(${Math.max(.4, 1 - Math.max(0, y) / innerHeight * 2)})` : '';
-    $('scene').style.setProperty('--pan', `${Math.max(-10, Math.min(10, -x / 14))}px`);
-  }
   function choose(rating) {
     if (!current) return;
     const id = current;
     current = 0;
-    leaveScreen(rating);
+    leaveScreen(id, rating);
     if (--hintLeft <= 0) $('hint').hidden = true;
     undoList.push([id, marks(state)[id]]);
     if (rating === 'skip') skipped.add(id);
@@ -205,39 +201,25 @@
     $('scene').classList.add('walk');
     show(queue.shift());
   }
-  // A copy flies off, so the next one can step up straight away.
-  // A ball hops up from its button, the Pokemon goes in, and the ball drops back. Passing just fades it away.
-  function leaveScreen(rating) {
-    const art = $('art');
-    if (!$('mon').classList.contains('ready') || calm.matches) return;
-    const box = $('mon').getBoundingClientRect(), wide = $('mon').offsetWidth, tall = $('mon').offsetHeight;
+  // A copy flies into the place that was chosen, so the next one can step up straight away. Passing just fades it away.
+  function leaveScreen(id, rating) {
+    const art = $('art'), ready = $('mon').classList.contains('ready');
+    const box = $('mon').getBoundingClientRect(), wide = $('mon').offsetWidth, tall = $('mon').offsetHeight, from = $('mon').style.transform || 'none';
+    letGo();
+    const to = rating === 'skip' ? null : PokemonPlaces.welcome(id, rating);
+    if (!ready || calm.matches) return;
     const copy = trip.card ? $('card').cloneNode(true) : make('img', { src: art.src, alt: '' });
     copy.classList.add('gone');
     copy.setAttribute('aria-hidden', 'true');
     copy.style.cssText += `;width:${wide}px;height:${tall}px;left:${box.x + (box.width - wide) / 2}px;top:${box.y + (box.height - tall) / 2}px`;
-    $('field').append(copy);
-    if (rating === 'skip') {
-      copy.animate({ transform: ['none', 'translateY(-12%) scale(.8)'], opacity: [1, 0] }, { duration: 220, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
+    document.body.append(copy);
+    const [, turn = '', size = 'scale(1)'] = from.match(/(rotate\(.*?\)) (scale\(.*?\))/) || [], now = `${turn} ${size}`;
+    if (!to) {
+      copy.animate({ transform: [now, 'translateY(-12%) scale(.8)'], opacity: [1, 0] }, { duration: 220, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
       return;
     }
-    const button = $('choices').querySelector(`[data-rate=${rating}]`), slot = button.getBoundingClientRect();
-    const ball = button.cloneNode(true), dx = box.x + box.width / 2 - slot.x - slot.width / 2, dy = Math.min(-90, box.y + box.height * .55 - slot.y - slot.height / 2);
-    ball.className = 'ball thrown';
-    ball.setAttribute('aria-hidden', 'true');
-    ball.tabIndex = -1;
-    ball.style.cssText = `left:${slot.x}px;top:${slot.y}px;width:${slot.width}px;height:${slot.height}px`;
-    document.body.append(ball);
-    ball.animate([
-      { transform: 'none', easing: 'ease-out' },
-      { transform: `translate(${dx}px, ${dy}px) rotate(-300deg) scale(1.15)`, offset: .26 },
-      { transform: `translate(${dx}px, ${dy}px) rotate(-360deg) scale(1.25)`, offset: .52, easing: 'ease-in' },
-      { transform: 'rotate(-720deg)' }
-    ], { duration: 620 }).finished.then(() => {
-      ball.remove();
-      button.animate({ transform: ['rotate(-16deg)', 'rotate(13deg)', 'rotate(-7deg)', 'none'] }, { duration: 260 });
-    });
-    const to = `translate(${slot.x + slot.width / 2 + dx - box.x - box.width / 2}px, ${slot.y + slot.height / 2 + dy - box.y - box.height / 2}px) scale(.05)`;
-    copy.animate([{ transform: 'none', filter: 'none' }, { transform: 'none', filter: 'brightness(0) invert(1)', offset: .45 }, { transform: to, filter: 'brightness(0) invert(1)' }], { duration: 310, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
+    const x = to.x - box.x - box.width / 2, y = to.y - box.y - box.height / 2, s = to.size / wide;
+    copy.animate([{ transform: `translate(0px, 0px) ${now}` }, { transform: `translate(${x}px, ${y}px) rotate(${x < 0 ? -20 : 20}deg) scale(${s})` }], { duration: 190, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
   }
   function undo() {
     if (!undoList.length) return;
@@ -246,36 +228,69 @@
     if (!skipped.delete(id)) change(s => { if (before) marks(s)[id] = before; else delete marks(s)[id]; });
     trip.met = trip.met.filter(n => n !== id);
     keepTrip();
+    PokemonPlaces.forget(id);
     show(id);
   }
 
-  /* ---------- dragging onto a ball ---------- */
-  let drag = null;
+  /* ---------- picking one up ----------
+     It hangs from the finger and wriggles. Only where it is put down counts, never how fast it was moved. */
+  let held = null;
   $('field').addEventListener('pointerdown', e => {
-    if (!current || drag || e.button) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    $('field').setPointerCapture(e.pointerId);
+    if (!current || held || e.button || !$('mon').classList.contains('ready')) return;
+    const box = $('mon').getBoundingClientRect(), x = e.clientX - box.x, y = e.clientY - box.y;
+    if (x < -12 || y < -12 || x > box.width + 12 || y > box.height + 12) return;
+    held = { id: e.pointerId, x: e.clientX, y: e.clientY, toX: e.clientX, toY: e.clientY, atX: e.clientX, atY: e.clientY, turn: 0, spin: 0, size: 1, moved: 0, over: null };
+    try { $('field').setPointerCapture(e.pointerId); } catch { /* the finger is already gone */ }
+    $('mon').style.transition = '';
+    $('mon').style.transformOrigin = `${x}px ${y}px`;
+    $('mon').classList.remove('hop');
+    $('mon').classList.add('held');
+    $('play').classList.add('holding');
+    PokemonPlaces.hurry();
+    requestAnimationFrame(swing);
   });
   $('field').addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.id || !current) return;
-    place(e.clientX - drag.x, (e.clientY - drag.y) * 0.8);
-    lightUp(ballUnder(e.clientX, e.clientY));
+    if (!held || e.pointerId !== held.id) return;
+    held.toX = e.clientX;
+    held.toY = e.clientY;
+    held.moved = Math.max(held.moved, Math.hypot(e.clientX - held.x, e.clientY - held.y));
   });
+  function swing() {
+    if (!held) return;
+    const h = held, was = h.atX, top = $('choices').getBoundingClientRect().top;
+    h.atX += (h.toX - h.atX) * .55;
+    h.atY += (h.toY - h.atY) * .55;
+    h.spin = (h.spin - (h.atX - was) * .16 - h.turn * .09) * .86;   // a pendulum
+    h.turn = Math.max(-38, Math.min(38, h.turn + h.spin));
+    const small = trip.card ? .42 : .6, near = Math.max(0, Math.min(1, 1 - (top + 20 - h.atY) / 150));
+    h.size += (1.05 - (1.05 - small) * near - h.size) * .3;
+    $('mon').style.transform = `translate(${h.atX - h.x}px, ${h.atY - h.y}px) rotate(${h.turn.toFixed(2)}deg) scale(${h.size.toFixed(3)})`;
+    const over = h.moved > 24 ? PokemonPlaces.under(h.toX, h.toY) : null;
+    if (over !== h.over) { h.over = over; PokemonPlaces.near(over); const feel = PokemonPlaces.feels(over); $('mon').classList.toggle('glad', feel === 'glad'); $('mon').classList.toggle('upset', feel === 'upset'); }
+    requestAnimationFrame(swing);
+  }
+  function letGo() {
+    held = null;
+    PokemonPlaces.near(null);
+    $('mon').classList.remove('held', 'glad', 'upset');
+    $('play').classList.remove('holding');
+    $('mon').style.transition = $('mon').style.transform = $('mon').style.transformOrigin = '';
+  }
+  // Anywhere else, it lands back where it stood.
+  function putBack() {
+    const origin = $('mon').style.transformOrigin;
+    letGo();
+    $('mon').style.transformOrigin = origin;
+    $('mon').style.transition = 'transform .3s cubic-bezier(.3, 1.4, .5, 1)';
+    void $('mon').offsetWidth;
+    $('mon').classList.add('hop');
+  }
   $('field').addEventListener('pointerup', e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag = null;
-    lightUp(null);
-    const ball = Math.hypot(dx, dy) > 30 && ballUnder(e.clientX, e.clientY);
-    if (ball) return choose(ball.dataset.rate);
-    place(0, 0);
-    if (Math.hypot(dx, dy) < 8) {
-      $('mon').classList.remove('hop');
-      void $('mon').offsetWidth;
-      $('mon').classList.add('hop');
-    }
+    if (!held || e.pointerId !== held.id) return;
+    const place = held.moved > 24 && PokemonPlaces.under(e.clientX, e.clientY);
+    if (place) choose(place); else putBack();
   });
-  $('field').addEventListener('pointercancel', () => { drag = null; lightUp(null); place(0, 0); });
+  $('field').addEventListener('pointercancel', e => { if (held && e.pointerId === held.id) putBack(); });
   function onPress(b, r) {
     let pressed = false, lifted = -1e4;
     b.addEventListener('pointerdown', () => { pressed = true; });
@@ -292,16 +307,8 @@
   }
   onPress($('pass'), 'skip');
   function drawChoices() {
-    const options = tiered() ? Object.keys(labels(state)) : ['down', 'meh', 'up'];
-    $('choices').classList.toggle('tiers', tiered());
-    $('choices').replaceChildren(...options.map(r => {
-      const b = make('button', { type: 'button', className: 'ball' }, make('span', {}, icon(r)));
-      b.dataset.rate = r;
-      b.setAttribute('aria-label', labels(state)[r]);
-      // Phones can drop the click of a tap that follows a fast swipe, so act when the finger lifts.
-      onPress(b, r);
-      return b;
-    }));
+    PokemonPlaces.build($('choices'), { state, press: onPress });
+    if (current) PokemonPlaces.set(current);
   }
   // Shown above the buttons until this many choices have been made.
   function hint(text, choices) {
@@ -309,14 +316,6 @@
     $('hint').hidden = false;
     hintLeft = choices;
   }
-  // In tiers, the button nearest a finger that has reached the row.
-  function ballUnder(x, y) {
-    const buttons = [...$('choices').children];
-    if (y < buttons[0].getBoundingClientRect().top - 24) return null;
-    const away = b => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x); };
-    return buttons.reduce((a, b) => away(b) < away(a) ? b : a);
-  }
-  const lightUp = target => [...$('choices').children].forEach(b => b.classList.toggle('over', b === target));
   $('undo').addEventListener('click', undo);
   addEventListener('keydown', e => {
     if (!playing || document.querySelector('dialog[open]')) return;
@@ -397,7 +396,7 @@
     const open = new Set(waiting());
     queue = queue.filter(id => open.has(id));
     if (!current) return;
-    if (open.has(current)) { place(0, 0); show(current); } else if (queue.length) show(queue.shift()); else travel();
+    if (open.has(current)) show(current); else if (queue.length) show(queue.shift()); else travel();
   }
   document.querySelectorAll('[data-scale]').forEach(b => b.addEventListener('click', () => setScale(b.dataset.scale)));
   $('again').addEventListener('change', e => { trip.again = e.target.checked; trip.met = []; keepTrip(); drawGo(); });
@@ -405,7 +404,7 @@
   const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
   const stayed = () => { try { return sessionStorage.getItem('pokemon-game-playing') === '1'; } catch { return false; } };
   function howTo() {
-    hint('Tap a ball, or drag the Pok\u00e9mon onto one', 2);
+    hint('Drag the Pok\u00e9mon to a place, or tap one', 2);
   }
   function openPlay() {
     playing = true;
@@ -516,8 +515,21 @@
   }
   $('see').addEventListener('click', () => {
     state = PokemonStore.load();
-    PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: playGen });
+    PokemonProgress.open({ main: 'Back to game', state, change: edit => { change(edit); recheck(); return state; }, pick: playGen, settings: redraw => openSettings(() => redraw(state)) });
   });
+  function openSettings(done = () => {}) {
+    state = PokemonStore.load();
+    PokemonSettings.open({ state, game: { again: trip.again, card: trip.card }, apply: ({ scale, by, gens, games, again, card }) => {
+      change(s => Object.assign(s, { by, gens, games }));
+      if (again !== trip.again) { trip.again = again; trip.met = []; }
+      trip.card = card;
+      keepTrip();
+      drawLook();
+      if (state.scale !== scale) setScale(scale); else recheck();
+      done();
+    } });
+  }
+  $('settings').addEventListener('click', () => openSettings());
 
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });

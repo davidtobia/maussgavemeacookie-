@@ -258,7 +258,12 @@
       setPicked([n]);
       if (!left()) { view = 'all'; refreshAll(); }
       scrollTo(0, 0);
-    } }).addEventListener('close', closeSoon);
+    }, settings: redraw => PokemonSettings.open({ state, apply: ({ scale, by, gens, games }) => {
+      Object.assign(state, { scale, by, gens, games });
+      refreshAll();
+      save();
+      redraw(state);
+    } }) }).addEventListener('close', closeSoon);
   }
   $('see-results').addEventListener('click', () => seeProgress('sorted'));
   $('see-progress').addEventListener('click', () => seeProgress('sorted'));

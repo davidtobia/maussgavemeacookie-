@@ -74,8 +74,9 @@ const PokemonProgress = (() => {
   let screen = null;
   // tab: which part to start on. just: a generation finished a moment ago. pick(n): go to a generation.
   // state: the page's progress. change(edit): the page applies an edit, saves it, and returns its progress.
-  function open({ tab = 'sorted', just = 0, pick, main, state, change }) {
-    const pool = inPacks(state), pack = PokemonStore.packName(state);
+  // settings(redraw): the page opens Settings, and hands its progress to redraw once something has changed.
+  function open({ tab = 'sorted', just = 0, pick, main, state, change, settings }) {
+    let pool = inPacks(state), pack = PokemonStore.packName(state);
     let done, count;
     const title = make('h2'), panel = make('div', { className: 'progress-panel' });
     const d = screen = make('dialog', { className: 'progress-screen' });
@@ -113,7 +114,8 @@ const PokemonProgress = (() => {
       foot.replaceChildren(...(next ? [button(main, 'wide-button', () => d.close()), button(`Next: Generation ${next}`, 'main-button', () => go(next))]
         : [button(main, 'main-button', () => d.close())]));
     }
-    d.append(tabs, title, panel, cards, save, share, foot);
+    const set = button('Settings', '', () => settings(now => { state = now; pool = inPacks(state); pack = PokemonStore.packName(state); draw(); }));
+    d.append(tabs, make('div', { className: 'progress-top' }, title, set), panel, cards, save, share, foot);
 
     /* Categories: naming, and moving Pokemon between them. */
     function name(id) {
