@@ -178,8 +178,8 @@ header { padding: calc(50px + env(safe-area-inset-top)) 0 0; }
 @keyframes point { 50% { transform: translateX(4px); } }
 #welcome-text small { font-size: .72em; color: var(--color-text-light); text-shadow: none; }
 #welcome .music { background: linear-gradient(rgb(255 255 255 / .14) 50%, transparent 50%) padding-box, #5078b0 padding-box; color: #fff; box-shadow: inset 0 2px rgb(255 255 255 / .4), inset 0 -4px rgb(0 0 0 / .22); }
-@media (max-height: 620px) { #welcome-text button, #welcome-text a { min-height: 52px; } #welcome .music { bottom: calc(12.9rem + env(safe-area-inset-bottom)); } }
-@media (min-width: 700px) and (min-height: 560px) { #welcome-text > div { width: min(100%, 62rem); } }
+@media (max-height: 620px) { #welcome-text button, #welcome-text a { min-height: 52px; } #welcome .music { bottom: calc(16.6rem + env(safe-area-inset-bottom)); } }
+@media (min-width: 700px) and (min-height: 560px) { #welcome-text > div { width: min(100%, 48rem); } }
 @media (prefers-reduced-motion: reduce) { #welcome-text button::before { animation: none; } }
 
 /* ---------- the sorter: a storage box for each group ---------- */
@@ -359,3 +359,7 @@ body:not(.table) #customize, .table .order-part .small-switch { display: none; }
 .card-family:empty { display: none; }
 #mon .card dl { white-space: nowrap; }
 @media (max-height: 640px) { .cards #mon .card-family { display: none; } #mon .card { padding: .3rem .5rem .2rem; } #mon .card dl { margin-top: .2rem; font-size: .8rem; } }
+
+a.link-button { display: grid; place-items: center; text-decoration: none; }
+a.link-button:hover { color: #fff; }
+@media (max-height: 520px) and (min-width: 560px) { #welcome-text > div { grid-template-columns: 1fr 1fr; width: min(100%, 44rem); } #welcome .music { bottom: auto; top: 1rem; } }

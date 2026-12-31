@@ -182,3 +182,38 @@
 @media (max-height: 520px) and (orientation: landscape) { .game-hearts, .game-eights { flex-direction: row; } .game-hearts .hand, .game-eights .hand { width: 46%; border-top: 0; border-left: 4px solid #181a22; } .seat img { width: 40px; height: 40px; } }
 /* On a phone on its side, the menu makes way for the game. Back is still at the top. */
 @media (max-height: 520px) and (orientation: landscape) { .minis-page.inside { --dock: 0px; } .minis-page.inside .dock { display: none; } }
+
+/* ---------- party ---------- */
+.game-party { background: var(--stripes); }
+.game-party .ask { padding-top: .6rem; }
+.game-party .panel .plain { color: #f8d038; }
+.race, .race-back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.race { touch-action: none; }
+.race-pick { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 5px; align-content: start; width: 100%; max-width: 46rem; margin: 0 auto; padding: 4px .5rem .5rem; }
+.race-pick .who { height: 96px; }
+.race-pick .who[aria-pressed=true] { background: #fff0c8; box-shadow: 0 0 0 3px #e04848; }
+.race-card { position: absolute; z-index: 2; left: 50%; top: 50%; width: min(92%, 25rem); padding: .4rem .7rem .7rem; border: 8px solid transparent; border-image: var(--window) 4 fill / 8px; color: var(--color-text); transform: translate(-50%, -50%); }
+.race-card h2 { margin: 0 0 .3rem; color: var(--color-text) !important; font-size: 1.7rem; text-shadow: var(--under) !important; }
+.race-card p { margin: 0 0 .6rem; font-size: 1.1rem; line-height: 1.3; }
+.race-card .main-button { position: static; }
+.race-card .plain { margin-top: .5rem; }
+.standing { display: flex; align-items: center; gap: .5rem; padding: .15rem 0; border-bottom: 2px solid #d8dce4; }
+.standing img { width: 52px; height: 52px; }
+.standing strong { flex: 1; min-width: 0; line-height: 1.1; }
+.standing.you { background: #fff0c8; }
+.counter { justify-content: center; }
+.counter .small-button.square { flex: 0 0 56px; min-height: 56px; }
+.counter strong { min-width: 5rem; font-size: 2.6rem; text-align: center; }
+.ask.over { position: relative; }
+.podium { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 0 .5rem; }
+.stand { flex: 0 1 9rem; display: grid; justify-items: center; }
+.stand img { width: 100%; height: clamp(44px, 24dvh - 62px, 170px); margin-bottom: -6px; }
+.stand > div { width: 100%; display: grid; align-content: start; justify-items: center; border: 4px solid var(--ink); border-bottom: 0; background: linear-gradient(rgb(255 255 255 / .25) 12px, transparent 12px), var(--k); color: #fff; text-shadow: var(--under-dark); }
+.stand b { font-size: 2rem; line-height: 1.2; }
+.s1 { --k: #e0b020; } .s2 { --k: #9aa4b8; } .s3 { --k: #b87840; }
+.s1 > div { height: 17dvh; } .s2 > div { height: 12dvh; } .s3 > div { height: 9dvh; }
+.mini-body > .panel { position: relative; }
+.mini-body > .panel > * { max-width: 40rem; margin-inline: auto; }
+.mini-body > .panel .main-button { position: static; }
+@media (max-height: 520px) and (orientation: landscape) { .pages-page .mini-body > .panel { width: 100%; display: flex; gap: .5rem; border-left: 0; border-top: 4px solid #181a22; } .game-guess > .who-panel { width: 38% !important; display: block !important; } .race-card { max-height: 96%; overflow-y: auto; } .standing img { width: 32px; height: 32px; } }
+@media (max-width: 360px) { .fan img { width: 42px; height: 42px; margin-right: -22px; } .fan { padding-right: 22px; } .standing img { width: 40px; height: 40px; } }

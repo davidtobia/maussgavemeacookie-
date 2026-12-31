@@ -453,12 +453,21 @@
     $('start').hidden = !trip.system;
     drawStart();
   }
-  $('leave').addEventListener('click', () => { fresh(false); openStart(); });
+  $('leave').addEventListener('click', () => { fresh(false); openStart(); invite(); });
+  // Asked once, on the way out of a game, when there are enough thumbs up for a starter deck.
+  function invite() {
+    const KEY = 'pokemon-minis-asked', liked = Object.values(marks(state)).filter(m => ['up', 'S', 'A'].includes(m)).length;
+    try { if (state.decks || liked < 8 || localStorage.getItem(KEY)) return; localStorage.setItem(KEY, '1'); } catch { return; }
+    const go = (label, className, href) => make('a', { href, className, textContent: label });
+    const d = PokemonStore.dialog('Try the Mini Game Center?', make('p', { textContent: 'Make a starter deck of 8 Pok\u00e9mon to unlock games, or look around first.' }),
+      go('Make a starter deck', 'main-button link-button', 'minis.html#deck'), go('Browse', 'wide-button link-button', 'minis.html'), PokemonStore.button('Not now', 'plain wide', () => d.close()));
+  }
   $('finish-more').addEventListener('click', () => {
     const next = PokemonProgress.nextGen(state);
     if (state.by === 'gen' && !waiting().length && next) change(s => { s.gens = [next]; });   // start on one with someone left to sort
     fresh(false);
     openStart();
+    invite();
   });
   function finish() {
     PokemonCount('game finished');
