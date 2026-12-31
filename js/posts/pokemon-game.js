@@ -1,4 +1,4 @@
-/* Pokemon game: meet them one at a time in different settings, and swipe.
+/* Pokemon game: meet them one at a time in different settings, and catch each in a ball.
    Ratings go straight into PokemonStore, so the sorter always shows the same choices. */
 (() => {
   const { labels, marks, REGIONS, TYPES, make, icon } = PokemonStore;
@@ -186,11 +186,8 @@
   }));
   drawLook();
   function place(x, y) {
-    $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 22}deg)` : '';
+    $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 30}deg) scale(${Math.max(.4, 1 - Math.max(0, y) / innerHeight * 2)})` : '';
     $('scene').style.setProperty('--pan', `${Math.max(-10, Math.min(10, -x / 14))}px`);
-    if (tiered()) return;
-    $('stamp-up').style.opacity = Math.max(0, Math.min(1, (x - 25) / 65));
-    $('stamp-down').style.opacity = Math.max(0, Math.min(1, (-x - 25) / 65));
   }
   function choose(rating) {
     if (!current) return;
@@ -209,21 +206,38 @@
     show(queue.shift());
   }
   // A copy flies off, so the next one can step up straight away.
+  // A ball hops up from its button, the Pokemon goes in, and the ball drops back. Passing just fades it away.
   function leaveScreen(rating) {
     const art = $('art');
-    if (!$('mon').classList.contains('ready')) return;
+    if (!$('mon').classList.contains('ready') || calm.matches) return;
     const box = $('mon').getBoundingClientRect(), wide = $('mon').offsetWidth, tall = $('mon').offsetHeight;
     const copy = trip.card ? $('card').cloneNode(true) : make('img', { src: art.src, alt: '' });
     copy.classList.add('gone');
     copy.setAttribute('aria-hidden', 'true');
-    copy.style.cssText += `;width:${wide}px;height:${tall}px;left:${box.x + (box.width - wide) / 2}px;top:${box.y + (box.height - tall) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
+    copy.style.cssText += `;width:${wide}px;height:${tall}px;left:${box.x + (box.width - wide) / 2}px;top:${box.y + (box.height - tall) / 2}px`;
     $('field').append(copy);
-    void copy.offsetWidth;
-    const slot = tiered() && rating !== 'skip' && $('choices').querySelector(`[data-rate=${rating}]`).getBoundingClientRect();
-    if (slot) copy.style.transform = `translate(${slot.x + slot.width / 2 - box.x - box.width / 2}px, ${slot.y + slot.height / 2 - box.y - box.height / 2}px) scale(.1)`;
-    else copy.style.transform = rating === 'up' ? 'translateX(110vw) rotate(24deg)' : rating === 'down' ? 'translateX(-110vw) rotate(-24deg)' : 'translateY(-18%) scale(.45)';
-    copy.style.opacity = rating === 'up' || rating === 'down' ? 0.9 : slot ? 0.4 : 0;
-    setTimeout(() => copy.remove(), 420);
+    if (rating === 'skip') {
+      copy.animate({ transform: ['none', 'translateY(-12%) scale(.8)'], opacity: [1, 0] }, { duration: 220, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
+      return;
+    }
+    const button = $('choices').querySelector(`[data-rate=${rating}]`), slot = button.getBoundingClientRect();
+    const ball = button.cloneNode(true), dx = box.x + box.width / 2 - slot.x - slot.width / 2, dy = Math.min(-90, box.y + box.height * .55 - slot.y - slot.height / 2);
+    ball.className = 'ball thrown';
+    ball.setAttribute('aria-hidden', 'true');
+    ball.tabIndex = -1;
+    ball.style.cssText = `left:${slot.x}px;top:${slot.y}px;width:${slot.width}px;height:${slot.height}px`;
+    document.body.append(ball);
+    ball.animate([
+      { transform: 'none', easing: 'ease-out' },
+      { transform: `translate(${dx}px, ${dy}px) rotate(-300deg) scale(1.15)`, offset: .26 },
+      { transform: `translate(${dx}px, ${dy}px) rotate(-360deg) scale(1.25)`, offset: .52, easing: 'ease-in' },
+      { transform: 'rotate(-720deg)' }
+    ], { duration: 620 }).finished.then(() => {
+      ball.remove();
+      button.animate({ transform: ['rotate(-16deg)', 'rotate(13deg)', 'rotate(-7deg)', 'none'] }, { duration: 260 });
+    });
+    const to = `translate(${slot.x + slot.width / 2 + dx - box.x - box.width / 2}px, ${slot.y + slot.height / 2 + dy - box.y - box.height / 2}px) scale(.05)`;
+    copy.animate([{ transform: 'none', filter: 'none' }, { transform: 'none', filter: 'brightness(0) invert(1)', offset: .45 }, { transform: to, filter: 'brightness(0) invert(1)' }], { duration: 310, easing: 'ease-in', fill: 'both' }).finished.then(() => copy.remove());
   }
   function undo() {
     if (!undoList.length) return;
@@ -235,26 +249,25 @@
     show(id);
   }
 
-  /* ---------- swiping ---------- */
+  /* ---------- dragging onto a ball ---------- */
   let drag = null;
   $('field').addEventListener('pointerdown', e => {
     if (!current || drag || e.button) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
     $('field').setPointerCapture(e.pointerId);
   });
   $('field').addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id || !current) return;
-    place(e.clientX - drag.x, (e.clientY - drag.y) * (tiered() ? 0.8 : 0.35));
-    if (tiered()) lightUp(tierUnder(e.clientX, e.clientY));
+    place(e.clientX - drag.x, (e.clientY - drag.y) * 0.8);
+    lightUp(ballUnder(e.clientX, e.clientY));
   });
   $('field').addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, speed = Math.abs(dx) / Math.max(1, e.timeStamp - drag.t);
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     drag = null;
     lightUp(null);
-    const tier = Math.hypot(dx, dy) > 30 && tierUnder(e.clientX, e.clientY);
-    if (tier) return choose(tier.dataset.rate);
-    if (!tiered() && Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 90 || (Math.abs(dx) > 35 && speed > 0.45))) return choose(dx > 0 ? 'up' : 'down');
+    const ball = Math.hypot(dx, dy) > 30 && ballUnder(e.clientX, e.clientY);
+    if (ball) return choose(ball.dataset.rate);
     place(0, 0);
     if (Math.hypot(dx, dy) < 8) {
       $('mon').classList.remove('hop');
@@ -263,26 +276,30 @@
     }
   });
   $('field').addEventListener('pointercancel', () => { drag = null; lightUp(null); place(0, 0); });
+  function onPress(b, r) {
+    let pressed = false, lifted = -1e4;
+    b.addEventListener('pointerdown', () => { pressed = true; });
+    b.addEventListener('pointercancel', () => { pressed = false; });
+    b.addEventListener('pointerup', e => {
+      const { left, right, top, bottom } = b.getBoundingClientRect();
+      const inside = e.clientX >= left - 8 && e.clientX <= right + 8 && e.clientY >= top - 8 && e.clientY <= bottom + 8;
+      if (!pressed || e.button || !inside) return;
+      pressed = false;
+      lifted = e.timeStamp;
+      choose(r);
+    });
+    b.addEventListener('click', e => { if (e.timeStamp - lifted > 500) choose(r); });
+  }
+  onPress($('pass'), 'skip');
   function drawChoices() {
-    const options = tiered() ? [...Object.keys(labels(state)), 'skip'] : ['down', 'meh', 'up'];
+    const options = tiered() ? Object.keys(labels(state)) : ['down', 'meh', 'up'];
     $('choices').classList.toggle('tiers', tiered());
     $('choices').replaceChildren(...options.map(r => {
-      const b = make('button', { type: 'button' }, r === 'meh' || r === 'skip' ? 'Pass' : icon(r));
+      const b = make('button', { type: 'button', className: 'ball' }, make('span', {}, icon(r)));
       b.dataset.rate = r;
-      if (r !== 'meh' && r !== 'skip') b.setAttribute('aria-label', labels(state)[r]);
+      b.setAttribute('aria-label', labels(state)[r]);
       // Phones can drop the click of a tap that follows a fast swipe, so act when the finger lifts.
-      let pressed = false, lifted = -1e4;
-      b.addEventListener('pointerdown', () => { pressed = true; });
-      b.addEventListener('pointercancel', () => { pressed = false; });
-      b.addEventListener('pointerup', e => {
-        const { left, right, top, bottom } = b.getBoundingClientRect();
-        const inside = e.clientX >= left - 8 && e.clientX <= right + 8 && e.clientY >= top - 8 && e.clientY <= bottom + 8;
-        if (!pressed || e.button || !inside) return;
-        pressed = false;
-        lifted = e.timeStamp;
-        choose(r);
-      });
-      b.addEventListener('click', e => { if (e.timeStamp - lifted > 500) choose(r); });
+      onPress(b, r);
       return b;
     }));
   }
@@ -293,14 +310,13 @@
     hintLeft = choices;
   }
   // In tiers, the button nearest a finger that has reached the row.
-  function tierUnder(x, y) {
+  function ballUnder(x, y) {
     const buttons = [...$('choices').children];
-    if (!tiered() || y < buttons[0].getBoundingClientRect().top - 24) return null;
+    if (y < buttons[0].getBoundingClientRect().top - 24) return null;
     const away = b => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x); };
     return buttons.reduce((a, b) => away(b) < away(a) ? b : a);
   }
   const lightUp = target => [...$('choices').children].forEach(b => b.classList.toggle('over', b === target));
-  ['up', 'down'].forEach(r => $('stamp-' + r).append(icon(r)));
   $('undo').addEventListener('click', undo);
   addEventListener('keydown', e => {
     if (!playing || document.querySelector('dialog[open]')) return;
@@ -389,8 +405,7 @@
   const stay = on => { try { sessionStorage.setItem('pokemon-game-playing', on ? '1' : ''); } catch { /* starts at the packs */ } };
   const stayed = () => { try { return sessionStorage.getItem('pokemon-game-playing') === '1'; } catch { return false; } };
   function howTo() {
-    if (tiered()) hint('Tap a tier, or drag the Pok\u00e9mon onto one', 2);
-    else hint('Swipe right for thumbs up, left for thumbs down', 2);
+    hint('Tap a ball, or drag the Pok\u00e9mon onto one', 2);
   }
   function openPlay() {
     playing = true;

@@ -13,14 +13,14 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 #field { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #mon { --size: min(82vw, 42dvh, 420px); position: absolute; left: 50%; top: calc(73dvh - var(--size)); width: var(--size); height: var(--size); margin-left: calc(var(--size) / -2); }
 #mon img { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 95%; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
-#mon.ready img { opacity: 1; animation: appear .5s ease-out, breathe 3.2s .5s ease-in-out infinite; }
+#mon.ready img { opacity: 1; animation: appear .45s .2s ease-out backwards, breathe 3.2s .65s ease-in-out infinite; }
 #mon.hop img { animation: hop .4s ease-out; }
 .shadow { position: absolute; left: 16%; right: 16%; bottom: 1%; height: 9%; border-radius: 50%; background: rgb(10 6 24 / .38); filter: blur(4px); opacity: 0; transition: opacity .3s; }
 #mon.ready .shadow { opacity: 1; }
 @keyframes appear { 0% { opacity: 0; transform: translateY(14%) scale(.55); filter: brightness(0); } 55% { opacity: 1; transform: translateY(-3%) scale(1.03); filter: brightness(0); } 100% { opacity: 1; transform: none; filter: none; } }
 @keyframes breathe { 50% { transform: scale(1.012, .985); } }
 @keyframes hop { 40% { transform: translateY(-11%) scale(.98, 1.03); } }
-.gone { position: fixed; z-index: 1; pointer-events: none; transition: transform .38s ease-in, opacity .38s ease-in; }
+.gone { position: fixed; z-index: 1; pointer-events: none; }
 
 /* Shown as a card instead: it fills the space between the bar and the buttons, and swipes the same way. */
 .card { display: none; }
@@ -30,7 +30,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 .cards .card { display: flex; }
 .cards #hint { margin-bottom: 1.1rem; }
 .cards #mon .card { visibility: hidden; }
-.cards #mon.ready .card { visibility: visible; animation: deal .3s ease-out; }
+.cards #mon.ready .card { visibility: visible; animation: deal .3s .2s ease-out backwards; }
 @keyframes deal { from { opacity: 0; transform: translateY(6%) scale(.94); } }
 .card-art { flex: 1; min-height: 0; margin: -.5rem -.8rem .35rem; background: color-mix(in srgb, var(--type) 24%, #faf6ef); }
 .card .card-art img { width: 100%; height: 100%; object-fit: contain; opacity: 1; animation: none; }
@@ -42,15 +42,11 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: n
 .card dd { margin: 0; text-align: right; }
 .card-family { display: flex; justify-content: center; flex-wrap: wrap; height: 48px; overflow: hidden; }
 .card-family i { width: 48px; height: 48px; background: url(../../posts/pokemon-sorter/icons.webp?v=2) 0 0 / 1536px auto no-repeat; }
-.looks { display: flex; justify-content: center; gap: .5rem; margin-bottom: .7rem; }
+.looks { display: flex; justify-content: center; gap: .4rem; margin-bottom: .7rem; }
 .look { pointer-events: auto; display: flex; padding: 3px; border-radius: 12px; background: rgb(20 14 36 / .78); }
 .look button { min-height: 36px; padding: 0 clamp(.4rem, 2.3vw, .9rem); border: 0; border-radius: 9px; background: none; color: #fff; font-size: clamp(.78rem, 3.5vw, .9rem); font-weight: 600; }
 .look button[aria-pressed=true] { background: #faf6ef; color: var(--color-text); }
 
-.stamp { position: absolute; top: 40dvh; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; border: 4px solid #fff; opacity: 0; pointer-events: none; }
-.stamp svg { width: 46px; fill: #fff; }
-#stamp-up { right: 6vw; background: var(--up); }
-#stamp-down { left: 6vw; background: var(--down); }
 
 header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-area-inset-top)) .75rem 0; pointer-events: none; }
 .top-bar { display: flex; gap: .4rem; max-width: 36rem; margin: 0 auto; pointer-events: auto; }
@@ -82,16 +78,20 @@ header { position: absolute; inset: 0 0 auto; padding: calc(.6rem + env(safe-are
 .types span { padding: .1rem .7rem; border-radius: 99px; color: #fff; font-size: .8rem; font-weight: 600; }
 
 footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(safe-area-inset-bottom)); pointer-events: none; }
-#hint { width: fit-content; margin: 0 auto .7rem; padding: .35rem .9rem; border-radius: 99px; background: rgb(20 14 36 / .78); color: #fff; font-size: .85rem; }
-.choices { display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
-.choices button { pointer-events: auto; width: 76px; height: 76px; display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; color: #fff; font-weight: 700; touch-action: manipulation; }
+#hint { width: fit-content; margin: 0 auto .7rem; padding: .35rem .8rem; white-space: nowrap; border-radius: 99px; background: rgb(20 14 36 / .78); color: #fff; font-size: clamp(.74rem, 3.4vw, .85rem); }
+.choices { --ball: 84px; display: flex; justify-content: center; align-items: center; gap: 1.1rem; }
+.choices.tiers { --ball: min(14.6vw, 72px); gap: min(1.2vw, 8px); margin: 0 -.5rem; }
+.ball { flex: none; display: grid; place-items: center; width: var(--ball); height: var(--ball); padding: 0; border: 3px solid #1c1a22; border-radius: 50%; background: radial-gradient(circle at 34% 20%, rgb(255 255 255 / .55), transparent 26%), linear-gradient(var(--c) 45%, #1c1a22 45% 55%, #f6f1e8 55%); box-shadow: 0 4px 10px rgb(10 6 24 / .45); touch-action: manipulation; }
+.choices button { pointer-events: auto; transition: transform .12s; }
 .choices button:active { transform: scale(.92); }
-.choices svg { width: 34px; fill: #fff; }
-.choices [data-rate=up] { background: var(--up); } .choices [data-rate=meh] { background: var(--meh); width: 66px; height: 66px; } .choices [data-rate=down] { background: var(--down); }
-.choices.tiers { gap: 5px; margin: 0 -.4rem; }
-.choices.tiers button { flex: 1; min-width: 0; max-width: 72px; width: auto; height: 60px; border-width: 3px; border-radius: 14px; background: var(--c); font-size: 1.5rem; transition: transform .12s; }
-.choices.tiers [data-rate=skip] { --c: rgb(20 14 36 / .85); font-size: .85rem; }
-.choices.tiers .over { transform: translateY(-14px) scale(1.18); }
+.ball span { display: grid; place-items: center; width: 60%; height: 60%; border: 3px solid #1c1a22; border-radius: 50%; background: #fff; color: var(--c); font-size: 1.35rem; }
+.tiers .ball span { width: 66%; height: 66%; font-size: min(5.6vw, 1.6rem); }
+.ball svg { width: 64%; fill: var(--c); }
+.ball[data-rate=up] { --c: var(--up); } .ball[data-rate=meh] { --c: #8d6f0c; } .ball[data-rate=down] { --c: #b02a2a; }
+#pass { pointer-events: auto; padding: 0 clamp(.55rem, 3vw, 1rem); border: 0; border-radius: 12px; background: rgb(20 14 36 / .78); color: #fff; font-size: clamp(.78rem, 3.5vw, .9rem); font-weight: 600; touch-action: manipulation; }
+#pass:active { background: #14102a; }
+.choices .over { transform: translateY(-14px) scale(1.2); }
+.thrown { position: fixed; z-index: 6; margin: 0; pointer-events: none; }
 .rate-with { margin: .6rem 0; }
 .rate-with button { padding: .45rem .5rem; line-height: 1.25; }
 .rate-with small { display: block; font-size: .8rem; font-weight: 400; }
@@ -121,7 +121,7 @@ footer { position: absolute; inset: auto 0 0; padding: 0 1rem calc(1.1rem + env(
 @media (max-height: 620px) { #kind, .card-family { display: none; } .looks { margin-bottom: .4rem; } .cards #mon { bottom: calc(9.8rem + env(safe-area-inset-bottom)); } .card h2 { font-size: 1.25rem; } }
 @media (max-height: 560px) {
   .plate h1 { font-size: 1.2rem; } #kind, #hint { display: none; }
-  .choices button, .choices [data-rate=meh] { width: 56px; height: 56px; }
+  .choices:not(.tiers) { --ball: 60px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #scene.walk, #mon.ready img, #mon.hop img { animation: none; }
