@@ -699,3 +699,20 @@ const PokemonStore = (() => {
 
   return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, DECKS_KEY, PLAY_KEY, FULL_DECK, MOST_DECKS, saveDecks, savePlay, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();
+
+/* Phones keep a copy of a page for a while. When a newer one is out, get it right away instead of showing the old one. */
+(() => {
+  const mine = +(document.currentScript?.src.match(/\?v=(\d+)/) || [])[1], KEY = 'pokemon-newer';
+  if (!mine || location.protocol === 'file:') return;
+  async function check() {
+    try {
+      const page = await (await fetch(location.pathname, { cache: 'reload' })).text(), now = +(page.match(/pokemon-store\.js\?v=(\d+)/) || [])[1];
+      if (!(now > mine) || sessionStorage.getItem(KEY) === String(now)) return;
+      sessionStorage.setItem(KEY, now);
+      location.reload();
+    } catch { /* offline: this copy is fine */ }
+  }
+  check();
+  let left = 0;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) left = Date.now(); else if (left && Date.now() - left > 6e5) check(); });
+})();

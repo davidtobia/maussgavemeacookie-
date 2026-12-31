@@ -79,9 +79,9 @@ const PokemonStory = (() => {
       drawing(k, g.t, dt);
     }
     const spot = e => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) / H * HIGH, (e.clientY - b.top) / H * HIGH]; };
-    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ } hands.down?.(...spot(e)); });
-    el.addEventListener('pointermove', e => { hands.move?.(...spot(e)); if (e.pointerType === 'mouse') hands.hover?.(...spot(e)); });
-    ['pointerup', 'pointercancel'].forEach(kind => el.addEventListener(kind, e => hands.up?.(...spot(e))));
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ } hands.down?.(...spot(e), e.pointerId); });
+    el.addEventListener('pointermove', e => { hands.move?.(...spot(e), e.pointerId); if (e.pointerType === 'mouse') hands.hover?.(...spot(e)); });
+    ['pointerup', 'pointercancel'].forEach(kind => el.addEventListener(kind, e => hands.up?.(...spot(e), e.pointerId)));
 
     const save = () => M.change(p => { p.story = JSON.parse(JSON.stringify(story)); });
     // Parts for others, always the same ones: kept as flags like n25 for the neighbor.

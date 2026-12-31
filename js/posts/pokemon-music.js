@@ -5,7 +5,7 @@ const PokemonMusic = (() => {
 
   let choice = 'theme';
   try { const old = localStorage.getItem(OLD), kept = localStorage.getItem(KEY) || (old === 'chip' ? null : old); if (kept === 'off' || STYLES[kept]) choice = kept; } catch { /* plays the first one */ }
-  const inGame = !!document.querySelector('#welcome'), ON = 'pokemon-music-on';
+  const inGame = !!document.querySelector('#welcome') || /minis\.html$/.test(location.pathname), ON = 'pokemon-music-on';
   const note = on => { try { if (on) sessionStorage.setItem(ON, '1'); else sessionStorage.removeItem(ON); } catch { /* storage is off */ } };
   const noted = () => { try { return sessionStorage.getItem(ON) === '1'; } catch { return false; } };
   // Must begin inside a tap: phones don't allow sound before one.
