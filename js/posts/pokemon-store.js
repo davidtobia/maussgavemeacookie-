@@ -411,6 +411,26 @@ const PokemonStore = (() => {
       button('Use this browser', 'wide-button', () => { d.close(); forget(); }));
   }
 
+  /* ---------- what a card says ---------- */
+  const kindOf = id => { const [, , , , kind, , , special] = POKEMON[id - 1]; return kind + (special ? `, ${special === 2 ? 'Mythical' : 'Legendary'}` : ''); };
+  function facts(id) {
+    const [, gen, , , , dm, hg] = POKEMON[id - 1];
+    const inches = Math.round(dm * 3.93701), pounds = hg * 0.220462;
+    return [['Height', `${Math.floor(inches / 12)}\u2032 ${inches % 12}\u2033 (${dm / 10} m)`],
+      ['Weight', `${pounds < 10 ? pounds.toFixed(1) : Math.round(pounds).toLocaleString('en-US')} lb (${hg / 10} kg)`],
+      ['First appeared', `Generation ${gen}, ${REGIONS[gen - 1]}`]];
+  }
+  const children = POKEMON.map(() => []);
+  POKEMON.forEach((p, i) => { if (p[8]) children[p[8] - 1].push(i + 1); });
+  // The whole evolution family, one list per stage.
+  function family(id) {
+    let root = id;
+    while (POKEMON[root - 1][8]) root = POKEMON[root - 1][8];
+    const stages = [];
+    for (let stage = [root]; stage.length; stage = stage.flatMap(n => children[n - 1])) stages.push(stage);
+    return stages;
+  }
+
   // What the chosen packs are called, together.
   function packName(state) {
     const picked = state.by === 'gen' ? state.gens : state.games;
@@ -419,5 +439,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, saveLists, packName, dialog, button, toast, labels, marks, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
+  return { KEY, LISTS_KEY, saveLists, packName, kindOf, facts, family, dialog, button, toast, labels, marks, REGIONS, COLORS, TYPES, make, icon, load, save, canKeep, unsaved, openSave, start, receive, linkFor };
 })();

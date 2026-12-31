@@ -176,8 +176,6 @@
 
   /* ---------- the card ---------- */
   let cardId = 0;
-  const children = POKEMON.map(() => []);
-  POKEMON.forEach((p, i) => { if (p[8]) children[p[8] - 1].push(i + 1); });
   const number = id => '#' + String(id).padStart(4, '0');
   // Neighbours follow whatever is on screen, so Next walks the current view.
   const onScreen = () => [...$('grid').querySelectorAll('.mon:not([hidden])')].map(c => +c.dataset.id);
@@ -189,7 +187,7 @@
   }
   function drawCard(id) {
     cardId = id;
-    const [name, gen, games, types, kind, dm, hg, special] = POKEMON[id - 1];
+    const [name, , games, types] = POKEMON[id - 1];
     const art = $('card-art');
     if (art.dataset.id !== String(id)) {
       art.dataset.id = id;
@@ -200,22 +198,16 @@
     $('card-art-box').style.setProperty('--type', TYPES[types[0]][1]);
     $('card-number').textContent = number(id);
     $('card-name').textContent = name;
-    $('card-kind').textContent = kind + (special ? `, ${special === 2 ? 'Mythical' : 'Legendary'}` : '');
+    $('card-kind').textContent = PokemonStore.kindOf(id);
     $('card-types').replaceChildren(...types.map(t => {
       const chip = make('span', { textContent: TYPES[t][0] });
       chip.style.background = TYPES[t][1];
       return chip;
     }));
-    const inches = Math.round(dm * 3.93701), pounds = hg * 0.220462;
-    const facts = [['Height', `${Math.floor(inches / 12)}\u2032 ${inches % 12}\u2033 (${dm / 10} m)`],
-      ['Weight', `${pounds < 10 ? pounds.toFixed(1) : Math.round(pounds).toLocaleString('en-US')} lb (${hg / 10} kg)`],
-      ['First appeared', `Generation ${gen}, ${REGIONS[gen - 1]}`]];
+    const facts = PokemonStore.facts(id);
     $('card-facts').replaceChildren(...facts.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
 
-    let root = id;
-    while (POKEMON[root - 1][8]) root = POKEMON[root - 1][8];
-    const stages = [];
-    for (let stage = [root]; stage.length; stage = stage.flatMap(n => children[n - 1])) stages.push(stage);
+    const stages = PokemonStore.family(id);
     $('card-family').replaceChildren(...(stages.length === 1 ? [make('p', { className: 'small', textContent: 'Does not evolve.' })]
       : stages.map(stage => make('div', { className: 'stage' }, ...stage.map(n => {
         const pic = cells[n].querySelector('i').cloneNode();

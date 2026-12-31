@@ -8,11 +8,12 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let state = PokemonStore.load();
-  let trip = { scene: 0, again: false, met: [], next: [], skipped: [] };   // next: who is up, for coming back from the sorter
+  let trip = { scene: 0, again: false, met: [], next: [], skipped: [], card: false };   // next: who is up, for coming back from the sorter
   try {
     const t = JSON.parse(localStorage.getItem(GAME_KEY));
     if (SCENES[t.scene]) trip.scene = t.scene;
     trip.again = t.again === true;
+    trip.card = t.card === true;
     ['met', 'next', 'skipped'].forEach(key => { if (Array.isArray(t[key])) trip[key] = t[key].filter(n => Number.isInteger(n) && POKEMON[n - 1]); });
   } catch { /* first visit */ }
   const keepTrip = () => { try { localStorage.setItem(GAME_KEY, JSON.stringify(trip)); } catch { /* the link still works */ } };
@@ -144,18 +145,42 @@
     art.onload = () => { if (current === id) { void mon.offsetWidth; mon.classList.add('ready'); } };
     art.src = '';
     art.src = `art/${id}.webp`;
+    drawCard(id);
     $('name').textContent = name;
     $('kind').textContent = kind;
-    $('types').replaceChildren(...types.map(t => {
-      const chip = make('span', { textContent: TYPES[t][0] });
-      chip.style.background = TYPES[t][1];
-      return chip;
-    }));
+    $('types').replaceChildren(...chips(types));
     const total = pool().length, left = waiting().length;
     $('progress-text').textContent = `${(total - left).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`;
     $('progress-fill').style.width = `${(total - left) / total * 100}%`;
     $('undo').disabled = !undoList.length;
   }
+  const chips = types => types.map(t => {
+    const chip = make('span', { textContent: TYPES[t][0] });
+    chip.style.background = TYPES[t][1];
+    return chip;
+  });
+  function drawCard(id) {
+    const [name, , , types] = POKEMON[id - 1], family = PokemonStore.family(id).flat();
+    $('card').style.setProperty('--type', TYPES[types[0]][1]);
+    $('card-art').src = `art/${id}.webp`;
+    $('card-name').textContent = name;
+    $('card-kind').textContent = PokemonStore.kindOf(id);
+    $('card-types').replaceChildren(...chips(types));
+    $('card-facts').replaceChildren(...PokemonStore.facts(id).map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))));
+    $('card-family').replaceChildren(...(family.length > 1 ? family.map(small) : []));
+  }
+  // Character or card: the same Pokemon either way, and the choice is remembered.
+  const looks = document.querySelectorAll('[data-look]');
+  function drawLook() {
+    $('play').classList.toggle('cards', trip.card);
+    looks.forEach(b => b.setAttribute('aria-pressed', (b.dataset.look === 'card') === trip.card));
+  }
+  looks.forEach(b => b.addEventListener('click', () => {
+    trip.card = b.dataset.look === 'card';
+    keepTrip();
+    drawLook();
+  }));
+  drawLook();
   function place(x, y) {
     $('mon').style.transform = x || y ? `translate(${x}px, ${y}px) rotate(${x / 22}deg)` : '';
     $('scene').style.setProperty('--pan', `${Math.max(-10, Math.min(10, -x / 14))}px`);
@@ -183,9 +208,11 @@
   function leaveScreen(rating) {
     const art = $('art');
     if (!$('mon').classList.contains('ready')) return;
-    const box = $('mon').getBoundingClientRect(), size = $('mon').offsetWidth;
-    const copy = make('img', { className: 'gone', src: art.src, alt: '' });
-    copy.style.cssText = `width:${size}px;height:${size}px;left:${box.x + (box.width - size) / 2}px;top:${box.y + (box.height - size) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
+    const box = $('mon').getBoundingClientRect(), wide = $('mon').offsetWidth, tall = $('mon').offsetHeight;
+    const copy = trip.card ? $('card').cloneNode(true) : make('img', { src: art.src, alt: '' });
+    copy.classList.add('gone');
+    copy.setAttribute('aria-hidden', 'true');
+    copy.style.cssText += `;width:${wide}px;height:${tall}px;left:${box.x + (box.width - wide) / 2}px;top:${box.y + (box.height - tall) / 2}px;transform:${$('mon').style.transform.replace(/translate\([^)]*\)/, '') || 'none'}`;
     $('field').append(copy);
     void copy.offsetWidth;
     const slot = tiered() && rating !== 'skip' && document.querySelector(`[data-rate=${rating}]`).getBoundingClientRect();

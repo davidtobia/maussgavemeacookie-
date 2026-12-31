@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../css/base.css">
-  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=8">
-  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=8">
+  <link rel="stylesheet" href="../../css/posts/pokemon-shared.css?v=9">
+  <link rel="stylesheet" href="../../css/posts/pokemon-game.css?v=9">
 </head>
 <body>
   <!-- Unlisted page: reachable by its link only. Please don't add it to the homepage.
@@ -25,6 +25,14 @@
       <div id="mon">
         <div class="shadow"></div>
         <img id="art" width="400" height="400" alt="" draggable="false">
+        <div class="card" id="card">
+          <div class="card-art"><img id="card-art" width="400" height="400" alt="" draggable="false"></div>
+          <h2 id="card-name"></h2>
+          <p id="card-kind"></p>
+          <div class="types" id="card-types"></div>
+          <dl id="card-facts"></dl>
+          <div class="card-family" id="card-family"></div>
+        </div>
       </div>
       <div class="stamp" id="stamp-down" aria-hidden="true"></div>
       <div class="stamp" id="stamp-up" aria-hidden="true"></div>
@@ -49,6 +57,10 @@
     </header>
     <footer>
       <p id="hint"></p>
+      <div class="look" role="group" aria-label="Show as">
+        <button type="button" data-look="character">Character</button>
+        <button type="button" data-look="card">Card</button>
+      </div>
       <div class="choices" id="choices">
       </div>
     </footer>
@@ -96,10 +108,10 @@
     <button type="button" class="main-button" id="board-close">Back to game</button>
   </dialog>
 
-  <script src="data.js?v=8"></script>
-  <script src="../../js/posts/pokemon-store.js?v=8"></script>
-  <script src="../../js/posts/pokemon-picture.js?v=8"></script>
-  <script src="../../js/posts/pokemon-scenes.js?v=8"></script>
-  <script src="../../js/posts/pokemon-game.js?v=8"></script>
+  <script src="data.js?v=9"></script>
+  <script src="../../js/posts/pokemon-store.js?v=9"></script>
+  <script src="../../js/posts/pokemon-picture.js?v=9"></script>
+  <script src="../../js/posts/pokemon-scenes.js?v=9"></script>
+  <script src="../../js/posts/pokemon-game.js?v=9"></script>
 </body>
 </html>
