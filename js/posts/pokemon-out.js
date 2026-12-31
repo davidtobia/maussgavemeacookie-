@@ -122,7 +122,7 @@
     if (!w) {
       chosen = 0;
       stage.choose(0);
-      const song = state.party.songs[place], theme = PokemonBand.THEMES[songOf(place).theme]?.name || 'Music';
+      const song = state.party.songs[place], mine = songOf(place), theme = mine.name || PokemonBand.THEMES[mine.theme]?.name || 'My own';
       const play = act(playing ? 'Stop' : 'Play', 'play' + (playing ? ' on' : ''), () => music(!playing));
       const picture = act('Save picture', '', () => {});
       PokemonPicture.button(picture, () => here.length > 0 && [stage.picture(), PLACES[place].name]);
@@ -221,7 +221,19 @@
   /* ---------- the music maker ---------- */
   const studio = PokemonStudio($('studio'), {
     band,
-    keep(song) { edit(p => { p.songs[place] = song; }); },
+    keep(song) {
+      if (!PokemonStore.songsFit({ ...state, party: { ...state.party, songs: { ...state.party.songs, [place]: song } } })) return false;
+      edit(p => { p.songs[place] = song; });
+    },
+    saved: {
+      get: () => PokemonStore.load().songs || [],
+      set(songs) {
+        if (songs.length > (state.songs?.length || 0) && !PokemonStore.songsFit({ ...PokemonStore.load(), songs })) return false;
+        $('notice').hidden = PokemonStore.saveSongs(songs);
+        state = PokemonStore.load();
+        drawSave();
+      }
+    },
     back: () => { location.hash = 'place=' + place; },
     playing: on => { playing = on; }
   });

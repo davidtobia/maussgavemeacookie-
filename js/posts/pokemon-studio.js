@@ -1,16 +1,22 @@
-/* The music maker: a DJ board to play a song on, and a beat grid, a keyboard and a mixer to make it with.
+/* The music maker: a simple list of who plays what, a DJ board, and a beat grid, a keyboard and a mixer for the details.
    The sounds and the clock are pokemon-band.js. Every change is kept as it's made. */
-function PokemonStudio(root, { band, keep, back, playing }) {
+// saved: the songs someone has named, as { get(), set(songs) }; set and keep return false when there's no room left.
+function PokemonStudio(root, { band, keep, back, playing, saved }) {
   const { make, button, dialog, toast, FULL_SONG } = PokemonStore, B = PokemonBand;
-  const VIEWS = [['dj', 'DJ board'], ['beat', 'Beat'], ['keys', 'Keyboard'], ['mixer', 'Mixer']];
+  const VIEWS = [['song', 'Song'], ['dj', 'DJ board'], ['beat', 'Beat'], ['keys', 'Keyboard'], ['mixer', 'Mixer']];
   const NAMES = B.KEYS;
-  let song = null, view = 'dj', bar = 0, at = 1, octave = 0, on = false, recording = false, undo = [], frame = 0, who = null, second = null, live = [];
+  let song = null, view = 'song', open = -1, all = false, bar = 0, at = 1, octave = 0, on = false, recording = false, undo = [], frame = 0, who = null, second = null, live = [];
   const hold = {};   // keys held down now
 
   /* ---------- changing the song ---------- */
   const beforehand = () => { undo.push(JSON.stringify(song)); if (undo.length > 60) undo.shift(); };
   function changed(wire) {
-    keep(JSON.parse(JSON.stringify(song)));
+    if (keep(JSON.parse(JSON.stringify(song))) === false && undo.length) {
+      song = JSON.parse(undo.pop());
+      wire = true;
+      toast('There\u2019s no room for more. Delete a saved song first.');
+      setTimeout(() => { if (song) draw(); });
+    }
     if (wire) band.load(0, song);
     back$.undo.disabled = !undo.length;
   }
@@ -21,6 +27,7 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     const text = B.writeNotes(notes);
     if (text.length > t.notes.length && (size() - t.notes.length + text.length > FULL_SONG || notes.length > 96)) { toast('This song is full. Remove some notes to add more.'); return false; }
     t.notes = text;
+    delete t.pat;   // it's their own now
     return true;
   }
   const isDrums = t => !!t.drums, label = t => B.SOUNDS[t.sound].name;
@@ -43,7 +50,7 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     drawHead();
     draw();
   }) };
-  const head = make('div', { className: 'studio-head' }), tabs = make('div', { className: 'switch four' }), body = make('div', { className: 'studio-body' });
+  const head = make('div', { className: 'studio-head' }), tabs = make('div', { className: 'switch five' }), body = make('div', { className: 'studio-body' });
   root.append(head, tabs, body);
   tabs.append(...VIEWS.map(([key, text]) => { const b = button(text, '', () => { view = key; draw(); }); b.dataset.view = key; return b; }));
   const choose = (name, options, value, run) => { const s = make('select', {}, ...options.map(([v, text]) => make('option', { value: v, textContent: text }))); s.value = value; s.setAttribute('aria-label', name); s.addEventListener('change', () => run(s.value)); return make('label', { className: 'pick' }, make('span', { textContent: name }), s); };
@@ -53,28 +60,80 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     less.setAttribute('aria-label', 'Slower');
     more.setAttribute('aria-label', 'Faster');
     head.replaceChildren(
-      make('div', { className: 'row' }, small('Back', '', back), small(on ? 'Stop' : 'Play', 'play' + (on ? ' on' : ''), () => play(!on)), small(`Theme: ${B.THEMES[song.theme]?.name || 'My own'}`, 'theme', () => themes(false)), back$.undo),
+      make('div', { className: 'row' }, small('Back', '', back), small(on ? 'Stop' : 'Play', 'play' + (on ? ' on' : ''), () => play(!on)), small(`Song: ${titleOf(song)}`, 'theme', songs), back$.undo),
       make('div', { className: 'row picks' },
         make('div', { className: 'pick' }, make('span', { textContent: 'Speed' }), make('div', { className: 'speed' }, less, make('b', { textContent: song.bpm }), more)),
         choose('Time', PokemonStore.SIGNATURES.map(s => [s, s]), song.sig, v => { change(() => B.changeTime(song, v), true); draw(); }),
         choose('Key', NAMES.flatMap((n, i) => [[`${i} minor`, n + ' minor'], [`${i} major`, n + ' major']]), `${song.key} ${song.minor ? 'minor' : 'major'}`, v => { change(() => B.changeKey(song, parseInt(v, 10), v.endsWith('minor'))); draw(); })));
     back$.undo.disabled = !undo.length;
   }
+  /* ---------- songs with names ---------- */
+  const titleOf = s => s.name || B.THEMES[s.theme]?.name || 'My own';
+  const plain = s => { const c = PokemonStore.cleanSong(s); delete c.name; return JSON.stringify(c); };
+  // Whether it would be lost by starting another: it was changed, and isn't among the saved ones as it is now.
+  const loose = () => song.tracks.length > 0 && !(B.THEMES[song.theme] && plain(song) === plain(B.create(song.theme))) && !saved.get().some(s => plain(s.song) === plain(song));
+  function save(name) {
+    name = name.trim().slice(0, 24);
+    if (!name) return false;
+    const list = [...saved.get()], was = list.findIndex(s => s.name.toLowerCase() === name.toLowerCase());
+    if (was < 0 && list.length >= PokemonStore.MOST_SONGS) { toast(`Up to ${PokemonStore.MOST_SONGS} songs. Delete one first.`); return false; }
+    const one = { id: was < 0 ? Array.from({ length: 6 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('') : list[was].id, name, song: JSON.parse(plain(song)) };
+    if (was < 0) list.push(one); else list[was] = one;
+    if (saved.set(list) === false) { toast('There\u2019s no room for another song. Delete one first.'); return false; }
+    song.name = name;
+    changed();
+    drawHead();
+    return true;
+  }
+  // Before another song takes this one's place.
+  function instead(go) {
+    if (!loose()) return go();
+    const d = dialog('Save this song first?', button('Save', 'main-button', () => { d.close(); if (song.name && save(song.name)) go(); else songs(); }), button('Don\u2019t save', 'wide-button', () => { d.close(); go(); }), button('Cancel', 'plain wide', () => d.close()));
+  }
+  function swap(next) {
+    change(() => { song = next; }, true);
+    at = 1;
+    bar = 0;
+    open = -1;
+    if (on) play(true); else drawHead();
+    draw();
+  }
+  function songs() {
+    const field = make('input', { type: 'text', maxLength: 24, placeholder: 'Song name', value: song.name || '' }), list = make('div', { className: 'my-songs' });
+    field.setAttribute('aria-label', 'Song name');
+    const form = make('form', { className: 'row name-song' }, field, make('button', { type: 'submit', className: 'small-button go', textContent: 'Save' }));
+    form.addEventListener('submit', e => { e.preventDefault(); if (!field.value.trim()) return field.focus(); if (save(field.value)) { field.value = song.name; field.blur(); toast('Saved.'); fill(); } });
+    const fill = () => list.replaceChildren(...saved.get().map(s => {
+      const pick = button(s.name, 'wide-button', () => { d.close(); instead(() => swap({ ...JSON.parse(JSON.stringify(s.song)), name: s.name })); }), gone = small('Delete', 'quiet', () => {
+        const sure = dialog(`Delete ${s.name}?`, button('Delete', 'main-button', () => { sure.close(); saved.set(saved.get().filter(x => x.id !== s.id)); fill(); }), button('Cancel', 'plain wide', () => sure.close()));
+      });
+      pick.setAttribute('aria-pressed', s.name === song.name);
+      return make('div', { className: 'row' }, pick, gone);
+    }), ...(saved.get().length ? [] : [make('p', { className: 'small', textContent: 'No saved songs yet.' })]));
+    fill();
+    const d = dialog('Songs', make('h3', { textContent: 'This song' }), form, make('h3', { textContent: 'My songs' }), list, button('New song', 'wide-button', () => { d.close(); instead(() => themes(false)); }), button('Done', 'plain wide', () => d.close()));
+    d.classList.add('songs-box');
+    field.blur();   // so a phone's keyboard stays down until it's wanted
+  }
   // first: a DJ has just been chosen, so this comes up by itself.
   function themes(first, forDeck) {
-    const d = dialog(forDeck ? 'Second deck' : first ? 'Choose a theme to start with' : 'Themes', make('div', { className: 'theme-list' }, ...Object.entries(B.THEMES).map(([key, t]) => {
+    const mine = first || forDeck ? saved.get() : [];
+    const take = next => { d.close(); if (forDeck) { second = next; band.load(1, second); if (on) band.start(1); draw(); } else { swap(next); if (first && !on) play(true); } };
+    const d = dialog(forDeck ? 'Second deck' : 'Choose a theme to start with', ...(mine.length ? [make('h3', { textContent: 'My songs' }), make('div', { className: 'theme-list' }, ...mine.map(s => button(s.name, 'wide-button', () => take({ ...JSON.parse(JSON.stringify(s.song)), name: s.name })))), make('h3', { textContent: 'Themes' })] : []), make('div', { className: 'theme-list' }, ...Object.entries(B.THEMES).map(([key, t]) => {
       const b = button('', 'wide-button', () => {
         d.close();
-        if (forDeck) { second = B.create(key); band.load(1, second); if (on) band.start(1); draw(); return; }
+        if (forDeck) return take(B.create(key));
         if (song.theme !== key || !first) change(() => { song = B.create(key); }, true); else changed();
         at = 1;
         bar = 0;
-        if (first || on) play(true); else { drawHead(); draw(); }
+        open = -1;
+        if (first || on) play(true); else drawHead();
+        draw();
       });
       b.append(make('strong', { textContent: t.name }), make('small', { textContent: `${t.bpm} BPM, ${t.sig || '4/4'}` }));
       b.setAttribute('aria-pressed', forDeck ? second?.theme === key : song.theme === key);
       return b;
-    })), button(first ? 'Keep this one' : 'Cancel', 'plain wide', () => { d.close(); if (first) { changed(); play(true); } }));
+    }), ...(forDeck ? [] : [(() => { const b = button('', 'wide-button', () => take(B.empty())); b.append(make('strong', { textContent: 'Empty' }), make('small', { textContent: 'Add your own sounds' })); return b; })()])), button(first ? 'Keep this one' : 'Cancel', 'plain wide', () => { d.close(); if (first) { changed(); play(true); } }));
   }
 
   // A knob: drag up or down, or use the arrow keys. A double tap puts it back.
@@ -98,6 +157,50 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     return el;
   }
 
+  /* ---------- the song: who plays what ---------- */
+  function drawSong() {
+    const chords = c => c.map(x => B.chordName(song, x)).join(' '), known = B.CHORDS[song.minor ? 'minor' : 'major'].map(c => [c.join(), chords(c)]);
+    if (!known.some(([k]) => k === song.chords.join())) known.unshift([song.chords.join(), chords(song.chords)]);
+    const card = (t, i) => {
+      const drums = isDrums(t), more = open === i, from = t.pat === 'theme' && B.THEMES[song.theme]?.name, part = drums ? '' : from || B.PART[t.pat]?.name || 'My own';
+      const top = make('button', { type: 'button', className: 'track-name' }, make('strong', { textContent: label(t) }), make('small', { textContent: drums ? 'Drums' : part }));
+      top.setAttribute('aria-expanded', more);
+      top.addEventListener('click', () => { open = more ? -1 : i; if (!drums) at = i; draw(); });
+      const mute = small('Mute', t.mute ? 'on' : 'quiet', () => { change(() => { if (t.mute) delete t.mute; else t.mute = true; }); band.mix(0, i); draw(); });
+      mute.setAttribute('aria-pressed', !!t.mute);
+      const el = make('section', { className: 'track' + (more ? ' open' : '') + (t.mute ? ' muted' : '') }, make('div', { className: 'row' }, top, mute));
+      if (!more) return el;
+      // Tries a change, and says so when there's nothing left to change.
+      const tweak = (text, edit, end) => small(text, '', () => { const was = JSON.stringify(song); if (edit() === false) { song = JSON.parse(was); return toast(end); } if (size() > FULL_SONG) { song = JSON.parse(was); band.load(0, song); draw(); return toast('This song is full. Remove some notes to add more.'); } undo.push(was); changed(); draw(); });
+      const plays = make('select', {}, ...(drums || B.PART[t.pat] ? [] : [make('option', { value: from ? 'theme' : '', textContent: part })]), ...Object.values(B.PARTS).map(({ name, list }) => { const g = make('optgroup', { label: name }); g.append(...Object.entries(list).map(([k, [text]]) => make('option', { value: k, textContent: text }))); return g; }));
+      plays.value = B.PART[t.pat] || from ? t.pat : '';
+      plays.setAttribute('aria-label', 'Plays');
+      plays.addEventListener('change', () => { if (B.PART[plays.value]) { change(() => B.setPart(song, t, plays.value)); draw(); } });
+      const loud = make('input', { type: 'range', min: 0, max: 100, value: t.vol });
+      loud.setAttribute('aria-label', 'Volume');
+      loud.addEventListener('pointerdown', beforehand);
+      loud.addEventListener('input', () => { t.vol = +loud.value; band.mix(0, i); });
+      loud.addEventListener('change', () => changed());
+      el.append(
+        make('div', { className: 'row picks' }, ...(drums ? [choose('Sound', kits(), t.sound, v => { change(() => { t.sound = v; }, true); draw(); }), choose('Beat', [['', 'My own'], ...Object.entries(B.THEMES).map(([k, x]) => [k, x.name])], beatOf(t), v => { if (v) { change(() => { t.drums = B.beat(song, v); }); draw(); } })]
+          : [make('label', { className: 'pick' }, make('span', { textContent: 'Plays' }), plays)]), make('label', { className: 'pick loud' }, make('span', { textContent: 'Volume' }), loud)),
+        make('div', { className: 'row' }, tweak('Shuffle', () => B.shuffle(song, t)), tweak('Fewer', () => B.thin(song, t), 'That\u2019s as few as it goes.'), tweak('More', () => B.thicken(song, t), 'That\u2019s as many as it goes.'),
+          ...(drums ? [] : [tweak('Lower', () => B.octave(t, -1), 'That\u2019s as low as it goes.'), tweak('Higher', () => B.octave(t, 1), 'That\u2019s as high as it goes.')])),
+        make('div', { className: 'row' }, small(drums ? 'Edit beat' : 'Edit notes', '', () => { view = drums ? 'beat' : 'keys'; at = drums ? at : i; draw(); body.scrollTop = 0; }), small('Remove', 'quiet', () => { change(() => { song.tracks.splice(i, 1); }, true); open = -1; draw(); })));
+      return el;
+    };
+    const ideas = B.suggest(song), full = song.tracks.length >= 8, name = ([key]) => B.SOUNDS[key].name;
+    const one = [...(ideas.drums ? [['live']] : []), ...ideas.one].slice(0, 4), sets = all ? ideas.sets : ideas.sets.slice(0, 3);
+    body.replaceChildren(
+      make('div', { className: 'row picks' }, choose('Chords', known, song.chords.join(), v => { change(() => B.changeChords(song, v.split(',').map(Number))); draw(); })),
+      ...song.tracks.map(card), button('+ Add a sound', 'wide-button', addSound),
+      ...(full ? [] : [make('h3', { textContent: 'Goes well with this' }), make('div', { className: 'chips ideas' }, ...one.map(o => button('+ ' + name(o), '', () => put([o])))),
+        make('h3', { textContent: 'Add together' }), make('div', { className: 'theme-list' }, ...sets.map(set => { const b = button('', 'wide-button', () => put(set.sounds)); b.append(make('strong', { textContent: set.name }), make('small', { textContent: set.sounds.map(name).join(', ') })); return b; }),
+          ...(all || ideas.sets.length <= 3 ? [] : [button('Show more', 'wide-button show-more', () => { all = true; draw(); })]))]));
+  }
+  const kits = () => Object.entries(B.SOUNDS).filter(([, s]) => s.kind === 'drums').map(([k, s]) => [k, s.name]);
+  const beatOf = t => Object.keys(B.THEMES).find(k => JSON.stringify(B.beat(song, k)) === JSON.stringify(t.drums)) || '';
+
   /* ---------- DJ board ---------- */
   function deck(which) {
     const mine = which ? second : song, disc = make('div', { className: 'disc' }, make('div', { className: 'label' })), plate = make('div', { className: 'platter' }, disc, make('div', { className: 'arm' }));
@@ -117,7 +220,7 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     // A turn every two beats or so, unless a hand is on it.
     let seen = 0;
     plate.spin = now => { if (band.decks[which].on && !grab) turned += Math.min(60, now - seen) * band.tempo / 60 * .18; seen = now; disc.style.transform = `rotate(${turned}deg)`; };
-    const name = small(which ? (second ? B.THEMES[second.theme].name : 'Add a song') : 'Your song', which ? 'deck-name' : 'deck-name mine', () => { if (which) themes(false, true); });
+    const name = small(which ? (second ? titleOf(second) : 'Add a song') : 'Your song', which ? 'deck-name' : 'deck-name mine', () => { if (which) themes(false, true); });
     if (!which) name.disabled = true;
     return make('div', { className: 'deck' }, plate, name);
   }
@@ -143,12 +246,11 @@ function PokemonStudio(root, { band, keep, back, playing }) {
   /* ---------- beat ---------- */
   function drawBeat() {
     const i = drumTrack(), t = song.tracks[i], n = B.barOf(song);
-    if (!t) return body.replaceChildren(make('p', { className: 'hint', textContent: 'This song has no drums.' }), button('Add drums', 'main-button', () => { change(() => { B.add(song, 'club'); song.tracks.unshift(song.tracks.pop()); }, true); draw(); }));
-    const kits = Object.entries(B.SOUNDS).filter(([, s]) => s.kind === 'drums').map(([k, s]) => [k, s.name]);
+    if (!t) return body.replaceChildren(make('p', { className: 'hint', textContent: 'This song has no drums.' }), button('Add drums', 'main-button', () => { change(() => { B.add(song, 'club'); }, true); draw(); }));
     const grid = make('div', { className: 'beat-grid' });
     grid.style.setProperty('--steps', n);
     const rows = t.drums.map(hex => B.readRow(hex, n * B.BARS));
-    B.ROWS.forEach((name, r) => {
+    (B.SOUNDS[t.sound].rows || B.ROWS).forEach((name, r) => {
       const say = make('button', { type: 'button', className: 'drum', textContent: name });
       say.addEventListener('pointerdown', () => band.key(0, i, r));
       grid.append(say);
@@ -170,8 +272,8 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => grid.addEventListener(k, done));
     grid.addEventListener('click', e => { const b = e.target.closest('.step'); if (b && !e.detail) { beforehand(); brush = { on: b.getAttribute('aria-pressed') !== 'true', row: b.dataset.row }; set(b); done(); } });
     body.replaceChildren(
-      make('div', { className: 'row picks' }, choose('Drums', kits, t.sound, v => { change(() => { t.sound = v; }, true); draw(); }),
-        choose('Beat', [['', 'My own'], ...Object.entries(B.THEMES).map(([k, x]) => [k, x.name])], '', v => { if (!v) return; change(() => { const c = { ...song, tracks: [] }; t.drums = B.beat(c, v); }); draw(); })),
+      make('div', { className: 'row picks' }, choose('Drums', kits(), t.sound, v => { change(() => { t.sound = v; }, true); draw(); }),
+        choose('Beat', [['', 'My own'], ...Object.entries(B.THEMES).map(([k, x]) => [k, x.name])], beatOf(t), v => { if (!v) return; change(() => { t.drums = B.beat(song, v); }); draw(); })),
       bars(() => { t.drums = rows.map(row => B.writeRow(row.map((_, s) => row[bar * n + s % n]))); }),
       make('div', { className: 'scroller' }, grid),
       make('div', { className: 'row' }, small('Clear this bar', '', () => { change(() => { t.drums = rows.map(row => B.writeRow(row.map((v, s) => v && Math.floor(s / n) !== bar))); }); draw(); })));
@@ -182,19 +284,29 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     const chips = make('div', { className: 'chips acts' }, ...song.tracks.flatMap((t, i) => isDrums(t) ? [] : [(() => { const b = button(label(t), '', () => { at = i; octave = 0; draw(); }); b.setAttribute('aria-pressed', i === at); return b; })()]), button('+ Add a sound', 'add', addSound));
     return chips;
   }
+  // Adds sounds, each with the part it should play, and plays the song so they're heard.
+  function put(sounds) {
+    if (song.tracks.length + sounds.length > 8) return toast(sounds.length > 1 ? 'A song can have 8 sounds. Remove some first.' : 'A song can have 8 sounds. Remove one first.');
+    let full = false;
+    beforehand();
+    sounds.forEach(([key, part]) => {
+      const t = B.add(song, key, part);
+      if (size() > FULL_SONG) { t.notes = ''; delete t.pat; full = true; }
+      if (t.drums) at++; else at = song.tracks.length - 1;
+    });
+    open = sounds.length > 1 || isDrums(song.tracks[0]) && song.tracks[0].sound === sounds[0][0] ? -1 : song.tracks.length - 1;
+    changed(true);
+    if (!on) play(true);
+    draw();
+    if (full) toast('Added without notes, because this song is full.');
+  }
   function addSound() {
-    if (song.tracks.length >= 8) return toast('A song can have 8 sounds. Remove one in the mixer first.');
-    const groups = [['Vocals', ['ooh', 'aah', 'yeah', 'hey', 'robot', 'choir']], ['Bass', ['bass', 'sub', 'acid', 'wobble']], ['Keys and strings', ['piano', 'keys', 'organ', 'strings', 'guitar']], ['Synths', ['lead', 'pluck', 'pad', 'beep', 'bell']], ['Horns and flute', ['brass', 'flute']], ['Drums', ['club', 'boom', 'live', 'chip']]];
+    if (song.tracks.length >= 8) return toast('A song can have 8 sounds. Remove one first.');
+const groups = [['Keys', ['piano', 'keys', 'organ', 'accordion', 'musicbox']], ['Strings', ['violin', 'cello', 'strings', 'harp']], ['Guitars', ['guitar', 'electric', 'ukulele', 'banjo']], ['Horns and wind', ['sax', 'trumpet', 'clarinet', 'flute', 'harmonica', 'whistle', 'brass']],
+      ['Vocals', ['ooh', 'aah', 'yeah', 'hey', 'robot', 'choir']], ['Bass', ['bass', 'upright', 'sub', 'acid', 'wobble']], ['Bells and mallets', ['bell', 'marimba', 'steel']], ['Synths', ['lead', 'pluck', 'pad', 'beep']], ['Drums', ['club', 'boom', 'live', 'hand', 'chip']]];
     const d = dialog('Add a sound', ...groups.flatMap(([name, list]) => [make('h3', { textContent: name }), make('div', { className: 'chips' }, ...list.map(key => button(B.SOUNDS[key].name, '', () => {
       d.close();
-      let full = false;
-      beforehand();
-      const t = B.add(song, key);
-      if (size() > FULL_SONG) { t.notes = ''; full = true; }
-      at = B.SOUNDS[key].kind === 'drums' ? at : song.tracks.length - 1;
-      changed(true);
-      draw();
-      if (full) toast('Added without notes, because this song is full.');
+      put([[key]]);
     })))]), button('Cancel', 'plain wide', () => d.close()));
   }
   function drawKeys() {
@@ -314,7 +426,7 @@ function PokemonStudio(root, { band, keep, back, playing }) {
     [...tabs.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
     const { scrollTop } = body, side = body.querySelector('.scroller')?.scrollLeft || 0;
     body.className = 'studio-body view-' + view;
-    ({ dj: drawBoard, beat: drawBeat, keys: drawKeys, mixer: drawMixer })[view]();
+    ({ song: drawSong, dj: drawBoard, beat: drawBeat, keys: drawKeys, mixer: drawMixer })[view]();
     body.scrollTop = scrollTop;
     if (body.querySelector('.scroller')) body.querySelector('.scroller').scrollLeft = side;
   }
@@ -340,6 +452,8 @@ function PokemonStudio(root, { band, keep, back, playing }) {
       on = already;
       undo = [];
       bar = 0;
+      open = -1;
+      all = false;
       band.load(0, song);
       drawHead();
       draw();

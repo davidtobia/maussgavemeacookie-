@@ -223,3 +223,30 @@
   .racks { grid-area: 2 / 2; }
   .wardrobe .main-button { position: static; grid-area: 2 / 1; align-self: end; }
 }
+
+/* ---------- who plays what ---------- */
+.switch.five { grid-auto-flow: column; grid-auto-columns: auto; grid-template-columns: none; }
+#studio > .switch.five button { font-size: clamp(.7rem, 3.3vw, 1.05rem); }
+.track { padding: .3rem; border: 3px solid #101218; background: #383c4a; }
+.track.open { background: #464b5e; }
+.track.muted .track-name { opacity: .55; }
+.track .row { flex-wrap: nowrap; }
+.track .row + .row { margin-top: .35rem; }
+.track-name { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 .4rem; border: 0; background: none; color: #fff; text-align: left; }
+.track-name strong { font-size: 1.1rem; line-height: 1.15; text-shadow: var(--under-dark); }
+.track-name small { color: #c8d4e8; font-size: .85rem; line-height: 1.2; }
+.track .row > .small-button { font-size: clamp(.76rem, 3.4vw, 1rem); padding: 0 .2rem; }
+.track .track-name + .small-button { flex: 0 0 4.4rem; }
+.pick optgroup { font-weight: 700; }
+.loud input { width: 100%; height: 44px; margin: 0; }
+.studio-body > h3 { margin: .5rem 0 0; color: #fff; font-size: 1.05rem; text-shadow: var(--under-dark); }
+.studio-body > .wide-button { margin: 0; }
+.view-song .theme-list strong { font-size: 1.05rem; }
+.view-song .theme-list small { line-height: 1.2; }
+.ideas { margin: 0; }
+.name-song input { flex: 1; min-width: 0; min-height: 48px; padding: 0 .6rem; border: 4px solid transparent; border-image: var(--ring) 2 / 4px; border-radius: 0; background: #fff padding-box; color: var(--color-text); font: 1.05rem var(--font-sans); user-select: text; -webkit-user-select: text; }
+.name-song .small-button { flex: 0 0 5rem; min-height: 48px; }
+.my-songs .row { margin-top: .4rem; }
+.my-songs .wide-button { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-songs .wide-button[aria-pressed=true] { --k: #e04848; }
+.my-songs .small-button { flex: 0 0 5rem; min-height: 48px; }

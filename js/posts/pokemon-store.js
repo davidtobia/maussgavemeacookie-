@@ -3,7 +3,7 @@
    up to date by services/pokemon-saves. If that service can't be reached, the link
    carries a copy of the progress inside itself instead (#p=...). */
 const PokemonStore = (() => {
-  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud', LISTS_KEY = 'pokemon-top-lists', PARTY_KEY = 'pokemon-party';
+  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud', LISTS_KEY = 'pokemon-top-lists', PARTY_KEY = 'pokemon-party', SONGS_KEY = 'pokemon-songs';
   const SERVICE = '/api/pokemon-saves';
   const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
   const TIERS = { S: 'S tier', A: 'A tier', B: 'B tier', C: 'C tier', D: 'D tier', F: 'F tier' };
@@ -86,19 +86,26 @@ const PokemonStore = (() => {
 
   /* Going out: who is at the club, the rave and camping, what they wear and do, and the song made for each place.
      Names of outfits and activities are only checked for their shape here; pages skip any they don't know. */
-  const PLACES = ['club', 'rave', 'camp'], MOST_OUT = 12, SIGNATURES = ['4/4', '3/4', '6/8', '5/4', '7/8'], FULL_SONG = 1920;
+  const PLACES = ['club', 'rave', 'camp'], MOST_OUT = 12, SIGNATURES = ['4/4', '3/4', '6/8', '5/4', '7/8'], FULL_SONG = 2880, MOST_SONGS = 30, SONG_ROOM = 8400;
   const NOTE = /^(?:[0-9a-z]{2}[0-9a-z]{2}[0-9a-z]{2}){0,96}$/, DRUM = /^[0-9a-f]{0,20}$/;   // a note: when, which, how long. A drum: a bit for each step.
   const between = (n, low, high, usual) => Number.isInteger(n) && n >= low && n <= high ? n : usual;
+  const songName = name => typeof name === 'string' ? name.trim().slice(0, 24) : '';
   function cleanSong(raw) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tracks)) return null;
     const word = w => typeof w === 'string' && /^[a-z0-9]{1,12}$/.test(w);
     const tracks = raw.tracks.filter(t => t && word(t.sound) && (Array.isArray(t.drums) ? t.drums.length <= 8 && t.drums.every(d => DRUM.test(d)) : typeof t.notes === 'string' && NOTE.test(t.notes))).slice(0, 8)
-      .map(t => ({ sound: t.sound, ...(Array.isArray(t.drums) ? { drums: [...t.drums] } : { notes: t.notes }), vol: between(t.vol, 0, 100, 70), pan: between(t.pan, -50, 50, 0), echo: between(t.echo, 0, 100, 0), verb: between(t.verb, 0, 100, 0), cut: between(t.cut, 0, 100, 100), ...(t.mute === true ? { mute: true } : {}) }));
-    // Three full songs still have to fit in a save.
+      .map(t => ({ sound: t.sound, ...(Array.isArray(t.drums) ? { drums: [...t.drums] } : { notes: t.notes }), vol: between(t.vol, 0, 100, 70), pan: between(t.pan, -50, 50, 0), echo: between(t.echo, 0, 100, 0), verb: between(t.verb, 0, 100, 0), cut: between(t.cut, 0, 100, 100), ...(t.mute === true ? { mute: true } : {}), ...(word(t.pat) ? { pat: t.pat } : {}) }));
     let room = FULL_SONG;
     tracks.forEach(t => { if (t.notes) { t.notes = t.notes.slice(0, Math.floor(room / 6) * 6); room -= t.notes.length; } });
     return { theme: word(raw.theme) ? raw.theme : 'house', bpm: between(raw.bpm, 60, 200, 120), sig: SIGNATURES.includes(raw.sig) ? raw.sig : '4/4', key: between(raw.key, 0, 11, 0), minor: raw.minor !== false, swing: between(raw.swing, 0, 60, 0),
-      chords: Array.isArray(raw.chords) && raw.chords.length === 4 ? raw.chords.map(n => between(n, 0, 6, 0)) : [0, 0, 0, 0], tracks };
+      chords: Array.isArray(raw.chords) && raw.chords.length === 4 ? raw.chords.map(n => between(n, 0, 6, 0)) : [0, 0, 0, 0], tracks, ...(songName(raw.name) ? { name: songName(raw.name) } : {}) };
+  }
+  // Songs someone named and saved: { id, name, song }. It's null until the first one, so a save from before songs isn't taken to mean they were deleted.
+  function cleanSongs(raw) {
+    if (!Array.isArray(raw)) return null;
+    const songs = [];
+    raw.forEach(s => { const name = songName(s?.name), song = cleanSong(s?.song); if (name && song && /^[a-z0-9]{6}$/.test(s.id) && songs.length < MOST_SONGS && !songs.some(x => x.id === s.id)) { delete song.name; songs.push({ id: s.id, name, song }); } });
+    return songs;
   }
   function cleanParty(raw) {
     const party = { who: [], songs: {} }, word = w => typeof w === 'string' && /^[a-z]{2,12}$/.test(w);
@@ -114,27 +121,40 @@ const PokemonStore = (() => {
     PLACES.forEach(p => { const song = cleanSong(raw?.songs?.[p]); if (song) party.songs[p] = song; });
     return party;
   }
-  // The same in as little room as possible, for save links. Words are listed once, and each note is three characters.
+  // The same in as little room as possible, for save links. Words are listed once, and each note is three characters: when, counted from the note before it, which and how long.
   const WEAR = ['outfit', 'color', 'hat', 'hatColor', 'extra', 'extraColor', 'act'], TWO = n => n.toString(36).padStart(2, '0');
-  const packNotes = text => (text.match(/../g) || []).map(two => String.fromCharCode(35 + parseInt(two, 36))).join('');
+  const packNotes = text => { let last = 0; return (text.match(/.{6}/g) || []).map(n => { const [when, which, long] = [0, 2, 4].map(i => parseInt(n.slice(i, i + 2), 36)), gap = when - last; last = when; return String.fromCharCode(35 + gap, 35 + which, 35 + long); }).join(''); };
+  const spreadNotes = text => { let last = 0; return (text.match(/.../gs) || []).map(n => { last += n.charCodeAt(0) - 35; return TWO(last) + TWO(n.charCodeAt(1) - 35) + TWO(n.charCodeAt(2) - 35); }).join(''); };
+  const packSong = s => [s.theme, s.bpm, SIGNATURES.indexOf(s.sig), s.key, s.minor ? 1 : 0, s.swing, s.chords, s.tracks.map(t => [t.sound, t.drums || packNotes(t.notes), t.vol, t.pan, t.echo, t.verb, t.cut, t.mute ? 1 : 0, t.pat || '']), s.name || ''];
+  const unpackSong = ([theme, bpm, sig, key, minor, swing, chords, tracks, name], notes = spreadNotes) => ({ theme, bpm, sig: SIGNATURES[sig], key, minor: !!minor, swing, chords, name,
+    tracks: tracks.map(([sound, part, vol, pan, echo, verb, cut, mute, pat]) => ({ sound, ...(Array.isArray(part) ? { drums: part } : { notes: notes(part) }), vol, pan, echo, verb, cut, mute: !!mute, pat })) });
+  // The songs of the places, and the saved ones, each made small by pokemon-pack.js.
+  const packSongs = s => [PokemonPack.zip(JSON.stringify(PLACES.map(p => s.party.songs[p] ? packSong(s.party.songs[p]) : 0))), s.songs ? PokemonPack.zip(JSON.stringify(s.songs.map(x => [x.id, packSong({ ...x.song, name: x.name })]))) : 0];
+  // How much of a save the songs take up. Everything else has to fit beside them.
+  const songsSize = s => Math.ceil(packSongs(s).join('').length * 4 / 3);
+  const songsFit = s => songsSize(s) <= SONG_ROOM;
+  // How notes were kept on the day this first came out.
   const unpackNotes = text => [...text].map(ch => TWO(ch.charCodeAt(0) - 35)).join('');
-  function packParty({ who, songs }) {
+  function packParty({ who }) {
     const words = [], word = w => w === undefined ? -1 : words.includes(w) ? words.indexOf(w) : words.push(w) - 1;
-    return [who.map(w => [w.id, PLACES.indexOf(w.at), w.dj ? 1 : 0, ...(w.spot || [-1, -1]), ...WEAR.map(k => word(w[k]))]), words,
-      PLACES.map(p => songs[p] ? [songs[p].theme, songs[p].bpm, SIGNATURES.indexOf(songs[p].sig), songs[p].key, songs[p].minor ? 1 : 0, songs[p].swing, songs[p].chords, songs[p].tracks.map(t => [t.sound, t.drums || packNotes(t.notes), t.vol, t.pan, t.echo, t.verb, t.cut, t.mute ? 1 : 0])] : 0)];
+    return [who.map(w => [w.id, PLACES.indexOf(w.at), w.dj ? 1 : 0, ...(w.spot || [-1, -1]), ...WEAR.map(k => word(w[k]))]), words, []];
   }
-  function unpackParty(packed) {
+  function unpackParty(packed, songs) {
     if (!packed) return null;
-    const [who, words, songs] = packed;
+    const [who, words, first = []] = packed;
     return { who: who.map(([id, at, dj, x, y, ...wear]) => ({ id, at: PLACES[at], dj: !!dj, spot: x < 0 ? null : [x, y], ...Object.fromEntries(WEAR.map((k, i) => [k, words[wear[i]]])) })),
-      songs: Object.fromEntries(PLACES.map((p, i) => [p, songs[i]]).filter(([, s]) => s).map(([p, [theme, bpm, sig, key, minor, swing, chords, tracks]]) => [p, { theme, bpm, sig: SIGNATURES[sig], key, minor: !!minor, swing, chords,
-        tracks: tracks.map(([sound, part, vol, pan, echo, verb, cut, mute]) => ({ sound, ...(Array.isArray(part) ? { drums: part } : { notes: unpackNotes(part) }), vol, pan, echo, verb, cut, mute: !!mute })) }])) };
+      songs: Object.fromEntries(PLACES.flatMap((p, i) => songs?.[i] ? [[p, unpackSong(songs[i])]] : first[i] ? [[p, unpackSong(first[i], unpackNotes)]] : [])) };
   }
-  const outside = s => s.party.who.length > 0 || Object.keys(s.party.songs).length > 0;
+  // Songs that can't be read never stop the rest of a save from being read.
+  function unpackSongs(packed) {
+    try { const [places, mine] = packed.map(z => z ? JSON.parse(PokemonPack.unzip(z)) : null); return { places, mine: mine?.map(([id, s]) => { const song = unpackSong(s); return { id, name: song.name, song }; }) }; }
+    catch { return {}; }
+  }
+  const outside = s => s.party.who.length > 0 || Object.keys(s.party.songs).length > 0 || !!s.songs;
 
   // Rebuild from untrusted data (storage or a link), keeping only what is valid.
   function clean(raw) {
-    const s = { ratings: {}, tiers: {}, scale: 'thumbs', groups: [], lists: [], by: 'gen', gens: [1], games: [], names: true, order: 'number', look: cleanLook(null), views: [], party: cleanParty(null) };
+    const s = { ratings: {}, tiers: {}, scale: 'thumbs', groups: [], lists: [], by: 'gen', gens: [1], games: [], names: true, order: 'number', look: cleanLook(null), views: [], party: cleanParty(null), songs: null };
     if (!raw || typeof raw !== 'object') return s;
     const validId = n => Number.isInteger(n) && n >= 1 && n <= POKEMON.length;
     for (const [id, r] of Object.entries(raw.ratings || {})) {
@@ -165,6 +185,7 @@ const PokemonStore = (() => {
     s.order = cleanOrder(raw.order);
     s.look = cleanLook(raw.look);
     s.party = cleanParty(raw.party);
+    s.songs = cleanSongs(raw.songs);
     // Views someone saved: a name, which Pokemon are included, and how they're laid out.
     if (Array.isArray(raw.views)) raw.views.forEach(v => {
       const name = typeof v?.name === 'string' ? v.name.trim().slice(0, 30) : '';
@@ -184,12 +205,13 @@ const PokemonStore = (() => {
   };
   function load() {
     const parse = key => { try { return JSON.parse(read(key)); } catch { return null; } };
-    return clean({ ...parse(KEY), lists: parse(LISTS_KEY), party: parse(PARTY_KEY) });
+    return clean({ ...parse(KEY), lists: parse(LISTS_KEY), party: parse(PARTY_KEY), songs: parse(SONGS_KEY) });
   }
   // Lists and who went out are stored apart from the ratings, so a page left open in another tab can't put old ones back.
-  const keep = ({ lists, party, ...rest }) => write(KEY, JSON.stringify(rest));
+  const keep = ({ lists, party, songs, ...rest }) => write(KEY, JSON.stringify(rest));
   const keepLists = lists => write(LISTS_KEY, JSON.stringify(lists));
   const keepParty = party => write(PARTY_KEY, JSON.stringify(party));
+  const keepSongs = songs => !songs || write(SONGS_KEY, JSON.stringify(songs));
   function canKeep() {
     try { localStorage.setItem(KEY + '-test', '1'); localStorage.removeItem(KEY + '-test'); return true; } catch { return false; }
   }
@@ -211,6 +233,11 @@ const PokemonStore = (() => {
     return kept;
   }
 
+  function saveSongs(songs) {
+    const kept = keepSongs(songs);
+    if (cloud()) syncSoon();
+    return kept;
+  }
   function saveParty(party) {
     const kept = keepParty(party);
     if (cloud()) syncSoon();
@@ -246,7 +273,7 @@ const PokemonStore = (() => {
     const listed = state.lists.length > 0 || state.views.length > 0 || outside(state);
     const tiered = state.scale === 'tiers' || Object.keys(state.tiers).length > 0;
     const rest = JSON.stringify([groups, state.by, state.gens, state.games, ...(tiered || listed ? [state.scale, packTiers(state.tiers)] : []),
-      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : []), ...(state.views.length || outside(state) ? [state.views] : []), ...(outside(state) ? [packParty(state.party)] : [])]);
+      ...(listed ? [state.lists.map(l => [l.key, l.name, l.size, l.picks])] : []), ...(state.views.length || outside(state) ? [state.views] : []), ...(outside(state) ? [packParty(state.party), packSongs(state)] : [])]);
     return `${listed ? 3 : tiered ? 2 : 1}.${to64(bytes.subarray(0, end))}.${to64(new TextEncoder().encode(rest))}`;
   }
   function decode(text) {
@@ -256,8 +283,9 @@ const PokemonStore = (() => {
     from64(ratingText).forEach((byte, i) => {
       for (let j = 0; j < 4; j++) { const r = CODES[(byte >> (j * 2)) & 3]; if (r) ratings[i * 4 + j + 1] = r; }
     });
-    const [groups, by, gens, games, scale, tiers = '', lists = [], views = [], party = null] = JSON.parse(new TextDecoder().decode(from64(restText)));
-    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, views, party: unpackParty(party), lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
+    const [groups, by, gens, games, scale, tiers = '', lists = [], views = [], party = null, packed = null] = JSON.parse(new TextDecoder().decode(from64(restText)));
+    const songs = packed ? unpackSongs(packed) : {};
+    return clean({ ratings, tiers: unpackTiers(tiers), scale, by, gens, games, views, party: unpackParty(party, songs.places), songs: songs.mine, lists: lists.map(([key, name, size, picks]) => ({ key, name, size, picks })), groups: groups.map(([name, color, gaps]) => {
       let last = 0;
       return { name, color: COLORS[color], members: gaps.map(gap => last += gap) };
     }) });
@@ -266,7 +294,7 @@ const PokemonStore = (() => {
   function differences(a, b) {
     const apart = (x, y) => Object.keys({ ...x, ...y }).filter(id => x[id] !== y[id]).length;
     const byKey = s => Object.fromEntries(s.lists.map(l => [l.key, JSON.stringify(l)]));
-    return apart(a.ratings, b.ratings) + apart(a.tiers, b.tiers) + apart(byKey(a), byKey(b)) + (groupKey(a) !== groupKey(b) ? 1 : 0) + (JSON.stringify(a.views) !== JSON.stringify(b.views) ? 1 : 0) + (JSON.stringify(a.party) !== JSON.stringify(b.party) ? 1 : 0);
+    return apart(a.ratings, b.ratings) + apart(a.tiers, b.tiers) + apart(byKey(a), byKey(b)) + (groupKey(a) !== groupKey(b) ? 1 : 0) + (JSON.stringify(a.views) !== JSON.stringify(b.views) ? 1 : 0) + (JSON.stringify([a.party, a.songs]) !== JSON.stringify([b.party, b.songs]) ? 1 : 0);
   }
   // How many choices the last link made or opened here does not hold.
   function unsaved(state) {
@@ -323,18 +351,22 @@ const PokemonStore = (() => {
     const views = [...new Set([...mine.views, ...theirs.views].map(v => v.name))]
       .map(name => pick(saved(base, name), saved(mine, name), saved(theirs, name))).filter(Boolean);
     const out = (s, id) => s.party.who.find(w => w.id === id), song = (s, p) => s.party.songs[p];
+    // A page from before songs could be saved leaves them out, which doesn't mean they were deleted.
+    const before = !theirs.songs && !!base.songs, songIn = (s, id) => s.songs?.find(x => x.id === id);
+    if (before) theirs = { ...theirs, songs: base.songs, party: { ...theirs.party, songs: { ...base.party.songs, ...theirs.party.songs } } };
+    const songs = mine.songs || theirs.songs ? [...new Set([...(mine.songs || []), ...(theirs.songs || [])].map(x => x.id))].map(id => pick(songIn(base, id), songIn(mine, id), songIn(theirs, id))).filter(Boolean) : null;
     const party = { who: [...new Set([...mine.party.who, ...theirs.party.who].map(w => w.id))].map(id => pick(out(base, id), out(mine, id), out(theirs, id))).filter(Boolean),
       songs: Object.fromEntries(PLACES.map(p => [p, pick(song(base, p), song(mine, p), song(theirs, p))]).filter(([, s]) => s)) };
     const sets = s => [s.by, s.gens, s.games];
     const [by, gens, games] = pick(sets(base), sets(mine), sets(theirs));
-    return clean({ ratings: each('ratings'), tiers: each('tiers'), scale: pick(base.scale, mine.scale, theirs.scale), groups, lists, by, gens, games, views, party, names: mine.names, order: mine.order, look: mine.look });
+    return clean({ ratings: each('ratings'), tiers: each('tiers'), scale: pick(base.scale, mine.scale, theirs.scale), groups, lists, by, gens, games, views, party, songs, names: mine.names, order: mine.order, look: mine.look });
   }
   // Fold what the service has into this browser.
   function takeIn(id, theirs) {
     const c = cloud(), before = encode(load());
     const merged = merge(decode(c.base), load(), decode(theirs.data));
     setCloud(id, theirs.version, theirs.data);
-    if (encode(merged) !== before) { keep(merged); keepLists(merged.lists); keepParty(merged.party); changed(merged); }
+    if (encode(merged) !== before) { keep(merged); keepLists(merged.lists); keepParty(merged.party); keepSongs(merged.songs); changed(merged); }
   }
 
   let timer, busy = false, again = false, lastPull = 0;
@@ -494,8 +526,10 @@ const PokemonStore = (() => {
     });
     // Whoever is out in the link stays as they are there; this browser's go along if there's room.
     both.party = cleanParty({ who: [...theirs.party.who, ...mine.party.who], songs: { ...mine.party.songs, ...theirs.party.songs } });
+    both.songs = addSongs(theirs.songs, mine.songs);
     return both;
   }
+  const addSongs = (a, b) => a || b ? cleanSongs([...(a || []), ...(b || []).filter(s => !a?.some(x => x.id === s.id))]) : null;
   // If this page was opened from a save link, bring that progress in. Never replaces anything silently.
   let arriving = false;
   async function receive(loaded) {
@@ -526,8 +560,10 @@ const PokemonStore = (() => {
       state.order = mine.order;
       state.look = mine.look;
       state.views = [...theirs.views, ...mine.views.filter(v => !theirs.views.some(t => t.name === v.name))].slice(0, 20);
+      // Saved songs from here are always kept.
+      state.songs = addSongs(theirs.songs, mine.songs);
       if (found) setCloud(code, found.version, found.data);
-      if (![save(state), saveLists(state.lists), saveParty(state.party)].every(Boolean)) message = 'This browser isn\u2019t saving. Keep your link.';
+      if (![save(state), saveLists(state.lists), saveParty(state.party), saveSongs(state.songs)].every(Boolean)) message = 'This browser isn\u2019t saving. Keep your link.';
       markSaved(theirs);
       loaded(state);
       toast(message);
@@ -535,7 +571,7 @@ const PokemonStore = (() => {
     const nothingLost = ['ratings', 'tiers'].every(key => Object.keys(mine[key]).every(id => mine[key][id] === theirs[key][id]))
       && mine.groups.every(g => { const t = theirs.groups.find(x => x.name === g.name); return t && g.members.every(n => t.members.includes(n)); })
       && mine.lists.every(l => { const t = theirs.lists.find(x => x.key === l.key); return t && l.picks.every((n, i) => t.picks[i] === n); })
-      && (!outside(mine) || JSON.stringify(mine.party) === JSON.stringify(theirs.party));
+      && (!mine.party.who.length && !Object.keys(mine.party.songs).length || JSON.stringify(mine.party) === JSON.stringify(theirs.party));
     if (nothingLost && (found || !cloud())) return use(theirs, `Loaded. ${sorted(theirs)}.`);
     const d = dialog('Which progress?',
       text(`Link: ${sorted(theirs)}. This browser: ${sorted(mine)}.`),
@@ -585,5 +621,5 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, saveLists, saveParty, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
+  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();

@@ -19,14 +19,16 @@ const PokemonBand = (() => {
 
   /* ---------- the sounds ---------- */
   const ROWS = ['Kick', 'Snare', 'Clap', 'Hat', 'Open hat', 'Tom', 'Shaker', 'Crash'];
-  // Oscillators as [shape, cents, times the pitch, level]; env as attack, decay, sustain, release; low as filter from, to, seconds, sharpness.
+  // Oscillators as [shape, cents, times the pitch, level, seconds until it's gone]; env as attack, decay, sustain, release; low as filter from, to, seconds, sharpness.
+  // A shape can also be a list: how strong each multiple of the pitch is, which is what tells a violin from a saxophone.
+  // body: the instrument's own ring, as [pitch, sharpness, boost]. air: breath or bow. vib: speed, depth, wait. scoop: cents it slides up from. string: a plucked one, as softness, how long it rings.
   const SOUNDS = {
-    club: { name: 'Club drums', kind: 'drums' }, boom: { name: 'Deep drums', kind: 'drums' }, live: { name: 'Acoustic drums', kind: 'drums' }, chip: { name: 'Game drums', kind: 'drums' },
+    club: { name: 'Club drums', kind: 'drums' }, boom: { name: 'Deep drums', kind: 'drums' }, live: { name: 'Acoustic drums', kind: 'drums' }, hand: { name: 'Hand drums', kind: 'drums', rows: ['Low drum', 'High drum', 'Clap', 'Shaker', 'Tambourine', 'Middle drum', 'Maraca', 'Cymbal'] }, chip: { name: 'Game drums', kind: 'drums' },
     bass: { name: 'Bass', kind: 'notes', oct: 2, osc: [['sawtooth', 0, 1, .5], ['square', 5, .5, .35]], env: [.004, .18, .6, .06], low: [1500, 380, .2, 4], level: .62 },
     sub: { name: 'Sub bass', kind: 'notes', oct: 1, osc: [['sine', 0, 1, .9], ['triangle', 0, 2, .22]], env: [.008, .3, .85, .08], level: .8 },
     acid: { name: 'Squelchy bass', kind: 'notes', oct: 2, osc: [['sawtooth', 0, 1, .7]], env: [.003, .2, .5, .05], low: [3600, 260, .17, 16], level: .4 },
     wobble: { name: 'Wobble bass', kind: 'notes', oct: 2, osc: [['sawtooth', -12, 1, .45], ['sawtooth', 12, 1, .45], ['square', 0, .5, .4]], env: [.006, .1, .9, .04], wob: true, level: .5 },
-    piano: { name: 'Piano', kind: 'notes', oct: 4, osc: [['triangle', 0, 1, .7], ['sine', 0, 2, .25], ['sawtooth', 3, 1, .1]], env: [.003, .9, .08, .15], low: [4200, 1100, .5, .5], level: .5 },
+piano: { name: 'Piano', kind: 'notes', oct: 4, osc: [[[1, .62, .34, .24, .13, .1, .06, .04, .02], -1.5, 1, .42], [[1, .5, .3, .16, .08, .05], 1.8, 1, .3], ['sine', 0, 7.1, .07, .09], ['triangle', 0, .5, .05, .5]], env: [.002, 1.5, .03, .16], low: [5600, 900, 1.1, .3], knock: .1, level: .55 },
     keys: { name: 'Electric piano', kind: 'notes', oct: 4, osc: [['sine', 0, 1, .75], ['sine', 0, 4, .13], ['triangle', -4, 1, .22]], env: [.004, 1, .2, .2], level: .5 },
     organ: { name: 'Organ', kind: 'notes', oct: 4, osc: [['sine', 0, .5, .4], ['sine', 0, 1, .5], ['sine', 2, 2, .3], ['sine', 0, 3, .16]], env: [.008, .1, .95, .05], level: .34 },
     strings: { name: 'Strings', kind: 'notes', oct: 4, osc: [['sawtooth', -9, 1, .3], ['sawtooth', 9, 1, .3], ['sawtooth', 0, 2, .1]], env: [.14, .2, .9, .3], low: [2600, 2600, 1, .5], level: .36 },
@@ -35,7 +37,23 @@ const PokemonBand = (() => {
     lead: { name: 'Lead synth', kind: 'notes', oct: 5, osc: [['sawtooth', -12, 1, .34], ['sawtooth', 12, 1, .34], ['square', 0, 1, .16]], env: [.008, .2, .75, .1], low: [5200, 3000, .3, 1], level: .34 },
     beep: { name: 'Game synth', kind: 'notes', oct: 5, osc: [['square', 0, 1, .5]], env: [.002, .1, .6, .03], level: .22 },
     bell: { name: 'Bells', kind: 'notes', oct: 5, osc: [['sine', 0, 1, .6], ['sine', 0, 2.76, .2], ['sine', 0, 5.4, .08]], env: [.002, 1.1, .02, .4], level: .46 },
-    guitar: { name: 'Guitar', kind: 'notes', oct: 4, string: true, level: .75 },
+    guitar: { name: 'Guitar', kind: 'notes', oct: 4, string: [.4, .4975], level: .75 },
+    electric: { name: 'Electric guitar', kind: 'notes', oct: 3, osc: [['sawtooth', -5, 1, .5], ['sawtooth', 5, 1, .5], ['sawtooth', 2, 1.5, .28]], env: [.004, .5, .7, .08], low: [3400, 2600, .4, .8], drive: 5, level: .24 },
+    banjo: { name: 'Banjo', kind: 'notes', oct: 4, string: [.05, .494], body: [[900, 1, 8]], level: .5 },
+    ukulele: { name: 'Ukulele', kind: 'notes', oct: 4, string: [.55, .4955], body: [[480, 1.4, 6]], level: .7 },
+    harp: { name: 'Harp', kind: 'notes', oct: 5, string: [.72, .4988], level: .9 },
+    upright: { name: 'Upright bass', kind: 'notes', oct: 2, string: [.86, .488], body: [[110, 1, 6]], level: 1.05 },
+    violin: { name: 'Violin', kind: 'notes', oct: 5, osc: [[[1, .72, .6, .48, .42, .3, .26, .22, .16, .13, .1, .08, .06], 0, 1, .5]], env: [.075, .1, .9, .13], body: [[290, 3, 5], [700, 2, 4], [2900, 1.4, 6]], air: .012, vib: [5.8, .0085, .22], scoop: 25, level: .42 },
+    cello: { name: 'Cello', kind: 'notes', oct: 3, osc: [[[1, .85, .7, .5, .45, .32, .25, .2, .14, .1, .08], 0, 1, .55]], env: [.09, .1, .9, .18], body: [[180, 2.5, 5], [420, 2, 4], [1500, 1.2, 4]], air: .01, vib: [5.2, .0075, .28], scoop: 25, level: .5 },
+    sax: { name: 'Saxophone', kind: 'notes', oct: 4, osc: [[[1, .95, .8, .58, .5, .34, .26, .22, .16, .12, .09, .07], 0, 1, .5], [[.4, .7, .6, .5, .3, .2], 7, 1, .16]], env: [.035, .14, .82, .08], low: [1300, 3000, .07, .9], body: [[560, 1.6, 6], [1350, 1.8, 5]], air: .035, vib: [5.1, .009, .3], scoop: 70, level: .36 },
+    trumpet: { name: 'Trumpet', kind: 'notes', oct: 4, osc: [[[.7, .9, 1, .92, .8, .62, .5, .38, .28, .2, .14, .1], 0, 1, .46]], env: [.022, .1, .82, .06], low: [900, 4600, .05, .8], body: [[1250, 1.4, 5]], vib: [5.3, .006, .35], scoop: 30, level: .52 },
+    clarinet: { name: 'Clarinet', kind: 'notes', oct: 4, osc: [[[1, .04, .72, .06, .4, .08, .22, .06, .12, .04, .07], 0, 1, .6]], env: [.04, .1, .9, .08], air: .012, vib: [4.8, .003, .4], level: .42 },
+    harmonica: { name: 'Harmonica', kind: 'notes', oct: 5, osc: [[[.8, 1, .75, .7, .45, .4, .25, .2, .1], -5, 1, .3], [[.8, 1, .75, .7, .45, .4, .25], 6, 1, .3]], env: [.03, .1, .9, .07], body: [[1800, 1.2, 5]], air: .02, vib: [6, .006, .15], scoop: 45, level: .46 },
+    accordion: { name: 'Accordion', kind: 'notes', oct: 4, osc: [[[1, .8, .6, .5, .35, .3, .2, .14], -9, 1, .28], [[1, .8, .6, .5, .35, .3], 9, 1, .28], [[1, .6, .4, .2], 0, 2, .12]], env: [.03, .1, .95, .07], level: .55 },
+    marimba: { name: 'Marimba', kind: 'notes', oct: 4, osc: [['sine', 0, 1, .8], ['sine', 0, 3.93, .22, .09], ['sine', 0, 9.2, .07, .03]], env: [.002, .4, .005, .1], knock: .05, level: .75 },
+    steel: { name: 'Steel drums', kind: 'notes', oct: 5, osc: [['sine', 0, 1, .6], ['sine', 5, 2.01, .34, .45], ['sine', 0, 3.02, .14, .2], ['triangle', -6, 1, .14]], env: [.004, .7, .03, .2], level: .5 },
+    musicbox: { name: 'Music box', kind: 'notes', oct: 5, osc: [['sine', 0, 1, .6], ['sine', 0, 3.01, .16, .3], ['sine', 0, 6.3, .07, .08]], env: [.001, .9, .01, .3], level: .42 },
+    whistle: { name: 'Whistle', kind: 'notes', oct: 5, osc: [['sine', 0, 1, .7]], env: [.05, .1, .9, .09], air: .03, vib: [5.6, .01, .15], scoop: 80, level: .3 },
     brass: { name: 'Brass', kind: 'notes', oct: 4, osc: [['sawtooth', -6, 1, .36], ['sawtooth', 6, 1, .36]], env: [.03, .12, .8, .07], low: [900, 3400, .08, 1], level: .4 },
     flute: { name: 'Flute', kind: 'notes', oct: 5, osc: [['sine', 0, 1, .7], ['triangle', 0, 2, .12]], env: [.05, .1, .85, .1], sway: 5, level: .42 },
     ooh: { name: 'Ooh', kind: 'voice', oct: 4, mouth: [[330, 750, 2400]], env: [.07, .1, .9, .14], level: 1.25 },
@@ -43,7 +61,7 @@ const PokemonBand = (() => {
     yeah: { name: 'Yeah', kind: 'voice', oct: 4, mouth: [[290, 2200, 2900], [640, 1700, 2500], [740, 1150, 2500]], env: [.02, .1, .85, .1], level: 1.1 },
     hey: { name: 'Hey', kind: 'voice', oct: 4, mouth: [[640, 1750, 2550], [340, 2250, 2950]], env: [.012, .16, .3, .08], breath: true, short: .24, level: 1.35 },
     robot: { name: 'Robot voice', kind: 'voice', oct: 3, mouth: [[700, 1150, 2500], [330, 2200, 2900], [440, 900, 2400], [580, 1800, 2600]], env: [.004, .1, .9, .03], robot: true, level: .95 },
-    choir: { name: 'Choir', kind: 'voice', oct: 4, mouth: [[560, 960, 2600]], env: [.25, .1, .9, .45], many: true, level: .7 }
+    choir: { name: 'Choir', kind: 'voice', oct: 4, mouth: [[560, 960, 2600]], env: [.25, .1, .9, .45], many: true, level: 1.5 }
   };
 
   // Each drum is drawn once as a short sound and then replayed, which phones manage easily.
@@ -58,7 +76,9 @@ const PokemonBand = (() => {
       const fade = (loud, t, to = out, at = 0) => { const g = c.createGain(); g.gain.setValueAtTime(loud, at); g.gain.exponentialRampToValueAtTime(loud * .002, at + t); g.connect(to); return g; };
       const tone = (type, from, to, slide, t, loud) => { const o = c.createOscillator(); o.type = style === 'chip' ? 'square' : type; o.frequency.setValueAtTime(from, 0); o.frequency.exponentialRampToValueAtTime(to, slide); o.connect(fade(style === 'chip' ? loud * .4 : loud, t)); o.start(); o.stop(long); };
       const hiss = (type, f, q, t, loud, at = 0) => { const s = c.createBufferSource(), k = c.createBiquadFilter(); s.buffer = noise; k.type = type; k.frequency.value = f; k.Q.value = q; s.connect(k).connect(fade(loud, t, out, at)); s.start(at); };
-      const [deep, real] = [style === 'boom', style === 'live'];
+      const [deep, real] = [style === 'boom', style === 'live'], skin = (f, t, loud) => { tone('sine', f * 1.5, f, .03, t, loud); tone('sine', f * 2.3, f * 2.2, .02, t * .4, loud * .3); hiss('bandpass', f * 6, .8, .014, .5); };
+      if (style === 'hand') { [() => skin(92, .42, 1), () => { skin(330, .16, .8); hiss('bandpass', 2600, 1, .03, .5); }, () => { [0, .011, .024].forEach((at, i) => hiss('bandpass', 1500, 1.1, i === 2 ? .2 : .02, .9, at)); }, () => hiss('bandpass', 7200, 1.6, .06, .5),
+        () => { hiss('highpass', 8200, 1, .28, .28); tone('sine', 6100, 6000, .1, .2, .08); }, () => skin(196, .28, .85), () => hiss('bandpass', 5200, 2, .1, .5), () => { hiss('highpass', 5200, .5, 1.7, .35); }][row](); return c.startRendering(); }
       [() => { tone('sine', real ? 130 : 170, deep ? 40 : real ? 58 : 47, deep ? .12 : .07, deep ? .68 : real ? .26 : .34, 1); hiss('highpass', 2500, .7, .012, .25); },
         () => { tone('triangle', real ? 220 : 250, 165, .06, .15, .5); hiss('bandpass', real ? 3200 : 2300, .5, deep ? .16 : real ? .28 : .2, .75); hiss('highpass', 6000, .7, .1, .28); },
         () => { [0, .011, .024].forEach((at, i) => hiss('bandpass', 1500, 1.1, i === 2 ? .2 : .02, .9, at)); },
@@ -72,16 +92,26 @@ const PokemonBand = (() => {
   }
   const plucked = {};
   // A string: a burst of noise going round a loop as long as the note, a little softer each time.
-  function string(ctx, n) {
-    return plucked[n] ||= (() => {
+  function string(ctx, key, n) {
+    const [soft, keeps] = SOUNDS[key].string;
+    return plucked[key + n] ||= (() => {
       const rate = 22050, size = Math.round(rate / hertz(n)), b = ctx.createBuffer(1, rate * 1.8, rate), d = b.getChannelData(0);
       let seed = 5 + n;
       for (let i = 0; i < d.length; i++) {
-        if (i < size) { seed = seed * 16807 % 2147483647; d[i] = seed / 1073741823.5 - 1; if (i) d[i] = d[i] * .6 + d[i - 1] * .4; } else d[i] = (d[i - size] + d[i - size + 1]) * .4975;
+        if (i < size) { seed = seed * 16807 % 2147483647; d[i] = seed / 1073741823.5 - 1; if (i) d[i] = d[i] * (1 - soft) + d[i - 1] * soft; } else d[i] = (d[i - size] + d[i - size + 1]) * keeps;
       }
       return b;
     })();
   }
+
+  // Things a sound may need, made once for each clock.
+  const things = new WeakMap();
+  function thing(ctx, name, build) { let all = things.get(ctx); if (!all) things.set(ctx, all = {}); return all[name] ||= build(); }
+  const shape = (ctx, list) => thing(ctx, 'shape' + list, () => ctx.createPeriodicWave(new Float32Array(list.length + 1), new Float32Array([0, ...list])));
+  const hissing = ctx => thing(ctx, 'hiss', () => { const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); let seed = 77; for (let i = 0; i < d.length; i++) { seed = seed * 16807 % 2147483647; d[i] = seed / 1073741823.5 - 1; } return b; });
+  const bent = (ctx, by) => thing(ctx, 'bent' + by, () => { const c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * by); return c; });
+  // The instrument's own ring, in front of `to`.
+  const ring = (ctx, s, to) => (s.body || []).reduce((next, [f, q, boost]) => { const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = f; b.Q.value = q; b.gain.value = boost; b.connect(next); return b; }, to);
 
   // Sounds one note into `out`. Returns a way to end it early, for the keyboard.
   function sound(ctx, out, key, n, t, long, loud = 1, turn = 0) {
@@ -89,10 +119,12 @@ const PokemonBand = (() => {
     if (s.short) long = Math.min(long, s.short);
     if (s.string) {
       const b = ctx.createBufferSource();
-      b.buffer = string(ctx, n);
+      b.buffer = string(ctx, key, n);
+      b.playbackRate.value = f * (Math.round(22050 / f) - .5) / 22050;   // the loop is a whole number of samples, so this puts it in tune
       g.gain.setValueAtTime(s.level * loud, t);
       g.gain.setTargetAtTime(0, t + Math.max(.25, long), .09);
-      b.connect(g).connect(out);
+      b.connect(ring(ctx, s, g));
+      g.connect(out);
       b.start(t);
       b.stop(t + Math.max(.25, long) + .6);
       return () => g.gain.setTargetAtTime(0, ctx.currentTime, .06);
@@ -103,11 +135,14 @@ const PokemonBand = (() => {
     g.gain.setTargetAtTime(top * hold, t + a, d / 3);
     g.gain.setTargetAtTime(0, end, r / 3);
     g.connect(out);
-    let into = g;
+    let into = ring(ctx, s, g);
     const start = (node, stop = end + r * 1.6) => { node.start(t); node.stop(stop); sources.push(node); };
-    const osc = (type, freq, cents, level, to) => {
+    const osc = (type, freq, cents, level, to, gone) => {
       const o = ctx.createOscillator(), k = ctx.createGain();
-      o.type = type; o.frequency.value = freq; o.detune.value = cents; k.gain.value = level;
+      if (Array.isArray(type)) o.setPeriodicWave(shape(ctx, type)); else o.type = type;
+      o.frequency.value = freq; o.detune.value = cents; k.gain.value = level;
+      if (gone) { k.gain.setValueAtTime(level, t); k.gain.exponentialRampToValueAtTime(level * .001, t + gone); }
+      if (s.scoop) { o.detune.setValueAtTime(cents - s.scoop, t); o.detune.linearRampToValueAtTime(cents, t + Math.min(.08, long * .4)); }
       o.connect(k).connect(to);
       start(o);
       return o;
@@ -149,7 +184,12 @@ const PokemonBand = (() => {
         into = low;
         start(v);
       }
-      const played = s.osc.map(([type, cents, times, level]) => osc(type, f * times, cents, level, into));
+      if (s.drive) { const d = ctx.createWaveShaper(); d.curve = bent(ctx, s.drive); d.connect(into); into = d; }
+      const blow = (level, hz, q, stop) => { const b = ctx.createBufferSource(), k = ctx.createGain(), p = ctx.createBiquadFilter(); b.buffer = hissing(ctx); b.loop = true; p.type = 'bandpass'; p.frequency.value = hz; p.Q.value = q; k.gain.setValueAtTime(level, t); if (stop) k.gain.exponentialRampToValueAtTime(level * .001, t + stop); b.connect(p).connect(k).connect(g); start(b, stop ? t + stop : undefined); };
+      if (s.air) blow(s.air * 3, Math.min(7000, f * 3.5), .7);
+      if (s.knock) blow(s.knock * 3, 1900, .8, .03);
+      const played = s.osc.map(([type, cents, times, level, gone]) => osc(type, f * times, cents, level, into, gone));
+      if (s.vib && long > s.vib[2]) { const v = ctx.createOscillator(), k = ctx.createGain(); v.frequency.value = s.vib[0]; k.gain.setValueAtTime(0, t + s.vib[2] * .6); k.gain.linearRampToValueAtTime(f * s.vib[1], t + s.vib[2] + .25); v.connect(k); played.forEach(o => k.connect(o.frequency)); start(v); }
       if (s.sway) { const v = ctx.createOscillator(), k = ctx.createGain(); v.frequency.value = s.sway; k.gain.value = f * .007; v.connect(k); played.forEach(o => k.connect(o.frequency)); start(v); }
     }
     return () => { const at = ctx.currentTime; g.gain.cancelScheduledValues(at); g.gain.setTargetAtTime(0, at, r / 3); sources.forEach(o => { try { o.stop(at + r * 2); } catch { /* already over */ } }); };
@@ -188,15 +228,36 @@ const PokemonBand = (() => {
     seven: { name: 'Rock in seven', bpm: 128, key: 4, minor: true, sig: '7/8', chords: [0, 0, 5, 6], kit: 'live', drums: { k: 'x.....x.......', s: '....x.....x...', h: 'x.x.x.x.x.x.x.' },
       parts: [['bass', 'bass', '1.1.8.1.1.5.7.', 78], ['guitar', 'chord', 'x...x...x.....', 62, { verb: 15 }], ['organ', 'chord', 'x-------------', 36, { verb: 25 }], ['lead', 'lead', ['5---7---8-----', '7---5---4-----', '5---7---8-----', '9---8---7-----'], 40, { echo: 25, verb: 25 }]] }
   };
+  // Ready-made parts, by kind. Any sound can play any of them.
+  const PARTS = {
+    bass: { name: 'Bass lines', list: { simple: ['Simple', '1-------1-------'], steady: ['Steady', '1.1.1.1.1.1.1.1.'], octaves: ['Jumping', '1.8.1.8.1.8.5.8.'], walking: ['Walking', '1---3---5---7---'], offbeat: ['Off the beat', '..1...1...1...1.'], bouncy: ['Bouncy', '1..1..5.1..1..8.'], groovy: ['Groovy', '1--...1.5-..7.8.'], rolling: ['Fast', '1.11.1.81.13.158'] } },
+    chord: { name: 'Chords', list: { long: ['Long', 'x---------------'], twice: ['Twice a bar', 'x-------x-------'], push: ['Rhythm', 'x..x..x...x..x..'], upbeat: ['Off the beat', '..x...x...x...x.'], pulse: ['Steady', 'x.x.x.x.x.x.x.x.'], late: ['Now and then', 'x-......x-..x-..'] } },
+    arp: { name: 'One note at a time', list: { climb: ['Going up', '1.2.3.4.5.6.5.4.'], picking: ['Picking', '1.3.4.3.5.4.3.4.'], fast: ['Fast', '1234543212345432'], drops: ['Gentle', '1.....4.....5...'], bounce: ['Bouncing', '1.4.2.5.3.6.2.5.'], three: ['In threes', '1..3..5..4..2..6'] } },
+    lead: { name: 'Melodies', list: {
+      melody1: ['Melody 1', ['5-------3-------', '5---4---3-------', '7-------5-------', '4---3---2-------']], melody2: ['Melody 2', ['1---3---5---6---', '5-------3-------', '6---5---4---2---', '3---2---1-------']],
+      melody3: ['Melody 3', ['8---7---5-------', '6---5---3-------', '5---7---9---7---', '6---5---4---5---']], melody4: ['Melody 4', ['..5.6.5.3-------', '..5.6.5.8-------', '..8.7.6.5---3---', '4---3-2-1-------']],
+      melody5: ['Melody 5', ['3---5-6-8-------', '6-5-3---5-------', '3---5-6-9---8---', '6---5---3-------']], short: ['A few notes', ['..5-..........3-', '................', '..5-..........4-', '................']] } }
+  };
+  const PART = Object.fromEntries(Object.entries(PARTS).flatMap(([style, { list }]) => Object.entries(list).map(([key, [name, pattern]]) => [key, { style, name, pattern }])));
   // What a newly added sound plays until it's changed.
-  const FIRST = { bass: ['bass', '1...1...1...5...'], sub: ['bass', '1-------1---5---'], acid: ['bass', '1.1.8.1.1.3.5.1.'], wobble: ['bass', '1-------1---1---'],
-    piano: ['chord', 'x-----x-----x---'], keys: ['chord', 'x-------x-------'], organ: ['chord', '..x...x...x...x.'], strings: ['chord', 'x---------------'], pad: ['chord', 'x---------------'], guitar: ['arp', '1.3.4.3.5.4.3.4.'], brass: ['chord', 'x-..........x-x-'],
-    pluck: ['arp', '1.3.5.3.4.3.5.3.'], beep: ['arp', '1.2.3.4.5.4.3.2.'], bell: ['arp', '1.....4.....5...'], lead: ['lead', ['5-------8---7---', '5---------------', '6-------5---4---', '5---------------']], flute: ['lead', ['5---6---5-------', '3---------------', '4---5---6-------', '5---------------']],
-    ooh: ['chord', 'x---------------'], aah: ['chord', 'x-------x-------'], choir: ['chord', 'x---------------'], yeah: ['lead', ['8---............', '................', '7---............', '5-5-............']], hey: ['lead', ['1.......1.......', '1.......1.......', '1.......1.......', '1.......1.1.1...']], robot: ['lead', ['1.1.3.3.1.......', '1.1.4.4.3.......', '1.1.3.3.1.......', '5.5.4.4.3.......']] };
+  const FIRST = { bass: 'steady', sub: 'simple', acid: 'rolling', wobble: 'simple', upright: 'walking', cello: 'simple', piano: 'push', keys: 'twice', organ: 'upbeat', strings: 'long', pad: 'long', guitar: 'picking', electric: 'push', banjo: 'fast', ukulele: 'upbeat', harp: 'climb',
+    violin: 'melody1', sax: 'melody4', trumpet: 'melody2', clarinet: 'melody2', harmonica: 'melody5', flute: 'melody5', whistle: 'melody5', brass: 'late', accordion: 'pulse', marimba: 'bounce', steel: 'melody2', musicbox: 'drops', pluck: 'climb', beep: 'climb', bell: 'drops', lead: 'melody3', ooh: 'long', aah: 'twice', choir: 'long', yeah: 'short',
+    hey: ['lead', ['1.......1.......', '1.......1.......', '1.......1.......', '1.......1.1.1...']], robot: ['lead', ['1.1.3.3.1.......', '1.1.4.4.3.......', '1.1.3.3.1.......', '5.5.4.4.3.......']] };
+  // Sounds that go well together, and the part each one plays.
+  const SETS = {
+    jazz: ['Jazz', [['piano', 'late'], ['upright', 'walking'], ['sax', 'melody4']]], strings: ['Strings', [['violin', 'melody1'], ['strings', 'long'], ['cello', 'simple']]], rock: ['Rock', [['electric', 'push'], ['bass', 'steady'], ['organ', 'long']]],
+    folk: ['Folk', [['guitar', 'picking'], ['harmonica', 'melody5'], ['upright', 'simple']]], country: ['Country', [['banjo', 'fast'], ['violin', 'melody2'], ['upright', 'bouncy']]], latin: ['Latin', [['trumpet', 'melody2'], ['piano', 'upbeat'], ['marimba', 'bounce']]],
+    island: ['Island', [['steel', 'melody2'], ['ukulele', 'upbeat'], ['bass', 'bouncy']]], soul: ['Soul', [['keys', 'twice'], ['sax', 'melody1'], ['aah', 'long']]], dreamy: ['Dreamy', [['harp', 'climb'], ['musicbox', 'drops'], ['pad', 'long']]],
+    cafe: ['Caf\u00e9', [['accordion', 'pulse'], ['clarinet', 'melody2'], ['upright', 'simple']]], dance: ['Dance', [['piano', 'push'], ['pluck', 'climb'], ['ooh', 'long']]], game: ['Video game', [['beep', 'climb'], ['bell', 'drops'], ['lead', 'melody3']]]
+  };
+  const SUITS = { house: 'dance soul strings', techno: 'dance game dreamy', disco: 'soul strings latin', trance: 'dance dreamy strings', dnb: 'soul dreamy game', dubstep: 'rock game strings', trap: 'dreamy strings soul', hiphop: 'soul jazz strings', reggaeton: 'latin island dance', synth: 'game dance dreamy',
+    waltz: 'cafe strings dreamy', campfire: 'folk country island', five: 'jazz soul cafe', seven: 'rock game strings' };
+  const partOf = sound => { const first = FIRST[sound]; return Array.isArray(first) ? { style: first[0], pattern: first[1] } : PART[first]; };
   const DRUM_KEYS = ['k', 's', 'c', 'h', 'o', 't', 'm', 'x'];
 
   // A bar made longer repeats from its start; one made shorter loses its end.
   const fitBar = (text, size) => Array.from({ length: size }, (_, i) => { const ch = text[i % text.length]; return i === 0 && ch === '-' ? '.' : ch; }).join('');
+  const within = n => { while (n > 96) n -= 12; while (n < 24) n += 12; return n; };   // the notes a song can hold
   function play(song, key, style, pattern) {
     const size = barOf(song), notes = [], oct = SOUNDS[key].oct;
     for (let bar = 0; bar < BARS; bar++) {
@@ -207,7 +268,7 @@ const PokemonBand = (() => {
         if (ch === '.' || ch === '-') return;
         let long = 1;
         while (text[i + long] === '-') long++;
-        const at = bar * size + i, add = n => notes.push([at, Math.max(24, Math.min(96, n)), long]);
+        const at = bar * size + i, add = n => notes.push([at, within(n), long]);
         if (style === 'chord') chord.forEach(add);
         else if (style === 'arp') add(chord[(ch - 1) % 3] + 12 * Math.floor((ch - 1) / 3));
         else if (style === 'bass') { let base = note(song, root, oct); if (base > 12 * (oct + 1) + 9) base -= 12; add(base + (ch === '8' ? 12 : note(song, root + +ch - 1, oct) - note(song, root, oct))); }
@@ -230,13 +291,119 @@ const PokemonBand = (() => {
   function create(name) {
     const t = THEMES[name], song = { theme: name, bpm: t.bpm, sig: t.sig || '4/4', key: t.key, minor: t.minor, swing: t.swing || 0, chords: [...t.chords], tracks: [] };
     song.tracks.push(track(t.kit, { drums: drumsFrom(song, t.drums), vol: 82 }));
-    t.parts.forEach(([sound, style, pattern, vol, more]) => song.tracks.push(track(sound, { notes: play(song, sound, style, pattern), vol, ...more })));
+    t.parts.forEach(([sound, style, pattern, vol, more]) => song.tracks.push(track(sound, { notes: play(song, sound, style, pattern), vol, ...more, pat: 'theme' })));
     return song;
   }
-  function add(song, sound) {
-    const t = SOUNDS[sound].kind === 'drums' ? track(sound, { drums: drumsFrom(song, { k: 'x...x...x...x...', h: '..x...x...x...x.', c: '....x.......x...' }) }) : track(sound, { notes: play(song, sound, ...FIRST[sound]), verb: 20, vol: 60 });
+  // A song with nothing in it yet.
+  const empty = () => ({ theme: 'own', bpm: 110, sig: '4/4', key: 9, minor: true, swing: 0, chords: [0, 5, 2, 6], tracks: [] });
+  // part: one of PARTS. Without it, the one that suits the sound.
+  function add(song, sound, part) {
+    if (SOUNDS[sound].kind === 'drums') { song.tracks.unshift(track(sound, { drums: drumsFrom(song, { k: 'x...x...x...x...', h: '..x...x...x...x.', c: '....x.......x...' }) })); return song.tracks[0]; }
+    const p = part ? PART[part] : partOf(sound), named = part || (typeof FIRST[sound] === 'string' ? FIRST[sound] : '');
+    const t = track(sound, { notes: play(song, sound, p.style, p.pattern), verb: 20, vol: { bass: 72, chord: 52, arp: 50, lead: 62 }[p.style], ...(named ? { pat: named } : {}) });
     song.tracks.push(t);
     return t;
+  }
+
+  /* ---------- easy changes ---------- */
+  function setPart(song, t, part) { t.notes = play(song, t.sound, PART[part].style, PART[part].pattern); t.pat = part; }
+  const styleOf = t => t.pat && PART[t.pat] ? PART[t.pat].style : partOf(t.sound).style;
+  // New chords under everything: each bar moves by as many steps of the scale as its chord did.
+  function changeChords(song, chords) {
+    const size = barOf(song), steps = scale(song), moves = chords.map((c, i) => (c - song.chords[i] + 10) % 7 - 3);
+    song.tracks.forEach(t => {
+      if (!t.notes) return;
+      t.notes = writeNotes(readNotes(t.notes).map(([at, n, long]) => {
+        const by = moves[Math.floor(at / size)], off = ((n - song.key) % 12 + 12) % 12, up = steps.indexOf(off), root = n - off;
+        const to = up < 0 ? n + Math.round(by * 12 / 7) : root + 12 * Math.floor((up + by) / 7) + steps[((up + by) % 7 + 7) % 7];
+        return [at, within(to), long];
+      }));
+    });
+    song.chords = [...chords];
+  }
+  function chordName(song, step) {
+    const s = scale(song), root = s[step], third = (s[(step + 2) % 7] - root + 12) % 12, fifth = (s[(step + 4) % 7] - root + 12) % 12;
+    return KEYS[(song.key + root) % 12] + (fifth === 6 ? 'dim' : third === 3 ? 'm' : '');
+  }
+  const CHORDS = { minor: [[0, 5, 2, 6], [0, 3, 6, 2], [0, 6, 5, 4], [0, 0, 5, 6], [0, 5, 3, 4], [0, 2, 3, 5], [0, 0, 0, 0]], major: [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 0], [3, 4, 5, 0], [0, 2, 3, 4], [0, 3, 0, 4], [0, 0, 0, 0]] };
+  // Up or down an octave, if every note still fits.
+  function octave(t, by) {
+    const notes = readNotes(t.notes).map(([at, n, long]) => [at, n + by * 12, long]);
+    if (!notes.length || notes.some(([, n]) => n < 24 || n > 96)) return false;
+    t.notes = writeNotes(notes);
+    return true;
+  }
+  // Fewer notes: the ones furthest from the beat go first. More: notes are played again halfway to the next one.
+  function thin(song, t) {
+    const size = barOf(song), fine = at => { const i = at % size; return i % 8 === 0 ? 0 : i % 4 === 0 ? 1 : i % 2 === 0 ? 2 : 3; };
+    if (t.drums) {
+      const rows = t.drums.map(hex => readRow(hex, size * BARS)), top = Math.max(0, ...rows.flatMap(row => row.map((on, at) => on ? fine(at) : 0)));
+      if (!top || !rows.some(row => row.some((on, at) => on && fine(at) < top))) return false;
+      t.drums = rows.map(row => writeRow(row.map((on, at) => on && fine(at) < top)));
+      return true;
+    }
+    const notes = readNotes(t.notes), top = Math.max(0, ...notes.map(([at]) => fine(at))), left = notes.filter(([at]) => fine(at) < top);
+    if (!left.length) return false;
+    t.notes = writeNotes(left);
+    return true;
+  }
+  function thicken(song, t) {
+    const size = barOf(song), all = size * BARS;
+    if (t.drums) {
+      // Hats and shakers fill in, then get faster.
+      const rows = t.drums.map(hex => readRow(hex, all)), full = ([row, gap]) => rows[row].every((on, at) => on || at % size % gap);
+      const fill = [[3, 4], [3, 2], [6, 2], [6, 1], [3, 1]].find(f => !full(f));
+      if (!fill) return false;
+      rows[fill[0]] = rows[fill[0]].map((on, at) => on || at % size % fill[1] === 0);
+      t.drums = rows.map(writeRow);
+      return true;
+    }
+    const notes = readNotes(t.notes), starts = [...new Set(notes.map(n => n[0]))].sort((a, b) => a - b), out = [];
+    starts.forEach((at, i) => {
+      const gap = Math.min((starts[i + 1] ?? all) - at, size), half = gap >> 1;
+      notes.filter(n => n[0] === at).forEach(([, n, long]) => { if (gap < 2) return out.push([at, n, long]); out.push([at, n, Math.min(long, half)], [at + half, n, Math.max(1, Math.min(gap - half, long))]); });
+    });
+    if (out.length === notes.length || out.length > 96) return false;
+    t.notes = writeNotes(out);
+    return true;
+  }
+  // Another part of the same kind. A melody is made up on the spot: it moves by step, and lands on the chord on strong beats.
+  function shuffle(song, t) {
+    const any = list => list[Math.floor(Math.random() * list.length)];
+    if (t.drums) { const names = Object.keys(THEMES), was = JSON.stringify(t.drums); for (let i = 0; i < 9 && JSON.stringify(t.drums) === was; i++) t.drums = beat(song, any(names)); return; }
+    const style = styleOf(t);
+    if (style !== 'lead') return setPart(song, t, any(Object.keys(PARTS[style].list).filter(k => k !== t.pat)));
+    const size = barOf(song), oct = SOUNDS[t.sound].oct, rhythms = [[4, 4, 8], [6, 2, 8], [4, 2, 2, 4, 4], [8, 8], [2, 2, 4, 8], [6, 6, 4], [12, 4]], two = [any(rhythms), any(rhythms)], notes = [];
+    const near = (list, to) => list.sort((a, b) => Math.abs(a - to) - Math.abs(b - to));
+    let step = any([0, 2, 4]);
+    for (let bar = 0; bar < BARS; bar++) {
+      const chord = song.chords[bar] - (song.chords[bar] > 3 ? 7 : 0);
+      let at = 0;
+      for (const long of bar === 3 ? [4, 4, 12] : [...two[bar % 2], 4]) {
+        if (at >= size) break;
+        if (bar === 3 && at >= 8) step = near([0, 7], step)[0];
+        else if (at % 8 === 0) step = near([0, 2, 4, 7, 9].map(d => chord + d), step)[Math.random() < .7 ? 0 : 1];
+        else step += any([-1, 1, 1, -1, 2, -2]);
+        step = Math.max(-2, Math.min(9, step));
+        notes.push([bar * size + at, within(note(song, step, oct)), Math.min(long, size - at)]);
+        at += long;
+      }
+    }
+    t.notes = writeNotes(notes);
+    delete t.pat;
+  }
+  // What would go with a song: whole sets first by its theme, then single sounds for whatever it has none of.
+  function suggest(song) {
+    const has = song.tracks.map(t => t.sound), low = song.tracks.some(t => !t.drums && styleOf(t) === 'bass');
+    const order = [...new Set([...(SUITS[song.theme] || 'jazz strings folk rock').split(' '), ...Object.keys(SETS)])];
+    const sets = order.map(key => ({ key, name: SETS[key][0], sounds: SETS[key][1].filter(([s, part]) => !has.includes(s) && !(low && PART[part].style === 'bass')) })).filter(s => s.sounds.length > 1);
+    const styles = new Set(song.tracks.filter(t => !t.drums).map(styleOf)), one = [];
+    ['bass', 'chord', 'lead', 'arp'].sort((a, b) => styles.has(a) - styles.has(b)).forEach(style => {
+      if (style === 'bass' && low) return;
+      const found = sets.flatMap(s => s.sounds).find(([s, part]) => PART[part].style === style && !one.some(o => o[0] === s));
+      if (found) one.push(found);
+    });
+    return { drums: !song.tracks.some(t => t.drums), sets, one };
   }
   // The drums of a theme, fitted to this song's time.
   const beat = (song, name) => drumsFrom(song, THEMES[name].drums);
@@ -463,5 +630,5 @@ const PokemonBand = (() => {
       }
     };
   }
-  return { BARS, STEPS, BEATS, KEYS, ROWS, SOUNDS, THEMES, KNOBS, make, create, add, beat, changeTime, changeKey, readNotes, writeNotes, readRow, writeRow, barOf, lengthOf, scale, kit, sound };
+  return { BARS, STEPS, BEATS, KEYS, ROWS, SOUNDS, THEMES, KNOBS, PARTS, PART, SETS, CHORDS, make, create, empty, add, setPart, styleOf, changeChords, chordName, octave, thin, thicken, shuffle, suggest, beat, changeTime, changeKey, readNotes, writeNotes, readRow, writeRow, barOf, lengthOf, scale, kit, sound };
 })();
