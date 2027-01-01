@@ -86,10 +86,10 @@
       down(x, y, n) { fingers.set(n, { x, y, t: performance.now(), track: [[x, y, performance.now()]], ready: true, far: 0 }); if (lead === null) { lead = n; stickAt.x = x; stickAt.y = y; pad.at = [x, y]; } },
       move(x, y, n) {
         const f = fingers.get(n); if (!f) return; const now = performance.now(), p = px(); f.far = Math.max(f.far, Math.hypot(x - f.x, y - f.y) * p); f.track = f.track.filter(q => now - q[2] < 130); f.track.push([x, y, now]);
-        const [x0, y0] = f.track[0], up = (y0 - y) * p, side = Math.abs(x - x0) * p; if (f.ready && up > 46 && up > side * 1.3) { f.ready = false; leap(); } else if (!f.ready && up < 12) f.ready = true;
+        const [x0, y0] = f.track[0], up = (y0 - y) * p, side = Math.abs(x - x0) * p; if (f.ready && up > 46 && up > side * 1.3) { f.ready = false; f.leapt = true; leap(); } else if (!f.ready && up < 12) f.ready = true;
         if (n !== lead) return; const w = 46 / p; stickAt.x = hold(stickAt.x, x - w, x + w); stickAt.y = hold(stickAt.y, y - w, y + w); const a = (x - stickAt.x) / w, c = (y - stickAt.y) / w, l = Math.hypot(a, c); pad.steer = l < .2 ? 0 : a / Math.max(1, l); pad.lift = l < .2 ? 0 : c / Math.max(1, l);
       },
-      up(x, y, n) { const f = fingers.get(n); fingers.delete(n); if (n === lead) { lead = null; pad.at = null; pad.steer = pad.lift = 0; } if (f && performance.now() - f.t < 300 && f.far < 14) kick(); }
+      up(x, y, n) { const f = fingers.get(n); fingers.delete(n); if (n === lead) { lead = null; pad.at = null; pad.steer = pad.lift = 0; } if (!f) return; const ms = performance.now() - f.t, p = px(), rose = (f.y - y) * p; if (ms < 300 && f.far < 14) kick(); else if (!f.leapt && ms < 600 && rose > 34 && rose / ms > .17 && rose > Math.abs(x - f.x) * p * 1.3) leap(); } // a short swipe counts too, when the phone was too slow to see how fast it was
     };
     const T = A.thumbs = S.thumbs(g, [{ at: 'a1', name: 'Kick', key: ['x', 'e', 'Enter'], big: true, color: '#d8402f', down: kick }]), keys = e => { if (!pad.el.isConnected) return removeEventListener('keydown', keys); if (e.key === ' ' && !e.repeat) { e.preventDefault(); leap(); } }; addEventListener('keydown', keys);
 
