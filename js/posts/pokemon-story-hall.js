@@ -134,20 +134,20 @@
     const beats = S.hallBeats(g, () => E.goals(), async yes => { if (yes) { wide = true; M.sound('clunk'); await g.wait(650); } else { wide = false; await g.wait(450); M.sound('clunk'); } }), aim = beats.aim, leave = to => { if (owns('umbrella')) g.lose('umbrella'); g.go(to); };
     const shoe = (kind, x, z, yaw) => ({ kind, x, z, y: 0, vx: 0, vy: 0, vz: 0, r: .9, yaw, roll: 0, flat: true, bounce: .35 }); WASHER.soft = 0;
     const E = S.small.explore(g, {
-      kind: 'hall', sky, ground: hex('#a9a692'), edge: [-X, 12.3, Z0, END], top: 24, solids: SOLIDS, loose: [shoe('slipR', -8.4, 14.6, 1.1), shoe('slipB', -8.6, 17, 1.3)], hint: false, aim, tasks: () => S.tasks(g).slice(1), build, glide: 'umbrella',
+      kind: 'hall', sky, ground: hex('#a9a692'), edge: [-X, 12.3, Z0, END], top: 24, solids: SOLIDS, loose: [shoe('slipR', -8.4, 14.6, 1.1), shoe('slipB', -8.6, 17, 1.3)], hint: false, aim, tasks: () => S.tasks(g).slice(1), names: true, build, glide: 'umbrella',
       zones: [[2, 12, 94, 113, 0], [UP.x0, 12, 113, END, 0, -1.5]], start: { d: -5, z: 7, y: 0, yaw: .1 }, does: { umbrella: false },
       spots: E => [
-        { name: 'Go home', at: [-9.4, 0, 8.6], r: 3, dot: [-10.4, 9.6, 10], next: () => aim() === 'Go back home', async run() { M.sound('clunk'); leave('home'); } },
-        { name: 'Read', at: [-9.4, 0, 3], r: 3, dot: [-10.8, 13, 4.2], look: [[-2.5, 9, 2.4], [-12, 12.4, 5]], run: beats.notice },
-        { name: 'Ring', at: [-10, 0, 13], r: 2, dot: [-10.6, 9.4, 12.4], async run() { bell = .6; M.sound('good'); await g.wait(400); } },
-        { name: 'Look', at: [-10.4, 0, 17], r: 2, dot: [-9.6, 15, 16], look: [[-3.6, 11.5, 12], [-11, 14, 16]], async run() { M.sound('tick'); await g.say('hall.meter', g.hero); } },
-        { name: 'Shake', at: [-7, 0, 29], r: 3, dot: [-7.4, 7.6, 28], async run() { rattle = .7; M.sound('flick'); for (let i = 0; i < 7; i++) leaves.push({ x: -9 + (say() - .5) * 4, y: 8 + say() * 3, z: 28.6 + (say() - .5) * 4, t: say() * 6, yaw: say() * 6 }); while (leaves.length > 24) leaves.shift(); await g.wait(500); if (!g.has('plantcoin')) { g.flag('plantcoin'); g.pay(-100); M.sound('coin'); E.A.burst(-7.6, 3, 28.6, 10, H.gold, 8); } } },
-        { name: 'Knock', at: [-9, 0, DOORS.next], r: 4, dot: [-10.4, 9.6, DOORS.next + 1.4], next: () => aim().startsWith('Borrow'), look: [[1.5, 6.6, DOORS.next - 8], [-12, 5.4, DOORS.next + .4]], run: beats.knock },
-        { get name() { return owns('umbrella') ? 'Put back' : 'Take'; }, at: [-9, 0, 51], r: 2.9, dot: [-10, 6.6, 50.4], async run() { if (owns('umbrella')) { g.lose('umbrella'); M.sound('tick'); } else { g.carry('umbrella'); M.sound('coin'); } } },
-        { get name() { return run > 0 ? 'Stop' : 'Start'; }, at: [-5, 0, 67.4], r: 3.2, dot: [-5.4, 5.4, 65.4], async run() { run = run > 0 ? 0 : 14; M.sound(run ? 'grr' : 'tick'); } },
-        { name: 'Talk', at: [3.4, 0, 81], r: 3.4, dot: [3.4, 4.6, 81], look: [[-1, 4.4, 73], [3.2, 2.4, 82]], run: () => g.say('hall.landlord', lord) },
-        { name: 'Go down', at: [-5.6, 0, 91.6], r: 3.6, dot: [-5.6, 3, 94], next: () => g.has('fitted'), async run() { if (g.has('fitted')) return leave('street'); await g.flash(aim()); } },
-        { name: 'Look', at: [7, UP.y, 118.6], r: 3, dot: [7, UP.y + 7.4, 120.6], look: [[8, UP.y + 9, 121.4], [84, -3, 96]], async run() { await g.wait(3200); } }
+        { name: 'Go home', story: true, wide: 7, at: [-9.4, 0, 8.6], r: 3, dot: [-10.4, 9.6, 10], next: () => aim() === 'Go back home', async run() { M.sound('clunk'); leave('home'); } },
+        { name: 'Read', story: true, what: 'notice', wide: 4.4, at: [-9.4, 0, 3], r: 3, dot: [-10.8, 13, 4.2], look: [[-2.5, 9, 2.4], [-12, 12.4, 5]], run: beats.notice },
+        { name: 'Ring', what: 'bell', at: [-10, 0, 13], r: 2, dot: [-10.6, 9.4, 12.4], async run() { bell = .6; M.sound('good'); await g.wait(400); } },
+        { name: 'Look', what: 'at meter', wide: 4, at: [-10.4, 0, 17], r: 2, dot: [-9.6, 15, 16], look: [[-3.6, 11.5, 12], [-11, 14, 16]], async run() { M.sound('tick'); await g.say('hall.meter', g.hero); } },
+        { name: 'Shake', what: 'plant', wide: 4, at: [-7, 0, 29], r: 3, dot: [-7.4, 7.6, 28], async run() { rattle = .7; M.sound('flick'); for (let i = 0; i < 7; i++) leaves.push({ x: -9 + (say() - .5) * 4, y: 8 + say() * 3, z: 28.6 + (say() - .5) * 4, t: say() * 6, yaw: say() * 6 }); while (leaves.length > 24) leaves.shift(); await g.wait(500); if (!g.has('plantcoin')) { g.flag('plantcoin'); g.pay(-100); M.sound('coin'); E.A.burst(-7.6, 3, 28.6, 10, H.gold, 8); } } },
+        { name: 'Knock', story: true, wide: 8, at: [-9, 0, DOORS.next], r: 4, dot: [-10.4, 9.6, DOORS.next + 1.4], next: () => aim().startsWith('Borrow'), look: [[1.5, 6.6, DOORS.next - 8], [-12, 5.4, DOORS.next + .4]], run: beats.knock },
+        { get name() { return owns('umbrella') ? 'Put back' : 'Take'; }, what: 'umbrella', wide: 3.6, at: [-9, 0, 51], r: 2.9, dot: [-10, 6.6, 50.4], async run() { if (owns('umbrella')) { g.lose('umbrella'); M.sound('tick'); } else { g.carry('umbrella'); M.sound('coin'); } } },
+        { get name() { return run > 0 ? 'Stop' : 'Start'; }, what: 'washer', wide: 4.4, at: [-5, 0, 67.4], r: 3.2, dot: [-5.4, 5.4, 65.4], async run() { run = run > 0 ? 0 : 14; M.sound(run ? 'grr' : 'tick'); } },
+        { name: 'Talk', story: true, wide: 3, at: [3.4, 0, 81], r: 3.4, dot: [3.4, 4.6, 81], look: [[-1, 4.4, 73], [3.2, 2.4, 82]], run: () => g.say('hall.landlord', lord) },
+        { name: 'Go down', story: true, wide: 5, at: [-5.6, 0, 91.6], r: 3.6, dot: [-5.6, 3, 94], next: () => g.has('fitted'), async run() { if (g.has('fitted')) return leave('street'); await g.flash(aim()); } },
+        { name: 'Look', what: 'at town', wide: 5, at: [7, UP.y, 118.6], r: 3, dot: [7, UP.y + 7.4, 120.6], look: [[8, UP.y + 9, 121.4], [84, -3, 96]], async run() { await g.wait(3200); } }
       ],
       step(E, dt) {
         const { b } = E; run -= dt; rattle -= dt; bell -= dt; swing += ((wide ? 1 : 0) - swing) * min(1, dt * 6); spin += dt * (run > 0 ? 9 : .25); WASHER.soft = run > 0 ? 1 : 0; if (run > 0 && Math.floor(run * 1.4) !== Math.floor((run + dt) * 1.4)) M.sound('grr');

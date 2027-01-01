@@ -288,6 +288,8 @@ const PokemonStory = (() => {
     const holdIt = key => { story.flags = story.flags.filter(f => !(f[0] === 'x' && items[f.slice(1)])); if (key) story.flags.push('x' + key); save(); g.handed?.(); };
     g.carry = (key, n = 1) => { g.num('b' + key, n); holdIt(key); };
     g.lose = key => { g.num('b' + key, 0); holdIt(g.hand === key ? owned()[0] : g.hand); };
+    // Put away what's in their hand. It stays with them.
+    g.rest = () => holdIt('');
     g.useHand = () => { const key = g.hand; if (key && body.sip <= 0) items[key].use?.(g); };
     // A sip: more coffee means faster, and a stomach that complains.
     g.sip = key => { const it = items[key], left = g.num('b' + key); if (left < 2) return; body.sip = .8; body.next = 11; M.sound('glug'); g.num('b' + key, left - 1); g.num('buzz', Math.max(0, Math.min(6, g.num('buzz') + (it.buzz || 0)))); g.num('tummy', Math.max(0, Math.min(8, g.num('tummy') + (it.tummy || 0)))); if (it.hop) body.hop = 12; g.handed?.(); };
@@ -314,13 +316,13 @@ const PokemonStory = (() => {
       const el = make('div', { className: 'in-hand' });
       const draw = () => {
         const key = g.hand, it = items[key], bag = owned();
-        el.hidden = !it;
-        if (!it) return;
+        el.hidden = !bag.length;
+        if (!it) { if (bag.length) el.replaceChildren(button('Take out', 'small-button', () => { holdIt(bag[0]); M.sound('tap'); })); return; }
         const pic = make('canvas', { width: 88, height: 88 }), x = pic.getContext('2d'), left = g.num('b' + key), verb = typeof it.verb === 'function' ? it.verb(g) : it.verb;
         x.translate(44, 46); x.scale(1.35, 1.35); it.draw(brush(x, 88), g, 0);
         const use = button('', 'use', g.useHand);
         use.append(pic, make('span', {}, make('strong', { textContent: it.name }), make('small', { textContent: verb })), ...(it.full ? [make('i', { className: 'fill' }, make('b', { style: `height:${(left - 1) / (it.full - 1) * 100}%` }))] : []));
-        el.replaceChildren(use, ...(bag.length > 1 ? [button('Change', 'small-button', () => { holdIt(bag[(bag.indexOf(key) + 1) % bag.length]); M.sound('tap'); })] : []));
+        el.replaceChildren(use, button(bag.length > 1 ? 'Change' : 'Put away', 'small-button', () => { holdIt([...bag, ''][bag.indexOf(key) + 1]); M.sound('tap'); }));
       };
       g.handed = draw;
       draw();
