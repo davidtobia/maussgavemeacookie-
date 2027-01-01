@@ -234,26 +234,63 @@
     k.box('#a8a496', 0, 490, w, 110); k.box('#969284', 0, 490, w, 8); for (let x = 0; x < w; x += 160) k.box('rgba(0,0,0,.08)', x, 498, 3, 110);
     k.box('#7d8a94', 1000, 106, w - 1000, 384); for (let i = 0; i < 7; i++) k.box(i % 2 ? '#8d8a7c' : '#a19d8e', 1010 + i * 16, 470 - i * 34, w, 34);
   }
-  const DOOR = g => ({ id: g.cast('n'), outfit: 'sweater', color: 'green' });
+  // The neighbor and her two little ones, the first in her arms. Change who they are here. When the main character is one of them, another family lives there.
+  S.family = hero => hero === 37 || hero === 38 ? FAMILIES[1] : FAMILIES[0];
+  // cut: the baby's head in its own picture. put: [the middle of that, where it goes, size, turn]. lids: closed eyes. hold: where the blanket goes and its size. strap: over her shoulder, and to where.
+  const FAMILIES = [
+    { mom: 38, kids: [10103, 37], cut: [[50, 60], [130, 20], [255, 62], [245, 115], [208, 152], [172, 165], [160, 205], [80, 205], [50, 160]], put: [140, 125, 219, 196, .62, .16], lids: [[132, 141, 24, 20, '#f6f9fd', '#3c5a7c']], hold: [272, 222, 1], strap: [[320, 146], [292, 156], [268, 190]] },
+    { mom: 40, kids: [174, 173], cut: [[150, 20], [300, 20], [345, 190], [330, 260], [80, 260], [70, 180]], put: [210, 170, 174, 246, .44, .2], lids: [[107, 194, 21, 34, '#f7d3d8', '#8a4a58'], [218, 190, 36, 36, '#f7d3d8', '#8a4a58']], hold: [220, 274, 1.06], strap: [[334, 246], [296, 234], [236, 254]] }
+  ];
+  // A picture of her at the door, nursing the baby under a blanket. Null until it's loaded.
+  const homes = new Map();
+  function atDoor(g) {
+    const f = S.family(g.hero);
+    if (!homes.has(f)) { homes.set(f, null); Promise.all([f.mom, ...f.kids].map(PokemonClothes.picture)).then(([mom, baby, kid]) => homes.set(f, { mom: nursing(f, mom, baby), kid: whole(c => c.drawImage(kid, 0, 0, 400, 400)) })).catch(() => homes.delete(f)); }
+    return homes.get(f);
+  }
+  // A square picture the way the 3D view and the flat one want it, with where the drawing starts and ends.
+  function whole(draw) {
+    const art = document.createElement('canvas'), c = art.getContext('2d', { willReadFrequently: true }); art.width = art.height = 400; draw(c);
+    const d = c.getImageData(0, 0, 400, 400).data, box = [400, 400, 0, 0]; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { const x = (i >> 2) % 400, y = (i >> 2) / 400 | 0; box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1); }
+    return { art, full: art, box: box.map(v => v * 1.5), src: art.toDataURL() };
+  }
+  const nursing = (f, mom, baby) => whole(c => {
+    const ink = '#3a3030', [hx, hy, px, py, size, turn] = f.put, line = (w, color, draw) => { c.lineWidth = w; c.strokeStyle = color; c.beginPath(); draw(); c.stroke(); };
+    c.lineCap = c.lineJoin = 'round';
+    c.drawImage(mom, 0, 0, 400, 400);
+    // The strap stays on her.
+    c.globalCompositeOperation = 'source-atop'; for (const [w, color] of [[25, ink], [19, '#6fa8a0']]) line(w, color, () => { c.moveTo(...f.strap[0]); c.quadraticCurveTo(...f.strap[1], ...f.strap[2]); }); c.globalCompositeOperation = 'source-over';
+    // The baby, eyes closed, turned to her.
+    c.save(); c.translate(px, py); c.rotate(turn); c.scale(-size, size); c.translate(-hx, -hy); c.save(); c.beginPath(); f.cut.forEach(p => c.lineTo(...p)); c.clip(); c.drawImage(baby, 0, 0, 400, 400); c.restore();
+    for (const [x, y, rx, ry, skin, lash] of f.lids) { c.fillStyle = skin; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); line(6, lash, () => c.ellipse(x, y - ry * .1, rx * .74, ry * .5, 0, .25, 2.9)); }
+    c.restore();
+    // The blanket, tucked up to its nose.
+    c.save(); c.translate(...f.hold); c.scale(f.hold[2], f.hold[2]);
+    const wrap = () => { c.moveTo(-84, 14); c.quadraticCurveTo(-58, 22, -36, 2); c.quadraticCurveTo(-26, -30, 2, -42); c.quadraticCurveTo(36, -42, 48, -14); c.quadraticCurveTo(58, 22, 30, 42); c.quadraticCurveTo(-10, 60, -56, 46); c.quadraticCurveTo(-80, 38, -84, 14); };
+    c.beginPath(); wrap(); c.fillStyle = '#8cc4ba'; c.fill(); c.save(); c.clip(); c.fillStyle = '#6fa8a0'; c.beginPath(); c.ellipse(-14, 64, 84, 32, -.12, 0, 7); c.fill(); c.fillStyle = '#fff6dc';
+    for (const [x, y] of [[-58, 30], [-30, 20], [-12, -6], [8, -28], [4, 20], [26, -4], [-36, 44], [34, 24], [0, 42]]) { c.beginPath(); c.arc(x, y, 4, 0, 7); c.fill(); }
+    c.restore(); line(3, ink, wrap); line(2.2, 'rgba(40,60,60,.5)', () => { c.moveTo(-30, 2); c.quadraticCurveTo(-14, 26, 24, 30); c.moveTo(4, -36); c.quadraticCurveTo(-4, -14, 10, 4); }); c.restore();
+  });
+
   // What happens outside the door, drawn here or in 3D in pokemon-story-hall.js. open(yes) moves the neighbor's door, goals() runs when what to do next changes.
   S.hallBeats = (g, goals, open) => {
     const aim = () => g.has('fitted') ? 'Go to the station' : !g.has('iron') ? 'Borrow an iron' : g.has('ironed') && !g.has('suit') ? 'Borrow a suit' : 'Go back home';
     async function notice() { M.sound('flip'); await S.eviction(S.landlord(g.hero)); g.flag('notice'); await g.say('hall.notice', g.hero); }
     async function knock() {
-      const n = g.cast('n');
+      const n = g.cast('n'), face = () => atDoor(g)?.mom.src;
       if (aim() === 'Go back home') return g.flash(aim());
       M.sound('tick');
       await g.wait(450);
       M.sound('tick');
       await g.wait(500);
       await open(true);
-      if (g.has('fitted')) await g.say('hall.bye', n);
-      else if (!g.has('iron')) { await g.say('hall.iron1', n); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n); g.flag('iron', 'needsiron'); g.carry('iron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
-      else { await g.say('hall.suit1', n); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n); g.flag('suit'); g.carry('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
+      if (g.has('fitted')) await g.say('hall.bye', n, face());
+      else if (!g.has('iron')) { await g.say('hall.iron1', n, face()); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n, face()); g.flag('iron', 'needsiron'); g.carry('iron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
+      else { await g.say('hall.suit1', n, face()); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n, face()); g.flag('suit'); g.carry('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
       await open(false);
       goals();
     }
-    return { aim, notice, knock, neighbor: () => DOOR(g) };
+    return { aim, notice, knock, neighbor: () => atDoor(g) };
   };
   S.scene('hall', { chapter: 1, step: 0, name: 'Next door', async run(g) {
     g.tools = [phone(g)];
@@ -262,7 +299,7 @@
     const { aim, notice, knock } = S.hallBeats(g, () => goals(), async yes => { out = yes; }), goals = () => g.goal(aim());
     goals();
     const place = g.walk({ wide: 1120, start: 165, wear: () => HERO(g), back: { name: 'hall', paint: hall },
-      draw(k, t, dt, me) { k.mon(g.ready({ id: lord, extra: 'bowtie' }), 950, 524, 116, { flip: me > 950, tall: 1 + Math.sin(t * 2.2) * .012 }); if ((shake -= dt) > 0) { const d = Math.sin(t * 50) * 4; k.round('#e6e8ea', 634 + d, 392, 88, 98, 6); k.oval('#9aa6b0', 678 + d, 446, 28, 28); k.oval('#c8d4dc', 678 + d, 446, 20, 20); k.line('#6888b0', 5, [664 + d, 440 + Math.sin(t * 20) * 8], [692 + d, 452]); } if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); k.mon(g.ready(DOOR(g)), 525, 498, 140, { tall: 1 + Math.sin(t * 2) * .01 }); } },
+      draw(k, t, dt, me) { k.mon(g.ready({ id: lord, extra: 'bowtie' }), 950, 524, 116, { flip: me > 950, tall: 1 + Math.sin(t * 2.2) * .012 }); if ((shake -= dt) > 0) { const d = Math.sin(t * 50) * 4; k.round('#e6e8ea', 634 + d, 392, 88, 98, 6); k.oval('#9aa6b0', 678 + d, 446, 28, 28); k.oval('#c8d4dc', 678 + d, 446, 20, 20); k.line('#6888b0', 5, [664 + d, 440 + Math.sin(t * 20) * 8], [692 + d, 452]); } if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); const home = atDoor(g); if (home) { k.mon(home.mom, 530, 492, 140, { tall: 1 + Math.sin(t * 2) * .01 }); k.mon(home.kid, 484, 500, 66, { flip: true, lift: Math.abs(Math.sin(t * 3)) * 3 }); } } },
       hint: () => g.goalText === 'Go back home' ? 'Go back in through my door, 201.' : g.has('fitted') ? 'The stairs are to the right.' : 'Knock on the door next to mine.',
       things: () => [{ x: 165, y: 120, box: [110, 178, 220, 490], exit: true, next: g.goalText === 'Go back home', label: 'Go home', run: () => g.go('home') }, { x: 165, y: 200, box: [127, 232, 203, 330], small: true, label: 'Notice', run: notice }, { x: 440, y: 120, box: [470, 178, 580, 490], next: g.goalText.startsWith('Borrow'), label: 'Knock next door', run: knock }, { x: 289, y: 190, box: [262, 226, 316, 300], small: true, label: 'Electric meter', run: async () => { M.sound('tick'); await g.say('hall.meter', g.hero); } }, { x: 678, y: 340, box: [634, 392, 722, 490], small: true, label: 'Washing machine', run: async () => { M.sound('grr'); shake = 1.4; await g.wait(1200); } }, { x: 950, y: 360, stand: 860, box: [896, 402, 1002, 530], label: 'Landlord', run: () => g.say('hall.landlord', lord) }, { x: 1060, y: 90, box: [1004, 240, 1118, 490], exit: true, next: g.has('fitted'), label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
     if (!g.has('notice')) place.busy(async () => { await g.wait(700); await notice(); });
@@ -389,7 +426,7 @@
   S.scene('shibuya', { chapter: 1, step: 4, name: 'Shibuya', async run(g) {
     g.goal('Press the button to cross');
     g.tools = [phone(g)];
-    const crowd = M.mix(g.deck.who.filter(id => id !== g.hero)).slice(0, 14).map((id, i) => ({ id, x: Math.random() * CROSS, v: (i % 2 ? 1 : -1) * (46 + Math.random() * 60), y: 486 + (i % 5) * 9, back: i % 3 > 0 }));
+    const crowd = M.mix(g.deck.who.filter(id => id !== g.hero && id !== g.cast('n'))).slice(0, 14).map((id, i) => ({ id, x: Math.random() * CROSS, v: (i % 2 ? 1 : -1) * (46 + Math.random() * 60), y: 486 + (i % 5) * 9, back: i % 3 > 0 }));
     let green = false, clock = 0;
     const place = g.walk({ wide: CROSS, start: 110, wear: () => HERO(g), back: { name: 'shibuya', paint: crossing }, floor: 540, high: 250, speed: 290,
       draw(k, t, dt) {
@@ -479,7 +516,7 @@
     g.goal('Say who you\u2019re here to see');
     g.tools = [phone(g)];
     g.at = floorOf(g);
-    const late = M.mix(g.deck.who.filter(id => id !== g.hero && id !== g.cast('i'))).slice(0, 2); // still at work today
+    const late = M.mix(g.deck.who.filter(id => ![g.hero, g.cast('i'), g.cast('n')].includes(id))).slice(0, 2); // still at work today
     const helper = M.any(g.deck.who.filter(id => ![g.hero, g.cast('i'), g.cast('n'), g.cast('r'), S.landlord(g.hero)].includes(id)));
     g.walk({ wide: 1200, start: 80, wear: () => HERO(g), back: { name: 'office', paint(k, w) { cubicles(k, w, false); S.notice(k, 300, 160, 200, 96, ['年中無休', '12月31日　通常営業'], 'Open all year. December 31: open as usual', { tape: false }); S.calendar(k, 520, 160, 1.15, ['12月', '31', '木曜日', 'Thursday, December 31']); k.box('#e6e8ea', 640, 0, w - 640, 470); k.box('#c9a23c', 640, 0, 8, 470); k.box('#6b4a30', 960, 150, 130, 320); k.box('#83603f', 970, 160, 110, 310); k.oval('#e8c860', 1062, 330, 7, 7); k.round('#f4f1e6', 985, 190, 80, 30, 3); k.sign(S.nameJa(g.cast('i')), nameOf(g.cast('i')), 1025, 206, 14, '#30323e'); k.round('#7a5a3a', 700, 396, 190, 78, 6); k.box('#93704a', 700, 396, 190, 10); } }, floor: 530,
       draw(k, t) { const { c } = k; c.save(); c.beginPath(); c.rect(0, 0, 1200, 398); c.clip(); k.mon(g.ready({ id: helper, extra: 'round' }), 795, 440, 126, { tall: 1 + Math.sin(t * 2) * .01 }); c.restore(); c.save(); c.beginPath(); c.rect(0, 0, 640, 350); c.clip(); late.forEach((id, i) => k.mon(g.ready({ id, outfit: 'suit', color: 'gray' }), 178 + i * 220, 412, 128, { flip: true, turn: Math.sin(t * .8 + i * 2) * .05, shadow: false })); c.restore(); },

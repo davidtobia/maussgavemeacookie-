@@ -62,7 +62,13 @@
       b.box(F + .4, 8, z + 1.4, .4, 7.6, 7, C.neat, { line: .08 }); b.box(F + .66, 8.5, z + 1.4, .1, 6.6, 6, hex('#a8d0e8'), { line: 0 }); b.box(F + .72, 8.5, z + 1.4, .1, 6.6, .3, C.neat, { line: 0 });
       b.box(F + 1.6, .8, z - 4.6, 2.6, 7.4, 5, C.neat2, { top: C.neat }); for (let i = 0; i < 2; i++) for (let j = 0; j < 6; j++) b.box(F + 2.8, 1.5 + i * 3.4, z - 6.6 + j * .72, .5, 2.2 + hash(i, j) * .6, .6, [H.red, H.sky, H.gold, H.green, H.plum, H.cream][(i * 2 + j) % 6], { line: .04 }); b.lathe(F + 1.6, 8.2, z - 4.6, [[.6, 0], [.9, .7], [.6, 1.6]], H.sky, { n: 10 }); b.puff(F + 1.6, 9.6, z - 4.6, 2.2, 2.2, 2.2, H.pink, { pow: 1, rough: .5, line: .06 });
       b.box(F + 7, .8, z + 2.4, 4, 2, 4.6, C.neat, { line: .08 }); b.puff(F + 7, .9, z + 2.4, 5.6, 1.4, 6, H.red, { pow: .4, line: .08 }); b.box(F + 7, 2.5, z + 2.4, 4.2, .5, 4.8, C.neat, { line: .08 }); b.puff(F + 7, 3, z + 2.4, 1.1, .9, 1.1, hex('#f49a2c'), { pow: 1, line: .05 });
-      for (const q of [0, 1.5]) b.puff(x - 3, .05, z - 2 + q, 2.4, .8, 1.1, H.green, { pow: .6, line: .05 }); });
+      for (const q of [0, 1.5]) b.puff(x - 3, .05, z - 2 + q, 2.4, .8, 1.1, H.green, { pow: .6, line: .05 });
+      // Two small children live here: tiny shoes by hers, blocks stacked up, a ball, a bottle on the table, drawings, and the washing hung in a row.
+      for (const [q, c] of [[2.9, H.red], [3.8, H.red], [5, H.sky], [5.8, H.sky]]) b.puff(x - 2.6, .05, z - 2 + q, 1.4, .7, .7, c, { pow: .6, line: .05 });
+      [[0, 0, H.red], [0, 1.3, H.gold], [1.3, .1, H.sky], [.1, .6, H.green, 1.2], [1.2, .5, H.plum, 1.2], [.6, .5, H.pink, 2.4]].forEach(([p, q, c, up = 0]) => b.box(F + 10.6 + p * .4, .8 + up, z + 5 + q + p * .9, 1.1, 1.15, 1.1, c, { line: .06 })); b.puff(F + 11, .8, z - 6.2, 2.2, 2.2, 2.2, H.gold, { pow: 1, line: .07 });
+      b.lathe(F + 8, 3, z + 1.2, [[.4, 0], [.42, 1.1], [.3, 1.3]], H.white, { n: 12, line: .05 }); b.lathe(F + 8, 4.3, z + 1.2, [[.34, 0], [.3, .3], [.12, .4], [.1, .7]], H.pink, { n: 10, line: .04 });
+      for (const [q, y, c, d] of [[-6.3, 11.3, H.sky, H.gold], [-4.2, 10.9, H.pink, H.red], [-2.1, 11.4, H.cream, H.green]]) { const e = [F + .12, 0, 0]; b.flat([e[0], y, z + q - .9], [e[0], y + 2.1, z + q - .9], [e[0], y + 2.1, z + q + .9], [e[0], y, z + q + .9], H.white); b.puff(F + .2, y + .5, z + q, .1, 1.1, 1.1, d, { pow: 1, line: 0 }); b.box(F + .2, y + .15, z + q, .08, .25, 1.5, c, { line: 0 }); }
+      b.box(x - 6, 15.6, z, .12, .12, 15.6, H.ink, { line: 0 }); for (const [q, c, w] of [[-6, H.sky, 1.7], [-3.8, H.white, 1.4], [-1.8, H.pink, 1.6], [2.2, H.gold, 1.7], [4.3, H.white, 1.4], [6.2, H.green, 1.6]]) { b.box(x - 6, 13.9, z + q, .2, 1.7, w * .7, c, { line: .06 }); b.box(x - 6, 14.8, z + q, .18, .7, w * 1.2, c, { line: .05 }); } });
     W('dark', b => b.flat([-X - .5, 0, DOORS.next - 5.3], [-X - .5, HIGH, DOORS.next - 5.3], [-X - .5, HIGH, DOORS.next + 5.3], [-X - .5, 0, DOORS.next + 5.3], H.ink));
     // Posts, railing, roof.
     W('rail', b => {
@@ -142,7 +148,7 @@
         { name: 'Ring', what: 'bell', at: [-10, 0, 13], r: 2, dot: [-10.6, 9.4, 12.4], async run() { bell = .6; M.sound('good'); await g.wait(400); } },
         { name: 'Look', what: 'at meter', wide: 4, at: [-10.4, 0, 17], r: 2, dot: [-9.6, 15, 16], look: [[-3.6, 11.5, 12], [-11, 14, 16]], async run() { M.sound('tick'); await g.say('hall.meter', g.hero); } },
         { name: 'Shake', what: 'plant', wide: 4, at: [-7, 0, 29], r: 3, dot: [-7.4, 7.6, 28], async run() { rattle = .7; M.sound('flick'); for (let i = 0; i < 7; i++) leaves.push({ x: -9 + (say() - .5) * 4, y: 8 + say() * 3, z: 28.6 + (say() - .5) * 4, t: say() * 6, yaw: say() * 6 }); while (leaves.length > 24) leaves.shift(); await g.wait(500); if (!g.has('plantcoin')) { g.flag('plantcoin'); g.pay(-100); M.sound('coin'); E.A.burst(-7.6, 3, 28.6, 10, H.gold, 8); } } },
-        { name: 'Knock', story: true, wide: 8, at: [-9, 0, DOORS.next], r: 4, dot: [-10.4, 9.6, DOORS.next + 1.4], next: () => aim().startsWith('Borrow'), look: [[1.5, 6.6, DOORS.next - 8], [-12, 5.4, DOORS.next + .4]], run: beats.knock },
+        { name: 'Knock', story: true, wide: 8, at: [-9, 0, DOORS.next], r: 4, dot: [-10.4, 9.6, DOORS.next + 1.4], next: () => aim().startsWith('Borrow'), look: [[-1, 6.4, DOORS.next - 6.4], [-12.6, 2.9, DOORS.next + .6]], run: beats.knock },
         { get name() { return owns('umbrella') ? 'Put back' : 'Take'; }, what: 'umbrella', wide: 3.6, at: [-9, 0, 51], r: 2.9, dot: [-10, 6.6, 50.4], async run() { if (owns('umbrella')) { g.lose('umbrella'); M.sound('tick'); } else { g.carry('umbrella'); M.sound('coin'); } } },
         { get name() { return run > 0 ? 'Stop' : 'Start'; }, what: 'washer', wide: 4.4, at: [-5, 0, 67.4], r: 3.2, dot: [-5.4, 5.4, 65.4], async run() { run = run > 0 ? 0 : 14; M.sound(run ? 'grr' : 'tick'); } },
         { name: 'Talk', story: true, wide: 3, at: [3.4, 0, 81], r: 3.4, dot: [3.4, 4.6, 81], look: [[-1, 4.4, 73], [3.2, 2.4, 82]], run: () => g.say('hall.landlord', lord) },
@@ -174,7 +180,7 @@
       add('crow', place(crow.x, crow.y + (crow.fly ? 0 : abs(sin(crow.t * 1.3)) > .97 ? .15 : 0), crow.z, crow.face)); if (crow.fly) for (const q of [0, 1]) add('wing', place(crow.x, crow.y + 1.2, crow.z, crow.face + q * PI, 0, .2 + sin(t * 17) * .8));
       // Who's here: the landlord by the stairs, and the neighbor in the doorway.
       world.shadow(3.4, 0, 82, 1.9, .9); world.mon(g.ready({ id: lord, extra: 'bowtie' }), 3.4, 0, 82, 3.6, { flip: b.d > 3.4, squash: 1 + sin(t * 2.2) * .012 });
-      if (swing > .3) { world.shadow(-13.4, 0, DOORS.next, 1.7, .8); world.mon(g.ready(beats.neighbor()), -13.4, 0, DOORS.next, 3.3, { flip: true, squash: 1 + sin(t * 2) * .01 }); }
+      const home = beats.neighbor(); if (swing > .3 && home) { const z = DOORS.next + .5, hop = max(0, sin(t * 3.4)) * .22; world.shadow(-13.2, 0, z, 2.3, .8); world.mon(home.mom, -13.2, 0, z, 5.2, { flip: true, squash: 1 + sin(t * 2) * .01 }); world.shadow(-12.4, 0, z - 3, 1.1, .7); world.mon(home.kid, -12.4, hop, z - 3, 2.5, { flip: true, squash: 1 + sin(t * 3.4) * .03 }); }
       if (E.gliding && !E.busy) add('canopy', place(b.d, b.shown + 4.3, b.z, t * .8, sin(t * 2) * .06, sin(t * 1.7) * .06));
     }
     if (!g.has('notice')) E.busily(async () => { await g.wait(900); await beats.notice(); E.goals(); });

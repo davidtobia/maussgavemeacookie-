@@ -112,7 +112,18 @@ const PokemonStory = (() => {
 
     const save = () => M.change(p => { p.story = JSON.parse(JSON.stringify(story)); });
     // Parts for others, always the same ones: kept as flags like n25 for the neighbor.
+    // The neighbor is always the same mother. In an older save somebody else lived there, so the two trade places.
+    function settle() {
+      const { mom } = PokemonStory.family(story.hero), lord = PokemonStory.landlord(story.hero), at = story.flags.find(f => /^n\d+$/.test(f)), was = at ? +at.slice(1) : 0;
+      if (was === mom) return;
+      const old = was && was !== lord && was !== story.hero ? was : any(deck.who.filter(id => ![story.hero, lord, mom].includes(id) && !story.flags.some(f => /^[irc]\d+$/.test(f) && +f.slice(1) === id))) || mom;
+      const trade = f => { const [, part, id] = f.match(/^([ircu])(\d+)$/) || []; return !part ? f : +id === mom ? part + old : part === 'u' && +id === was ? 'u' + mom : f; };
+      story.flags = [...new Set([...story.flags.filter(f => f !== at).map(trade), 'n' + mom])];
+      save();
+    }
     function cast(part) {
+      settle();
+      if (part === 'n') return PokemonStory.family(story.hero).mom;
       const have = story.flags.find(f => new RegExp(`^${part}\\d+$`).test(f)), lord = PokemonStory.landlord(story.hero);
       if (have && +have.slice(part.length) !== lord) return +have.slice(part.length);
       const taken = [lord, ...story.flags.filter(f => /^(n|i|r|c)\d+$/.test(f)).map(f => +f.slice(1))], id = any(deck.who.filter(id => id !== story.hero && !taken.includes(id)));
@@ -249,7 +260,7 @@ const PokemonStory = (() => {
         layer.append(card);
         await new Promise(done => card.append(button('OK', 'main-button', () => { card.remove(); done(); })));
       },
-      friends: () => story.flags.filter(f => /^u\d+$/.test(f)).map(f => +f.slice(1)),
+      friends: () => (settle(), story.flags).filter(f => /^u\d+$/.test(f)).map(f => +f.slice(1)),
       menu, quit
     };
 
@@ -421,8 +432,9 @@ const PokemonStory = (() => {
     function become(id) {
       const floor = PokemonStory.floorOf(g), was = story.hero;
       if (!g.num('flr')) g.num('flr', floor);
-      story.flags = story.flags.map(f => /^[nirc]\d+$/.test(f) && +f.slice(1) === id ? f[0] + was : f);
+      story.flags = story.flags.map(f => /^[nircu]\d+$/.test(f) && +f.slice(1) === id ? f[0] + was : f);
       story.hero = id;
+      settle();
       save();
       if (CALM.includes(story.now)) g.hud(); else g.go(story.now);
     }
