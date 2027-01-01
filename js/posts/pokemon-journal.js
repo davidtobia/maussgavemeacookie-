@@ -48,7 +48,7 @@ const PokemonJournal = (() => {
     { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo', go: toDojo },
     { name: 'Have 1,000 points', face: 52, of: k => [k.num('pnt'), 1000], more: 'Earn them in the story', go: k => k.story ? 'minis.html#play=story.now' : 'minis.html#play=story' },
     { name: 'Win all 8 card styles', face: 80, of: k => [k.styles.size, STYLES], more: 'From card packs', go: k => k.story ? 'minis.html#play=story.points' : 'minis.html#play=story' },
-    { name: 'Make a save link', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
+    { name: 'Get your save code', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
   ];
   // Categories are made on the Progress screen, which every page has.
   const seeProgress = () => document.querySelector('#see, #see-progress').click();

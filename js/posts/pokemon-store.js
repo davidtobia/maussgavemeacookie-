@@ -1,9 +1,9 @@
 /* Progress shared by the Pokemon sorter, its game and the top lists.
-   Saves to this browser as you go. Tapping Save makes a permanent link (#s=...), kept
-   up to date by services/pokemon-saves. If that service can't be reached, the link
-   carries a copy of the progress inside itself instead (#p=...). */
+   Saves to this browser as you go, and a moment later online too, with services/pokemon-saves.
+   Typing the save's code on another device opens it there. So does its link (#s=...).
+   If the service can't be reached, Save gives a link with a copy of the progress inside it instead (#p=...). */
 const PokemonStore = (() => {
-  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud', LISTS_KEY = 'pokemon-top-lists', PARTY_KEY = 'pokemon-party', SONGS_KEY = 'pokemon-songs', DECKS_KEY = 'pokemon-decks', PLAY_KEY = 'pokemon-play';
+  const KEY = 'pokemon-sorter-v1', LINK_KEY = 'pokemon-sorter-link', CLOUD_KEY = 'pokemon-sorter-cloud', CODE_KEY = 'pokemon-save-code', LISTS_KEY = 'pokemon-top-lists', PARTY_KEY = 'pokemon-party', SONGS_KEY = 'pokemon-songs', DECKS_KEY = 'pokemon-decks', PLAY_KEY = 'pokemon-play';
   const SERVICE = '/api/pokemon-saves';
   const RATINGS = { up: 'Thumbs up', meh: 'Neutral', down: 'Thumbs down' };
   const TIERS = { S: 'S tier', A: 'A tier', B: 'B tier', C: 'C tier', D: 'D tier', F: 'F tier' };
@@ -178,7 +178,7 @@ const PokemonStore = (() => {
     Object.entries(raw.stats || {}).slice(0, 40).forEach(([key, v]) => { if (/^[a-z]{2,12}$/.test(key) && three(v)) play.stats[key] = [...v]; });
     Object.entries(raw.mons || {}).filter(([id, v]) => known(+id) && three(v)).sort((a, b) => b[1][0] - a[1][0]).slice(0, MOST_MONS).forEach(([id, v]) => { play.mons[+id] = [...v]; });
     const t = raw.story;
-    if (t && known(t.hero)) play.story = { hero: t.hero, step: between(t.step, 0, 99, 0), money: between(t.money, 0, 999999, 0), flags: Array.isArray(t.flags) ? [...new Set(t.flags.filter(f => /^[a-z0-9]{1,12}$/.test(f)))].slice(0, 120) : [] };
+    if (t && known(t.hero)) play.story = { hero: t.hero, step: between(t.step, 0, 99, 0), money: between(t.money, 0, 999999, 0), flags: Array.isArray(t.flags) ? [...new Set(t.flags.filter(f => /^[a-z0-9]{1,12}$/.test(f)))].slice(0, 600) : [] };
     if (typeof raw.quest === 'string' && /^[a-z]{2,12}$/.test(raw.quest)) play.quest = raw.quest;
     return play;
   }
@@ -291,38 +291,38 @@ const PokemonStore = (() => {
     }
     const kept = keep(state);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
   function saveLists(lists) {
     const kept = keepLists(lists);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
 
   function saveSongs(songs) {
     const kept = keepSongs(songs);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
   function saveDecks(decks) {
     const kept = keepDecks(decks);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
   function savePlay(play) {
     const kept = keepPlay(play);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
   function saveParty(party) {
     const kept = keepParty(party);
     told();
-    if (cloud()) syncSoon();
+    syncSoon();
     return kept;
   }
 
@@ -381,13 +381,14 @@ const PokemonStore = (() => {
   // How many choices the last link made or opened here does not hold.
   function unsaved(state) {
     const c = cloud();
+    if (c && worth(state) && !myCode()?.seen) return count(state) || 1;   // it's online, but they don't have the code yet
     if (c && !failing) return 0;
     let last;
     try { last = decode((c ? c.base : read(LINK_KEY)) || ''); } catch { last = clean(null); }
     return differences(state, last);
   }
-  // Whether this browser's progress has ever been put in a link.
-  const linked = () => !!cloud() || !!read(LINK_KEY);
+  // Whether they've seen their code, or taken a link.
+  const linked = () => !!myCode()?.seen || !!read(LINK_KEY);
   const markSaved = state => write(LINK_KEY, encode(state));
   const linkFor = state => location.href.split('#')[0] + '#p=' + encode(state);
 
@@ -398,8 +399,21 @@ const PokemonStore = (() => {
     try { const c = JSON.parse(read(CLOUD_KEY)); return c && /^[\w-]{22}$/.test(c.id) && c.base ? c : null; } catch { return null; }
   }
   const setCloud = (id, version, base) => write(CLOUD_KEY, JSON.stringify({ id, version, base }));
+  // The code of this browser's save: { id, code, own, name, pin, seen }. pin is only there if it was typed here, seen once it's been shown.
+  function myCode() {
+    try { const n = JSON.parse(read(CODE_KEY)); return n?.code && n.id === cloud()?.id ? n : null; } catch { return null; }
+  }
+  function keepCode(id, from, more) {
+    if (!from?.code) return;
+    let was = null;
+    try { was = JSON.parse(read(CODE_KEY)); } catch { /* none yet */ }
+    const same = was?.id === id && was.code === from.code;
+    write(CODE_KEY, JSON.stringify({ id, code: from.code, own: !!from.own, name: from.name || '', ...(same ? { pin: was.pin, seen: was.seen } : {}), ...more }));
+  }
+  // Enough to be worth keeping online.
+  const worth = s => count(s) >= 5 || s.lists.some(l => l.picks.length) || s.groups.length > 0 || outside(s);
   const cloudLink = id => location.href.split('#')[0] + '#s=' + id;
-  let failing = false, changed = () => {}, status = () => {};
+  let failing = false, arriving = false, changed = () => {}, status = () => {};
 
   async function call(method, id, body) {
     const res = await fetch(SERVICE + (id ? '/' + id : ''), {
@@ -407,7 +421,7 @@ const PokemonStore = (() => {
       headers: body ? { 'Content-Type': 'application/json' } : {}, signal: AbortSignal.timeout?.(10000)
     });
     const json = await res.json();   // a missing service answers with a web page, which throws here
-    if (!res.ok && res.status !== 409) throw Object.assign(new Error(json.error), { status: res.status });
+    if (!res.ok && res.status !== 409) throw Object.assign(new Error(json.error), { status: res.status, answer: json });
     return { conflict: res.status === 409, ...json };
   }
 
@@ -462,9 +476,49 @@ const PokemonStore = (() => {
 
   let timer, busy = false, again = false, lastPull = 0;
   function syncSoon() { clearTimeout(timer); timer = setTimeout(sync, 2500); }
+  // Put everything of a save in this browser, and nothing that isn't in it.
+  function replace(state) {
+    const kept = [keep(state), keepLists(state.lists), keepParty(state.party), ...[[SONGS_KEY, state.songs], [DECKS_KEY, state.decks], [PLAY_KEY, state.play]].map(([key, value]) => write(key, JSON.stringify(value)))].every(Boolean);
+    told();
+    return kept;
+  }
+  // Two tabs must not both make one.
+  const alone = job => navigator.locks ? navigator.locks.request('pokemon-new-save', job) : job();
+  /* The first time there's something worth keeping: make the online save. If this browser had one before and its storage
+     was emptied since, that one comes back, with anything done in the meantime added to it. */
+  let beginning = null;
+  const begin = always => beginning ||= makeSave(always).finally(() => { beginning = null; });
+  async function makeSave(always) {
+    if (busy || arriving || cloud() || viewing) return;
+    busy = true;
+    try {
+      await alone(async () => {
+        if (cloud()) return;
+        const was = await call('GET', 'mine');
+        if (was.id) {
+          const theirs = decode(was.data), mine = load(), some = worth(mine) || count(mine) > 0;
+          const state = some ? combine(mine, theirs) : theirs;
+          replace(state);
+          setCloud(was.id, was.version, was.data);
+          keepCode(was.id, was);
+          changed(state);
+          if (!some) toast('Progress restored.');
+        } else if (always || worth(load())) {
+          const data = encode(load()), made = await call('POST', '', { data });
+          setCloud(made.id, made.version, data);
+          keepCode(made.id, made);
+          PokemonCount('online save made');
+        }
+      });
+      failing = false;
+    } catch { failing = true; timer = setTimeout(sync, 120000); }
+    busy = false;
+    status();
+    if (cloud() && encode(load()) !== cloud().base) syncSoon();
+  }
   async function sync({ pull = false } = {}) {
     clearTimeout(timer);
-    if (!cloud()) return;
+    if (!cloud()) return worth(load()) ? begin() : undefined;
     if (busy) { again = true; return; }
     busy = true;
     const { id } = cloud();
@@ -474,6 +528,8 @@ const PokemonStore = (() => {
         lastPull = Date.now();
         const theirs = await call('GET', id);
         if (here() && theirs.version !== cloud().version) takeIn(id, theirs);
+        // The code can be changed on another device, or by the owner. A save from before codes gets one now.
+        if (here()) keepCode(id, theirs.code === '' ? await call('POST', id + '/code', {}) : theirs);
       }
       for (let tries = 0; tries < 4 && here(); tries++) {
         const data = encode(load()), c = cloud();
@@ -506,13 +562,15 @@ const PokemonStore = (() => {
   });
   addEventListener('pagehide', flush);
   addEventListener('online', () => sync({ pull: true }));
+  const viewing = /\/(view|saves)\.html$/.test(location.pathname);   // these only look
 
   // Pages call this once: onChange(state) when another device's changes arrive, onStatus() after each sync.
   function start(onChange, onStatus) {
     changed = onChange;
     status = onStatus;
     receive(onChange);
-    if (cloud() && !arriving) sync({ pull: true });
+    if (arriving) return;
+    if (cloud()) sync({ pull: true }); else begin();
   }
 
   /* ---------- dialogs ---------- */
@@ -543,14 +601,9 @@ const PokemonStore = (() => {
   };
 
   // Make sure the service has this browser's progress.
-  async function upload(state) {
+  async function upload() {
     try {
-      if (!cloud()) {
-        const data = encode(state);
-        const { id, version } = await call('POST', '', { data });
-        setCloud(id, version, data);
-        failing = false;
-      } else await sync({ pull: true });
+      if (!cloud()) await begin(true); else await sync({ pull: true });
     } catch { /* the link will carry the progress itself */ }
   }
   const noteLine = () => { const p = make('p', { className: 'small' }); p.setAttribute('role', 'status'); return p; };
@@ -571,7 +624,7 @@ const PokemonStore = (() => {
     PokemonCount('links opened');
     links.busy = true;
     const state = load(), page = new URL('view.html', location.href.split('#')[0]).href;
-    await upload(state);
+    await upload();
     const c = cloud(), edit = c ? cloudLink(c.id) : linkFor(state);
     let view = page + '#p=' + encode(state), live = false;
     try {
@@ -594,7 +647,117 @@ const PokemonStore = (() => {
     parts[0].querySelector('button').focus();
   }
   const openShare = (done = () => {}) => links('Share', ['view', 'edit'], done);
-  const openSave = (state, done = () => {}) => links('Save link', ['edit', 'view'], done);
+  const openLinks = (done = () => {}) => links('Save link', ['edit', 'view'], done);
+
+  /* ---------- the save code ---------- */
+  async function openSave(state, done = () => {}) {
+    if (openSave.busy) return;
+    openSave.busy = true;
+    await upload();
+    openSave.busy = false;
+    const c = myCode();
+    if (!c) return openLinks(done);   // the service can't be reached and there's no code yet
+    PokemonCount('save code opened');
+    keepCode(c.id, c, { seen: true });
+    done();
+    const note = noteLine(), code = make('p', { className: 'save-code', textContent: c.code });
+    note.textContent = failing ? 'Offline. Changes will save when you reconnect.' : 'Progress saves online by itself.';
+    const pin = make('p', { className: 'save-pin', textContent: c.pin ? `PIN ${c.pin}` : 'You also need your PIN.', hidden: !c.own });
+    const words = `Pok\u00e9mon Sorter save code: ${c.code}${c.pin ? ` PIN ${c.pin}` : ''}`;
+    const copy = button('Copy code', 'main-button', async () => {
+      try { await navigator.clipboard.writeText(c.pin ? `${c.code} PIN ${c.pin}` : c.code); note.textContent = 'Copied.'; }
+      catch { getSelection().selectAllChildren(code); note.textContent = 'Copy the code above.'; }
+    });
+    const send = navigator.share ? [button('Send to myself', 'wide-button', () => navigator.share({ text: `${words}\n${new URL('game.html', location.href)}` }).catch(() => { /* cancelled */ }))] : [];
+    const name = make('input', { value: c.name, maxLength: 24, autocomplete: 'given-name', enterKeyHint: 'done' });
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
+    name.addEventListener('change', async () => {
+      try { keepCode(c.id, await call('POST', c.id + '/code', { name: name.value })); note.textContent = 'Name saved.'; }
+      catch { note.textContent = 'Can\u2019t connect. Your name wasn\u2019t saved.'; }
+    });
+    const d = dialog('Your save code', code, pin, text('Type it on any device to keep playing.'),
+      make('div', { className: 'actions' }, copy, ...send), note,
+      make('label', {}, 'Your name', name), make('p', { className: 'small', textContent: 'The site owner can see your name and code. They can help if you lose the code.' }),
+      button('Make your own code', 'wide-button', () => { d.close(); openOwn(state, done); }),
+      button('Open another save', 'wide-button', () => { d.close(); openCode(); }),
+      button('Save with a link', 'plain wide', () => { d.close(); openLinks(done); }),
+      button('Done', 'plain wide', () => d.close()));
+    d.classList.add('save-box');
+    d.scrollTop = 0;
+  }
+  const field = (label, props) => { const input = make('input', { autocomplete: 'off', spellcheck: false, ...props }); return [input, make('label', {}, label, input)]; };
+  // A form in a dialog: Enter does the same as the button, which can't be pressed twice.
+  function form(title, go, act, ...kids) {
+    const note = noteLine(), ok = make('button', { type: 'submit', className: 'main-button', textContent: go });
+    const f = make('form', { noValidate: true }, ...kids, note, ok), d = dialog(title, f, button('Cancel', 'plain wide', () => d.close()));
+    f.addEventListener('submit', async e => { e.preventDefault(); if (ok.disabled) return; ok.disabled = true; note.textContent = ''; try { note.textContent = await act(d) || ''; } catch { note.textContent = 'Can\u2019t connect. Try again.'; } ok.disabled = false; });
+    d.classList.add('save-box');
+    return d;
+  }
+  // A code they make up is easier to guess, so it gets a PIN.
+  function openOwn(state, done) {
+    const [code, codeLabel] = field('Code', { maxLength: 24, autocapitalize: 'characters' }), [pin, pinLabel] = field('PIN', { inputMode: 'numeric', maxLength: 4 });
+    form('Make your own code', 'Save', async d => {
+      const size = code.value.replace(/[^a-z0-9]/gi, '').length, { id } = cloud() || {};
+      if (size < 4 || size > 20) return 'Use 4 to 20 letters or numbers.';
+      if (!/^\d{4}$/.test(pin.value)) return 'The PIN needs 4 numbers.';
+      if (!id) return 'Can\u2019t connect. Try again.';
+      const answer = await call('POST', id + '/code', { code: code.value, pin: pin.value });
+      if (answer.taken) return 'Someone else has that code.';
+      keepCode(id, answer, { pin: pin.value });
+      d.close();
+      openSave(state, done);
+    }, codeLabel, pinLabel, make('p', { className: 'small', textContent: 'Your old code will stop working.' }));
+    code.focus();
+  }
+  // Open a save by typing its code.
+  function openCode() {
+    const [code, codeLabel] = field('Save code', { maxLength: 40, autocapitalize: 'characters' }), [pin, pinLabel] = field('PIN', { inputMode: 'numeric', maxLength: 4 });
+    pinLabel.hidden = true;
+    code.addEventListener('input', () => { pinLabel.hidden = true; pin.value = ''; });
+    const d = form('Open a save', 'Open', async () => {
+      if (!code.value.trim()) return 'Type your code.';
+      let found;
+      try { found = await call('POST', 'open', { code: code.value, pin: pin.value }); }
+      catch (e) {
+        if (e.status === 401) { const first = pinLabel.hidden; pinLabel.hidden = false; pin.focus(); return first || !e.answer.wrong ? 'Type the PIN too.' : 'Wrong PIN.'; }
+        if (e.status === 404) return 'No save has that code.';
+        if (e.status === 429) return `Too many tries. Wait ${e.answer.wait >= 120 ? `${Math.ceil(e.answer.wait / 60)} hours` : `${e.answer.wait || 10} minutes`}.`;
+        throw e;
+      }
+      await arrive(found, pin.value);
+      d.close();
+    }, codeLabel, pinLabel);
+    code.focus();
+  }
+  // Someone typed a code. What's in this browser is never dropped unless it's online under its own code.
+  async function arrive(found, pin) {
+    const theirs = decode(found.data), known = { seen: true, ...(found.own && pin ? { pin } : {}) };
+    const take = (state, message) => {
+      const kept = replace(state);
+      setCloud(found.id, found.version, found.data);
+      keepCode(found.id, found, known);
+      try {   // whoever was up next in the game belongs to the other save
+        const t = JSON.parse(localStorage.getItem('pokemon-game-v1'));
+        if (t) localStorage.setItem('pokemon-game-v1', JSON.stringify({ ...t, next: [], goal: null }));
+        sessionStorage.setItem(TOLD, kept ? message : 'This browser isn\u2019t saving. Keep your code.');
+      } catch { /* it starts fresh */ }
+      if (/^#[sp]=/.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
+      location.reload();
+    };
+    if (cloud()?.id === found.id) { keepCode(found.id, found, known); await sync({ pull: true }); return toast('This save is already open.'); }
+    const mine = load();
+    if (!worth(mine) && !count(mine)) return take(theirs, `Loaded. ${sorted(theirs)}.`);
+    await upload();
+    const safe = cloud() && !failing && encode(load()) === cloud().base, code = myCode()?.code;
+    const d = dialog('Which progress?', text(`${found.code}: ${sorted(theirs)}. This browser: ${sorted(mine)}.`),
+      ...(safe && code ? [button(`Open ${found.code}`, 'main-button', () => take(theirs, `Loaded. ${sorted(theirs)}.`)),
+        make('p', { className: 'small', textContent: `This browser\u2019s progress stays online under ${code}.` })] : []),
+      button('Combine both', 'wide-button', () => { const both = combine(load(), theirs); both.views = [...theirs.views, ...both.views.filter(v => !theirs.views.some(t => t.name === v.name))].slice(0, 20); take(both, 'Combined.'); }),
+      button('Cancel', 'plain wide', () => d.close()));
+  }
+  const TOLD = 'pokemon-told';
+  try { const said = sessionStorage.getItem(TOLD); if (said) { sessionStorage.removeItem(TOLD); addEventListener('load', () => toast(said)); } } catch { /* nothing to say */ }
   // What a link for friends shows.
   async function lookAt(hash) {
     const [, kind, code] = hash.match(/^#([pv])=(.+)$/) || [];
@@ -624,7 +787,6 @@ const PokemonStore = (() => {
   }
   const addSongs = (a, b) => a || b ? cleanSongs([...(a || []), ...(b || []).filter(s => !a?.some(x => x.id === s.id))]) : null;
   // If this page was opened from a save link, bring that progress in. Never replaces anything silently.
-  let arriving = false;
   async function receive(loaded) {
     const [, kind, code] = location.hash.match(/^#([ps])=(.+)$/) || [];
     if (!kind) return;
@@ -657,7 +819,7 @@ const PokemonStore = (() => {
       state.songs = addSongs(theirs.songs, mine.songs);
       state.decks = joinDecks(theirs.decks, mine.decks);
       state.play = joinPlay(theirs.play, mine.play);
-      if (found) setCloud(code, found.version, found.data);
+      if (found) { setCloud(code, found.version, found.data); keepCode(code, found); }
       if (![save(state), saveLists(state.lists), saveParty(state.party), saveSongs(state.songs), saveDecks(state.decks), savePlay(state.play)].every(Boolean)) message = 'This browser isn\u2019t saving. Keep your link.';
       markSaved(theirs);
       loaded(state);
@@ -716,7 +878,7 @@ const PokemonStore = (() => {
     return picked.length === 1 ? POKEMON_GAMES[picked[0]][0] : `${picked.length} games`;
   }
 
-  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, DECKS_KEY, PLAY_KEY, FULL_DECK, MOST_DECKS, saveDecks, savePlay, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, linked, openSave, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
+  return { KEY, LISTS_KEY, PARTY_KEY, PLACES, MOST_OUT, SIGNATURES, FULL_SONG, MOST_SONGS, SONGS_KEY, DECKS_KEY, PLAY_KEY, FULL_DECK, MOST_DECKS, saveDecks, savePlay, songsFit, cleanSong, saveLists, saveParty, saveSongs, addGroup, packName, kindOf, facts, family, dialog, button, toast, labels, offered, ranks, marks, REGIONS, COLORS, COLOR_NAMES, colorOf, TYPES, make, icon, load, save, canKeep, unsaved, linked, worth, decode, openSave, openCode, openShare, lookAt, listName, start, receive, linkFor, FIELDS, RANGED };
 })();
 
 /* Phones keep a copy of a page for a while. When a newer one is out, get it right away instead of showing the old one. */

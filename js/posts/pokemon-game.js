@@ -125,7 +125,7 @@
     const due = PokemonStore.unsaved(state);
     if (!first && due >= REMIND && due - remindedAt >= REMIND) {
       remindedAt = due;
-      hint('Tap Save to get a link that keeps your progress', 4);
+      hint('Tap Save to get your save code', 4);
     }
     if (trip.scene !== from || first) changeScene();
     show(queue.shift());
@@ -551,6 +551,10 @@
   $('finish-journal').addEventListener('click', () => PokemonJournal.open());
   ['save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
+  // Only for someone with nothing here yet. Everyone else finds it behind Save.
+  const drawCode = () => { $('welcome-code').hidden = PokemonStore.worth(PokemonStore.load()); };
+  $('welcome-code').addEventListener('click', PokemonStore.openCode);
+  drawCode();
   // Changes from another device arrive quietly, without interrupting a trip.
   const updated = () => {
     if (!playing) return openStart();
@@ -589,5 +593,5 @@
     history.replaceState(null, '', location.pathname);
     resume();
   } else if (!location.hash && stayed()) resume();
-  PokemonStore.start(updated, drawSave);
+  PokemonStore.start(updated, () => { drawSave(); drawCode(); });
 })();

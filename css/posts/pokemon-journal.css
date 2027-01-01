@@ -87,6 +87,10 @@
 @media (min-width: 700px) and (min-height: 560px), (min-width: 560px) and (max-height: 520px) { #welcome-text > .pair, #welcome-text .pair { display: contents; } }
 @media (max-width: 699px) and (min-height: 521px) { #welcome .music { bottom: calc(22.6rem + env(safe-area-inset-bottom)); } }
 @media (max-width: 699px) and (max-height: 620px) { #welcome .music { bottom: calc(20.4rem + env(safe-area-inset-bottom)); } }
+/* One more choice there for someone new: the music button moves up by its height. */
+@media (max-width: 699px) and (min-height: 521px) { #welcome:has(#welcome-code:not([hidden])) .music { bottom: calc(22.6rem + 58px + .45rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 699px) and (max-height: 620px) { #welcome:has(#welcome-code:not([hidden])) .music { bottom: calc(20.4rem + 52px + .45rem + env(safe-area-inset-bottom)); } }
+#welcome-text #welcome-code { --rim: var(--rim-blue, linear-gradient(#a8c4ee, #2c5cb0)); } #welcome-text #welcome-code::before { content: none; } #welcome-text #welcome-code[hidden] { display: none; }
 .journal .journal-book:focus-visible, .journal .journal-page:focus-visible { outline: none; }
 
 /* ---------- the way in from everywhere ---------- */
