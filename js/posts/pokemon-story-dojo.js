@@ -6,7 +6,7 @@
     ka: { name: 'Agility', note: 'Run, swim and swing', list: [['hurdles', 'Hurdles'], ['swim', 'Swimming'], ['vines', 'Vines'], ['ropes', 'Swinging logs'], ['fire', 'Fire']] },
     ki: { name: 'Intellect', note: 'Puzzles', list: [['tiles', 'Picture puzzle'], ['cars', 'Car park']] },
     ks: { name: 'Strength', note: 'Four trainers', list: [['pads', 'Punching pads, with Hitmonchan'], ['arm', 'Arm wrestling, with Machamp'], ['lift', 'Weightlifting, with Machoke'], ['boards', 'Breaking boards, with Poliwrath']] },
-    kf: { name: 'Focus', note: 'Under the waterfall', list: [['breath', 'Breathing']] },
+    kf: { name: 'Focus', note: 'By the lake', list: [['breath', 'Yoga']] },
     kh: { name: 'Stealth', note: 'Past the lanterns', list: [['sneak', 'Sneaking']] }
   };
   const GRADES = ['', 'D', 'C', 'B', 'A'], gradeOf = n => n >= 85 ? 4 : n >= 70 ? 3 : n >= 50 ? 2 : 1, COLORS = ['#c03430', '#b0702c', '#a08a20', '#3070c0', '#2c9a50'];

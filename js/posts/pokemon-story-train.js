@@ -9,7 +9,7 @@
     kh: ['............', '............', '..########..', '.##########.', '############', '#..##..##..#', '############', '.##########.', '..########..', '....####....', '............', '............']
   };
   const LOOK = { ka: ['#2f9a58', 'Makes you faster'], ki: ['#3f78d0', 'Easier locks and stronger moves'], ks: ['#d8483a', 'More hearts and harder punches'], kf: ['#8a5ad0', 'Attack more often'], kh: ['#4a5580', 'Harder to spot'] };
-  const HOW = { hurdles: 'Jump the fences, duck the bars', swim: 'Find the parts for a power station', vines: 'Swing from vine to vine', ropes: 'Pick a path across the logs', fire: 'Get past the flames', tiles: 'Put the picture together', cars: 'Get the red car out', pads: 'Time your hits', arm: 'Time your push', lift: 'Keep the bar level', boards: 'Hit at full power', breath: 'Follow your breath', sneak: 'Get past the guards' };
+  const HOW = { hurdles: 'Jump the fences, duck the bars', swim: 'Find the parts for a power station', vines: 'Swing from vine to vine', ropes: 'Pick a path across the logs', fire: 'Get past the flames', tiles: 'Put the picture together', cars: 'Get the red car out', pads: 'Time your hits', arm: 'Time your push', lift: 'Keep the bar level', boards: 'Hit at full power', breath: 'Copy the poses', sneak: 'Get past the guards' };
   const picture = rows => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(m => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')}"/></svg>`, GRADES = ['', 'D', 'C', 'B', 'A'], TINT = ['', '#c87830', '#c0a020', '#3f88e0', '#30b060'];
   S.trainIcon = key => picture(ICONS[key]);
   // list: every skill with its games. pick(key, what) plays one, done() closes the page.
