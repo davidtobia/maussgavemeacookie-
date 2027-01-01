@@ -1,5 +1,5 @@
-/* Story: the parts in the air. Out over the city in the helicopter, and the jump down a mountain. Slide anywhere to fly there.
-   Moves go off by themselves at what's around, and there are items like on the motorcycle. S.flight runs both of them. */
+/* Story: out over the city in the helicopter. Slide anywhere to fly there. The jump after it is pokemon-story-wing.js.
+   Moves go off by themselves at what's around, and there are items like on the motorcycle. S.flight runs it. */
 (() => {
   const S = PokemonStory, M = PokemonMinis, W3 = PokemonWorld, { any, mix: shuffle } = M;
   const { dog, wear, KINDS } = S, { hex, mix, hold, smooth, noise, hash, place } = W3;
@@ -174,64 +174,6 @@
   const cloud = (world, x, y, z, s, a, color = [1, 1, 1]) => { for (let i = 0; i < 7; i++) world.dot(x + (hash(i, z) - .5) * 17 * s, y + (hash(i, z + 1) - .5) * 4.5 * s, z + (hash(i, z + 2) - .5) * 8 * s, (6 + hash(i, z + 3) * 6) * s, color, a); };
   const curve = (list, from, to, step, f) => { for (let z = from; z <= to; z += step) list.push({ z, ...f((z - from) / (to - from), z) }); };
 
-  /* ---------- the jump: down a mountain, from snow through a red canyon and a forest to the fields ---------- */
-  function diveTrip(bike) {
-    const LONG = 1640, EDGE = [420, 860, 1240];
-    const parts = z => { const s = EDGE.map(e => smooth(e - 40, e + 40, z)); return [1 - s[0], s[0] * (1 - s[1]), s[1] * (1 - s[2]), s[2]]; };
-    const line = z => (Math.sin(z * .0062) * 52 + Math.sin(z * .015 + 2) * 13) * smooth(40, 260, z) * (1 - smooth(1380, 1640, z) * .55);
-    const high = z => { const q = 1400 - z; return 5 + (q + Math.sqrt(q * q + 6400)) / 2 * .46 + Math.sin(z * .021) * 5 * (1 - smooth(1100, 1300, z)); };
-    function ground(d, z) {
-      const a = Math.abs(d), p = parts(z); let y = 0;
-      if (p[0]) y += p[0] * (62 * smooth(16, 74, a) * (.55 + noise(d / 26, z / 30) * .8) + noise(d / 9, z / 12) * 2.4 + 40 * smooth(80, 220, a));
-      if (p[1]) { const w = 21 + Math.sin(z * .03) * 6; y += p[1] * (66 * smooth(w, w + 13, a) * (.72 + noise(d / 40, z / 24) * .6) + noise(d / 11, z / 13) * 1.8 + (a < 6 ? -1.6 * (1 - a / 6) : 0)); }
-      if (p[2]) y += p[2] * (36 * smooth(30, 110, a) * (.5 + noise(d / 30, z / 34)) + noise(d / 13, z / 15) * 2.4 + 40 * smooth(100, 240, a));
-      if (p[3]) y += p[3] * (30 * smooth(80, 240, a) * (.4 + noise(d / 50, z / 60)));
-      return y;
-    }
-    function paint(d, z, y, steep) {
-      const a = Math.abs(d), p = parts(z), n = noise(d / 9, z / 11), band = Math.sin(y * .55 + n * 2) > .1;
-      const snow = steep > 1.15 ? mix(C.rock, C.snow, .25 + n * .3) : mix(C.snow, C.ice, n * .55), canyon = a < 5 ? hex('#5fc4d8') : steep > .8 ? (band ? hex('#c8683e') : hex('#e08a50')) : mix(hex('#d89058'), hex('#b8a858'), n), forest = mix(C.moss, C.moss2, n), k = Math.floor(d / 14) * 7 + Math.floor(z / 19) * 13, field = a < 7.7 && z > 1390 ? (a > 7 ? C.line : bike ? C.road : hex('#8f8878')) : [C.rice, C.paddy, C.grass2, C.grass, C.gold.map(v => v * .85)][((k % 5) + 5) % 5];
-      return [snow, canyon, forest, field].reduce((o, c, i) => o.map((v, j) => v + c[j] * p[i]), [0, 0, 0]);
-    }
-    const SKY = [['#ffd9c4', '#8fb4ea', '#2c4aa8', .7, [1, 1, 1.12], '#fff0c8'], ['#ffd09a', '#f09a7a', '#5a6cc0', 0, [1.12, .98, .9], '#ffc880'], ['#f8d4dc', '#b0a4dc', '#5878c8', 0, [1.02, 1, 1], '#ffd8c0'], ['#ffe2a8', '#8cc8f0', '#3f78d0', 0, [1.08, 1.04, .94], '#fff0c0']].map(s => [hex(s[0]), hex(s[1]), hex(s[2]), s[3], s[4], hex(s[5])]);
-    const sky = z => { const p = parts(z), of = i => [0, 1, 2].map(j => p.reduce((n, w, k) => n + w * SKY[k][i][j], 0)); return { s0: of(0), s1: of(1), s2: of(2), star: p[0] * .7, tint: of(4), sun: of(5) }; };
-    const solids = [], bumps = [], coins = [], rings = [], boxes = [], balloons = [];
-    const arch = (z, h, w = 60, color = hex('#d87848'), side = hex('#b0562f'), t = 7) => solids.push({ d: 0, w, z0: z, z1: z + 13, y0: h + t, y1: h + t, under: t, color, side });
-    const post = (z, d, w, h, color = hex('#e08a50'), side = hex('#b0562f')) => solids.push({ d, w, z0: z, z1: z + w, y0: h, y1: h - 1, color, side });
-    // Bridges of ice, then stone arches and towers in the canyon.
-    arch(168, 20, 90, C.snow, hex('#a8c8ea'), 5); arch(268, 13, 80, C.snow, hex('#a8c8ea'), 6); post(330, -9, 8, 24, C.snow, hex('#a8c8ea')); post(372, 11, 9, 30, C.snow, hex('#a8c8ea'));
-    arch(486, 17); post(546, -8, 7, 34); post(576, 9, 8, 26); arch(632, 11); arch(690, 22); post(736, 3, 8, 21); arch(786, 14); arch(806, 34);
-    for (let i = 0; i < 300; i++) { const z = 300 + hash(i, 31) * 1300, p = parts(z), s = hash(i, 32) < .5 ? -1 : 1; if (p[1] > .3) continue; const d = s * ((p[2] > .5 ? 6 : 15) + hash(i, 33) ** 1.4 * (p[3] > .5 ? 95 : 72)), giant = p[2] > .5 && hash(i, 34) < .3; bumps.push({ d, z, r: giant ? 1.9 : .8, h: giant ? 25 : 7, kind: p[0] > .5 ? 'pine' : hash(i, 35) < .5 ? 'snowy' : 'round', giant, snow: p[0] > .5, s: giant ? 4.2 : 1 + hash(i, 36) * .9 }); }
-    const at = (z, d, h) => { rings.push({ z, d, h }); };
-    at(70, 0, 34); at(125, 9, 24); at(176, 0, 11); at(232, -12, 12); at(275, 4, 7); at(345, 6, 13); at(430, -6, 12); at(493, 0, 9); at(560, 1, 12); at(639, 3, 6); at(697, -5, 12); at(746, -9, 11); at(793, 0, 7); at(812, 4, 25); at(905, -12, 16); at(985, 13, 12); at(1070, -4, 9); at(1150, 14, 17); at(1236, 0, 12); at(1330, -16, 14); at(1430, 6, 10);
-    rings.slice(0, -1).forEach((q, i) => { const n = rings[i + 1]; if (n.z - q.z > 45) curve(coins, q.z + 14, n.z - 12, 8, s => ({ d: q.d + (n.d - q.d) * smooth(0, 1, s), h: q.h + (n.h - q.h) * smooth(0, 1, s) })); });
-    [100, 210, 312, 455, 600, 716, 850, 945, 1035, 1120, 1200, 1290, 1385].forEach((z, i) => [-7, 7].forEach(q => boxes.push({ z, d: q + Math.sin(i * 2) * 6, h: 9 + (i * 7) % 9 })));
-    [[1015, -26, 20], [1062, 24, 15], [1128, -22, 22], [1186, 30, 24], [1262, -12, 26], [1310, 22, 18], [1364, -34, 22], [1418, 32, 24], [880, 18, 30]].forEach(([z, d, h]) => balloons.push({ z, d, h }));
-    const { torii, tree } = S.kit.builder({ line, high, ground });
-    const things = (z0, z1, s) => {
-      bumps.filter(o => o.z >= z0 && o.z < z1).forEach(o => tree(s, o));
-      const p = parts((z0 + z1) / 2), Q = (d, z, up = 0) => [line(z) + d, high(z) + ground(d, z) + up, z];
-      // Waterfalls down the walls of the canyon.
-      if (p[1] > .4) for (let i = 0; i < 4; i++) { const z = z0 + 8 + i * 19 + hash(i, z0) * 8, q = hash(i, z0 + 1) < .5 ? -1 : 1, w = 3 + hash(i, z0 + 2) * 4, steps = [18, 22, 26, 30, 34, 38, 42]; for (let j = 0; j < steps.length - 1; j++) for (let n = 0; n < 3; n++) { const a = steps[j] * q, b = steps[j + 1] * q, za = z + n * w / 3, zb = z + (n + 1) * w / 3; s.quad(Q(a, za, .9), Q(b, za, .9), Q(b, zb, .9), Q(a, zb, .9), [hex('#a8e4f4'), hex('#e4f8ff'), hex('#8cd4ec')][n], .8); } }
-      if (p[2] > .5 && z0 < 1100) for (const z of [930, 1050, 1160]) if (z >= z0 && z < z1) torii(s, line(z), high(z) + ground(0, z), z, 3.2);
-      if (p[3] > .5) { for (let i = 0; i < 6; i++) { const z = z0 + hash(i, z0) * 78, q = hash(i, z0 + 1) < .5 ? -1 : 1, d = q * (24 + hash(i, z0 + 2) * 60), x = line(z) + d, y = high(z) + ground(d, z); s.box(x, y, z, 8, 3.4, 10, C.white); s.box(x, y + .8, z - 5.05, 2, 1.5, .1, hex('#ffd890'), { glow: 1 }); s.roof(x, y + 3.4, z, 11, 3.2, 12, hex(hash(i, z0 + 3) < .5 ? '#5c6a8c' : '#a05848')); } if (z1 > 1400) for (let z = Math.max(1400, z0); z < z1; z += bike ? 10 : 3) { const x = line(z), y = high(z) + .08; if (bike) s.quad([x - .16, y, z], [x - .16, y, z + 4.5], [x + .16, y, z + 4.5], [x + .16, y, z], C.line, .4); else { s.box(x, y - .1, z, 3.6, .2, .8, C.wood2); [-1, 1].forEach(q => s.box(x + q, y, z + 1.5, .16, .25, 3.1, hex('#d8dee8'))); } } }
-    };
-    let mine = null;
-    const glide = (id, z, tall, trail, side = 1) => ({ id, z, tall, trail, near: 60, path: (t, b) => t > 7 ? null : [side * (26 - t * 5.4) + Math.sin(t) * 5, 17 + Math.sin(t * 1.4) * 6, b.z + 34 - t * 3.5, side] });
-    return { line, high, ground, paint, sky, solids, bumps, things, fog: [170, 520], LONG, speed: 41, dive: true, race: true, from: 52, side: z => 24 + 14 * smooth(860, 960, z) + 20 * (1 - smooth(60, 260, z)), top: z => 26 + 34 * (1 - smooth(20, 190, z)) + 10 * smooth(860, 980, z), rings, coins, boxes, balloons, foes: ['jet', 'jet', 'drone', 'bird', 'heli'], ups: [{ kind: 'friend', z: 760, d: 8, h: 14 }, { kind: 'fast', z: 380, d: -3, h: 11 }, { kind: 'shield', z: 1000, d: 0, h: 12 }], wild: [glide(144, 300, 11, '#d8f4ff'), glide(6, 700, 10, '#ffb060', -1), glide(149, 1180, 10, '#c8f0ff')], stay: 2600,
-      me({ world, model, b, t, face, over, done }) {
-        const open = smooth(LONG - 150, LONG - 90, b.z), flap = Math.sin(t * 24) * .05;
-        world.mon(face, b.x, b.y - 1, b.z, 2.5, { lean: b.roll * (over ? .4 : 1.1) + flap * (1 - open), wide: 1.06 + flap, squash: 1 - flap });
-        if (open > .02 && done < 1) world.add(model.chute, place(b.x, b.y + 2 + (1 - open) * -1.4, b.z, b.yaw, 0, -b.roll * .5, .5 + open * .75));
-        // What to land on, already on its way.
-        mine ||= { ride: world.model(bike ? bikeOf(hex('#e0402f')) : trainOf(false)), nose: world.model(trainOf(true)) };
-        if (b.z > 1330) { const z = Math.max(b.z + 3 + (LONG - Math.min(b.z, LONG)) * .22, 1420), a = Math.atan2(line(z + 6) - line(z), 6); if (bike) world.add(mine.ride, place(line(z), high(z), z, a, 0, 0, 1.15)); else for (let i = -1; i < 3; i++) { const q = z + i * 24 - 12; world.add(i === 2 ? mine.nose : mine.ride, place(line(q), high(q) + .2, q, a)); } if (!over) for (let i = 0; i < 20; i++) { const q = i / 20 * 6.283 + t * 2, r = 3.4 + (LONG - b.z) * .02; world.dot(line(z) + Math.cos(q) * r, high(z) + (bike ? .4 : 4.2), z + Math.sin(q) * r, .5, C.gold, .9); } }
-      },
-      air({ world, b, line, high }) { for (let i = 0; i < 16; i++) { const z = 20 + i * 23 + hash(i, 1) * 12; if (z > b.z - 5 && z < b.z + 260) cloud(world, line(z) + (hash(i, 2) - .5) * 90, high(z) + 10 + hash(i, 3) * 26, z, 1.5, .2); } if (parts(b.z)[1] > .3) for (let i = 0; i < 10; i++) { const z = b.z + 10 + i * 11, q = i % 2 ? 1 : -1; world.dot(line(z) + q * 19, high(z) + 1.5, z, 5, [.92, .98, 1], .18); } if (parts(b.z)[2] > .3) for (let i = 0; i < 26; i++) { const z = Math.floor(b.z / 6) * 6 + i * 6, a = world.time * .8 + i * 2; world.dot(line(z) + Math.sin(a + i) * 24, high(z) + ((i * 7.3 - world.time * 3) % 24 + 24) % 24, z, .4, hex('#ffc0d8'), .95); } },
-      after({ b, dt, done, line, high }) { const q = Math.min(1, dt * 5); b.v += (26 - b.v) * dt * 2; b.z += b.v * dt; b.d += -b.d * q; b.h += ((bike ? 1.75 : 5) - b.h) * q; b.x = line(b.z) + b.d; b.y = high(b.z) + b.h; b.roll *= 1 - q; b.vd = 0; if (done > .8 && !b.down) { b.down = true; M.sound('clunk'); } }
-    };
-  }
-
   /* ---------- the helicopter: over the city at sunset, across the bay with its lanterns, to the islands ---------- */
   function flyTrip() {
     const LONG = 1520, parts = z => { const a = smooth(600, 680, z), b = smooth(1160, 1260, z); return [1 - a, a * (1 - b), b]; };
@@ -274,8 +216,8 @@
     };
   }
 
-  /* ---------- the two parts of the story ---------- */
-  const oldFly = S.scenes.fly, oldDive = S.scenes.dive;
+  /* ---------- the part of the story ---------- */
+  const oldFly = S.scenes.fly;
   async function where(g) {
     g.layer.replaceChildren();
     await g.say('fly.where', g.hero);
@@ -284,5 +226,4 @@
     g.unflag('totrain', 'tobike'); g.flag('to' + to); g.go('dive');
   }
   S.scene('fly', { chapter: 2, step: 27, name: 'Flying out', skip: g => where(g), async run(g) { if (!(await S.flight(g, { ...flyTrip(), talk: 'fly.start' }))) return oldFly.run(g); await where(g); } });
-  S.scene('dive', { chapter: 2, step: 28, name: 'Skydiving', skip: g => g.go(g.has('totrain') ? 'rails' : 'bike'), async run(g) { const bike = !g.has('totrain'); if (!(await S.flight(g, { ...diveTrip(bike), talk: 'dive.start' }))) return oldDive.run(g); g.go(bike ? 'bike' : 'rails'); } });
 })();
