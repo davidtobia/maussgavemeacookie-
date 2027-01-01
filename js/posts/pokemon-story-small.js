@@ -328,5 +328,5 @@
     S.course.now = { kind: o.kind, g, b, pad, cam, world, items, SPOTS: spots, T, use, bag, under, jump: E.leap, head, tap, picked, get arrow() { return arrow; }, get goTo() { return goTo; }, get leap() { return leap; }, get near() { return near; }, get busy() { return busy; } };
     return E;
   }
-  S.small = { H, kit, made, slab, unit, crossed, stretch, ZERO, STEP, TALL, explore };
+  S.small = { pockets, style, H, kit, made, slab, unit, crossed, stretch, ZERO, STEP, TALL, explore };
 })();
