@@ -424,7 +424,7 @@ const PokemonStory = (() => {
       let me = 0;
       const most = reached();
       const who = make('div', { className: 'who-now' }), start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^(pnt|top)\d+$/.test(f)) };
-        g.num('top', most); save(); g.go('home'); });
+        g.num('top', most); save(); g.go('opening'); });
       start.disabled = true;
       head();
       // The bars above and below go, so there's room to see everyone. What's picked shows along the bottom.
@@ -443,8 +443,8 @@ const PokemonStory = (() => {
     const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
     // Skipping goes to the next part in the order they're played.
     // Which piece of music each part has.
-    const SCORE = { home: 'home', hall: 'home', street: 'commute', train: 'commute', shibuya: 'commute', lobby: 'office', wrong: 'office', office: 'office', interview: 'interview', battle: 'battle', choice: 'choice', escape: 'escape', down: 'escape', up: 'escape', floors: 'escape', alley: 'escape', roof: 'escape', fly: 'sky', dive: 'sky', ski: 'sky', boat: 'chase', bike: 'chase', rails: 'chase', away: 'away', mentor: 'dojo', dojo: 'dojo', attack: 'attack' };
-    const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly', away: 'mentor', mentor: 'dojo', dojo: 'attack' };
+    const SCORE = { opening: 'commute', home: 'home', hall: 'home', street: 'commute', train: 'commute', shibuya: 'commute', lobby: 'office', wrong: 'office', office: 'office', interview: 'interview', battle: 'battle', choice: 'choice', escape: 'escape', down: 'escape', up: 'escape', floors: 'escape', alley: 'escape', roof: 'escape', fly: 'sky', dive: 'sky', ski: 'sky', boat: 'chase', bike: 'chase', rails: 'chase', away: 'away', mentor: 'dojo', dojo: 'dojo', attack: 'attack' };
+    const NEXT = { opening: 'home', home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly', away: 'mentor', mentor: 'dojo', dojo: 'attack' };
     const onward = () => { const key = NEXT[story.now]; if (!key || !scenes[key]) return menu(); const ch = chapters.find(ch => ch.n === scenes[key].chapter); if (scenes[key].chapter !== scenes[story.now].chapter || key === 'street') to(ch, key); else g.go(key); };
     function jumpTo() {
       const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...chapterList(ch, ([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));

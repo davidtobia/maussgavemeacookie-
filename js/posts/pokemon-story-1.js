@@ -29,7 +29,7 @@
     g.flag('read');
     g.tools?.forEach?.(b => b.classList.remove('go'));
     const both = (tag, ja, en) => make(tag, {}, make('span', { lang: 'ja', textContent: ja }), make('small', { textContent: en })), row = (from, ...lines) => make('div', { className: 'message both' }, both('strong', ...from), ...lines.map(l => both('p', ...l)));
-    const d = dialog('Messages', row([COMPANY.join(''), 'Money Money Tech and Money Corp.'], ['面接　本日12月31日（木）10:00', 'Interview: today, Thursday, December 31, 10:00'], [`${floorOf(g)}階`, `Floor ${floorOf(g)}`], [`担当　${S.nameJa(g.cast('i'))}`, `Ask for ${nameOf(g.cast('i'))}`]), button('Close', 'main-button', () => d.close()));
+    const d = dialog('Messages', row([COMPANY.join(''), 'Money Money Tech and Money Corp.'], ['面接　本日12月31日（木）13:00', 'Interview: today, Thursday, December 31, 1:00 PM'], [`${floorOf(g)}階`, `Floor ${floorOf(g)}`], [`担当　${S.nameJa(g.cast('i'))}`, `Ask for ${nameOf(g.cast('i'))}`]), button('Close', 'main-button', () => d.close()));
   };
   function phone(g) {
     const b = button('Phone', 'small-button phone', () => messages(g));
@@ -41,7 +41,8 @@
 
   /* ---------- the flat ---------- */
   const HOME = 1060;
-  function home(k, w) {
+  // clean: without what came through the window.
+  function home(k, w, clean) {
     const { c } = k;
     k.wash(0, 480, '#cfc4a2', '#ddd3b4');
     for (let x = 0; x < w; x += 118) k.box('rgba(120,96,60,.16)', x, 0, 3, 480);
@@ -71,9 +72,11 @@
     // The front door.
     k.box('#5b6167', 958, 138, 96, 346); k.box('#7b8890', 966, 146, 80, 338); k.box('#667078', 976, 330, 60, 8); k.oval('#d8c060', 1034, 330, 6, 6); k.oval('#30363c', 1006, 236, 4, 4);
     for (let x = HOME; x < w; x += 118) k.box('rgba(120,96,60,.1)', x, 126, 118, 354);
+    if (!clean) S.mess(k);
     // A bare bulb.
     k.line('#4b4334', 3, [540, 0], [540, 70]); k.oval('#fff3c4', 540, 82, 12, 14); k.glow(540, 84, 190, '255,236,170', .28);
   }
+  S.home = home;
   S.scene('home', { chapter: 1, step: 0, name: 'Home', async run(g) {
     g.tools = [phone(g)];
     const goals = () => g.goal(!g.has('ironed') ? g.has('iron') ? 'Iron the shirt' : g.has('needsiron') ? 'Borrow an iron' : 'Get dressed' : !g.has('fitted') ? g.has('suit') ? 'Try on the suit' : 'Borrow a suit' : 'Go to the station');
@@ -376,7 +379,7 @@
     const place = g.walk({ wide: CROSS, start: 110, wear: () => HERO(g), back: { name: 'shibuya', paint: crossing }, floor: 540, high: 250, speed: 290,
       draw(k, t, dt) {
         const { c } = k;
-        [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); const [ja, en] = [['2027年まで14時間', '14 hours until 2027'], ['年越しそば', 'New Year\u2019s Eve soba'], ['良いお年を', 'Have a good New Year']][i]; k.box('rgba(16,18,30,.82)', x, y + h - 30, w, 30); k.sign(ja, en, x + (i ? w / 2 : 84), y + h - 14, i ? 22 : 16.5, '#ffe28c'); c.restore(); });
+        [[78, 168, 264, 100], [448, 108, 194, 126], [998, 148, 224, 104]].forEach(([x, y, w, h], i) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); const q = Math.floor(t / 2.6 + i) % 6; k.box(NEON[q], x, y, w, h); for (let a = 0; a < 7; a++) { c.fillStyle = NEON[(q + 2 + a) % 6] + '90'; c.beginPath(); c.arc(x + (a * 53 + t * 40) % (w + 60) - 30, y + h / 2 + Math.sin(t * 2 + a) * h * .4, 14 + a * 3, 0, 7); c.fill(); } const s = crowd[(q + i * 4) % crowd.length]; if (s) k.mon(g.ready({ id: s.id }), x + w / 2, y + h * 1.06, h * 1.05, { shadow: false }); const [ja, en] = [['2027年まで12時間', '12 hours until 2027'], ['年越しそば', 'New Year\u2019s Eve soba'], ['良いお年を', 'Have a good New Year']][i]; k.box('rgba(16,18,30,.82)', x, y + h - 30, w, 30); k.sign(ja, en, x + (i ? w / 2 : 84), y + h - 14, i ? 22 : 16.5, '#ffe28c'); c.restore(); });
         clock += dt;
         if (!green && clock > 9) { green = true; g.goal('Cross to the tower'); M.sound('good'); place.limit(1700); place.fresh(); }
         const lx = 262; k.box('#4b5058', lx, 250, 8, 230); k.round('#282c34', lx - 18, 226, 44, 78, 6); k.oval(green ? '#5a2420' : '#ff5040', lx + 4, 246, 12, 12); k.oval(green ? '#40e070' : '#1c4a2c', lx + 4, 282, 12, 12);
