@@ -189,7 +189,7 @@
     const tall = () => g.W < 480, cam = (dt, from, at, o = {}) => world.draw(dt, from, at, { z: from[2], ...o, wide: (o.wide || 1.05) * (tall() ? 1.28 : 1) });
     const SHOTS = [
       // Over the park and the shopping street to Shibuya, then up the tower.
-      { len: 19, music: 'commute', cam(k, t, dt) { const [from, at] = ride(FLY, t); plan.fog = [lerp(190, 700, part(t, 12, 14)), lerp(620, 1500, part(t, 12, 14))]; people.draw(world, t, from[2], t > 14 ? 90 : 130); people.signs(world, k, from[2], false); model.tower(t); cam(dt, from, at); }, at: [[13.2, () => rush(1.6)], [17, () => M.sound('gong')]] },
+      { len: 19, title: [.7, 5.6], music: 'commute', cam(k, t, dt) { const [from, at] = ride(FLY, t); plan.fog = [lerp(190, 700, part(t, 12, 14)), lerp(620, 1500, part(t, 12, 14))]; people.draw(world, t, from[2], t > 14 ? 90 : 130); people.signs(world, k, from[2], false); model.tower(t); cam(dt, from, at); }, at: [[13.2, () => rush(1.6)], [17, () => M.sound('gong')]] },
       // The man up there. His shots are in pokemon-story-opening-boss.js; the one through the glass has the street behind it.
       ...boss.before.map(o => o.glass ? { ...o, cam(k, t, dt, early) { if (!early) o.mirror(k, t); plan.fog = [190, 620]; people.draw(world, t, -62, 130); cam(dt, [lerp(-4, 4, t / o.len), 40, -50], [0, 0, 4], { wide: .95 }); if (!early) o.glass(k, t); } } : o),
       // Down the side of the tower, a bounce, and onto somebody's back.
@@ -220,6 +220,8 @@
     function ridden(p) { world.add(model.truck, place(p.x, 0, p.z, p.yaw)); const { man } = stand(p); world.shadow(p.x, .12, p.z, 5, .8); world.mon(collector('back'), man[0], 1.1, man[1], 5, { lean: -p.yaw * .1, front: .6 }); }
     // What's being said: the voice, and the English along the bottom for as long as its shot lasts.
     const under = M.make('p', { className: 'cine-line', hidden: true }); g.layer.append(under);
+    // Where and when, over the first shot.
+    const line = (className, textContent, lang) => M.make('span', { className, textContent, lang }), title = M.make('p', { className: 'cine-title' }, line('place', '\u6771\u4eac', 'ja'), line('when', '2026\u5e7412\u670831\u65e5', 'ja'), line('when', '\u5348\u524d10\u6642', 'ja'), line('en', 'Tokyo', 'en'), line('en', 'December 31, 2026', 'en'), line('en', '10:00 AM', 'en')); g.layer.append(title);
     let said = '';
     function speak(s, now) { const on = s.line && now >= s.line[1], text = on ? g.words(s.line[0], '') : ''; if (text === said) return; said = text; under.textContent = text; under.hidden = !text; if (text) say(s.line[0]); }
     const list = world ? SHOTS : SHOTS.filter(s => s.draw); let n = -1, t = 0, past = 0;
@@ -230,7 +232,7 @@
     next();
     g.stage((k, _, dt) => {
       let s = list[n]; t += dt; if (t >= s.len) { next(); s = list[n]; if (!s) return; }
-      const from = past, at = (when, f) => { if (when > from - 1e-6 && when <= t && dt) f(); }; past = t + 1e-6; s.at?.forEach(a => at(...a)); speak(s, t);
+      const from = past, at = (when, f) => { if (when > from - 1e-6 && when <= t && dt) f(); }; past = t + 1e-6; s.at?.forEach(a => at(...a)); speak(s, t); title.classList.toggle('on', !!s.title && t > s.title[0] && t < s.title[1]);
       if (s.cam) { k.c.clearRect(-5, -5, g.W + 10, 610); s.cam(k, t, dt); }
       // What's next in the city gets built while the last flat shot is up.
       else { s.draw(k, t, dt, at); const after = list[n + 1]; if (after?.cam && s.len - t < .9) { const signs = k.signs; k.signs = []; after.cam(k, 0, 0, true); k.signs = signs; } }

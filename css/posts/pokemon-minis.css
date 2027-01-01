@@ -532,3 +532,11 @@ dialog .pack.pack, dialog .pack.pack:is(:hover, :active, :focus) { background: n
 .cine-line { position: absolute; left: 50%; bottom: calc(1.6rem + env(safe-area-inset-bottom)); width: min(calc(100% - 2rem), 60rem); margin: 0; transform: translateX(-50%); color: #fff; font-size: clamp(1.3rem, 5.6vw, 1.75rem); line-height: 1.28; text-align: center; text-wrap: balance; text-shadow: 0 0 4px #000, 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000, 0 3px 12px #000; } .cine-line[hidden] { display: none; } @media (max-height: 30rem) { .cine-line { bottom: calc(.5rem + env(safe-area-inset-bottom)); font-size: 1.35rem; } }
 
 .songs + .hint { margin: 1rem 0 0; }
+.cine-title { position: absolute; left: 50%; top: calc(4.6rem + env(safe-area-inset-top)); width: 100%; margin: 0; transform: translateX(-50%); display: grid; justify-items: center; color: #fff; text-align: center; pointer-events: none; opacity: 0; transition: opacity .8s; text-shadow: 0 0 5px #14142a, 0 3px 0 #14142a, 3px 0 0 #14142a, -3px 0 0 #14142a, 0 -3px 0 #14142a, 2px 2px 0 #14142a, -2px 2px 0 #14142a, 0 5px 22px #14142a; }
+.cine-title.on { opacity: 1; }
+.cine-title [lang=ja] { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "Noto Sans JP", sans-serif; font-weight: 900; line-height: 1.15; }
+.cine-title .place { font-size: clamp(5rem, 32vmin, 11rem); letter-spacing: .12em; margin-right: -.12em; }
+.cine-title .when { font-size: clamp(2rem, 11vmin, 4rem); }
+.cine-title .en { font-size: clamp(1.25rem, 5.6vmin, 2rem); line-height: 1.35; }
+.cine-title .when + .en { margin-top: .9rem; }
+@media (max-height: 30rem) { .cine-title { top: 1rem; } .cine-title .place { font-size: 6.5rem; } .cine-title .when + .en { margin-top: .4rem; } }
