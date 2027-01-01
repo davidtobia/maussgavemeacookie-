@@ -83,8 +83,32 @@
 @media (prefers-reduced-motion: reduce) { .journal-book { animation: none; } }
 
 /* The welcome page: the story and the journal side by side, under the rest. */
-#welcome-text .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+#welcome-text .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
 @media (min-width: 700px) and (min-height: 560px), (min-width: 560px) and (max-height: 520px) { #welcome-text > .pair, #welcome-text .pair { display: contents; } }
 @media (max-width: 699px) and (min-height: 521px) { #welcome .music { bottom: calc(22.6rem + env(safe-area-inset-bottom)); } }
 @media (max-width: 699px) and (max-height: 620px) { #welcome .music { bottom: calc(20.4rem + env(safe-area-inset-bottom)); } }
 .journal .journal-book:focus-visible, .journal .journal-page:focus-visible { outline: none; }
+
+/* ---------- the way in from everywhere ---------- */
+/* The middle of the menu along the bottom, standing up out of it. */
+.dock .dock-journal { position: relative; overflow: visible; color: #fff; }
+.dock .dock-journal svg { box-sizing: border-box; width: 46px; height: 46px; margin-top: -20px; padding: 9px; border-radius: 50%; background: var(--gloss), #e04848; box-shadow: 0 0 0 3px #141a30, inset 0 2px rgb(255 255 255 / .5), 0 4px 6px rgb(10 14 34 / .5); }
+.dock .dock-journal[aria-current] { background: none; box-shadow: none; } .dock .dock-journal[aria-current] svg { background: var(--gloss), #f0b020; }
+.journal-button svg { display: block; width: 26px; height: 26px; margin: auto; fill: currentColor; } .journal-button .lines { fill: rgb(20 26 48 / .75); }
+.mini-head .journal-button { display: none; background: var(--gloss), #e04848; padding: 0; }
+@media (max-height: 520px) and (orientation: landscape) { .mini-head .journal-button { display: block; } } /* the menu along the bottom is hidden there */
+/* In the story, under the menu button. Not while a training or a ride is on: there it's the first thing in the menu. */
+.story-journal { position: absolute; z-index: 4; right: .5rem; top: calc(.4rem + 54px); width: 46px; height: 46px; padding: 0; border: 0; border-radius: 12px; background: var(--gloss), #e04848; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28); color: #fff; }
+.story-journal:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.held ~ .story-journal { display: none; }
+/* Something's done. */
+.journal-banner { position: fixed; z-index: 20; top: calc(3.9rem + env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: .6rem; width: max-content; max-width: min(94vw, 26rem); min-height: 54px; padding: .3rem .7rem; border: 3px solid #4a1418; border-radius: 13px; background: #fff9e8; box-shadow: 0 5px 12px rgb(10 14 34 / .45); color: #30303c; text-align: left; transform: translateX(var(--x, -50%)); animation: journal-drop .35s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes journal-drop { from { transform: translate(var(--x, -50%), -80px); opacity: 0; } }
+.campaign .journal-banner { --x: 0; left: .5rem; max-width: min(calc(100vw - 4.9rem), 26rem); }
+.journal-banner span { min-width: 0; } .journal-banner small, .journal-banner strong { display: block; line-height: 1.15; text-shadow: none; } .journal-banner small { color: #2c7a44; } .journal-banner strong { font-size: 1.05rem; }
+.journal-banner em { flex: none; padding: .35rem .6rem; border-radius: 9px; background: var(--gloss), #e04848; color: #fff; font-style: normal; text-shadow: var(--under-dark); }
+@media (prefers-reduced-motion: reduce) { .journal-banner { animation: none; } }
+/* First on the welcome page, with what's next. */
+#welcome-text #welcome-journal { --rim: var(--rim-gold); justify-content: space-between; } #welcome-journal strong { flex: none; } #welcome-journal small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 699px) and (min-height: 521px) { #welcome-text > div { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 699px) { #welcome-text .pair a { padding: 0 .4rem; font-size: clamp(.92rem, 4.4vw, 1.15rem); } }

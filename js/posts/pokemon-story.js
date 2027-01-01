@@ -50,7 +50,7 @@ const PokemonStory = (() => {
     let rise = 0, tools = [], live = true, token = 0, frame = 0, drawing = null, last = 0, W = 600, H = 600, ratio = 1, k, story = null, hands = {};
     const el = make('canvas', { className: 'race' }), layer = make('div', { className: 'story-layer' }), hud = make('div', { className: 'story-hud' });
     const c = el.getContext('2d'), looks = new Map(), backs = new Map();
-    const view = () => W / H * HIGH, held = [], open_ = PokemonStory.menuButton(pause);
+    const view = () => W / H * HIGH, held = [], open_ = PokemonStory.menuButton(pause), journal_ = PokemonJournal.button('story-journal');
     let halted = false;
     function size() {
       const b = root.getBoundingClientRect();
@@ -174,7 +174,8 @@ const PokemonStory = (() => {
         layer.replaceChildren();
         layer.classList.remove('held');
         rise = 0;
-        root.replaceChildren(el, hud, layer, open_);
+        root.replaceChildren(el, hud, layer, open_, journal_);
+        journal_.hidden = !CALM.includes(name);
         document.body.classList.add('campaign');
         size();
         const later = scene.step > story.step;
@@ -411,6 +412,8 @@ const PokemonStory = (() => {
       save();
       if (CALM.includes(story.now)) g.hud(); else g.go(story.now);
     }
+    // The journal stops the story while it's open, the way the menu does.
+    PokemonStory.still = () => { halted = true; };
     const keys = e => { if (e.key === 'Escape' && document.body.classList.contains('campaign') && !document.querySelector('dialog[open]')) { e.preventDefault(); pause(); } };
     addEventListener('keydown', keys);
     function begin() {
@@ -463,7 +466,7 @@ const PokemonStory = (() => {
     if (part === 'points' && story) g.shop().then(menu);
     if (level) part = 'floors';
     if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
-    return () => { live = false; token++; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; PokemonStory.still = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Tap where you want to go.'], start: open,

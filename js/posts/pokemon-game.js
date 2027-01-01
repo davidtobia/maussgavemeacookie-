@@ -548,6 +548,7 @@
 
   /* ---------- keeping progress ---------- */
   const openSave = () => PokemonStore.openSave(state, () => { remindedAt = 0; drawSave(); });
+  $('finish-journal').addEventListener('click', () => PokemonJournal.open());
   ['save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
   // Changes from another device arrive quietly, without interrupting a trip.

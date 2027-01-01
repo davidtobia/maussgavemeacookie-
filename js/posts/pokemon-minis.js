@@ -105,7 +105,7 @@ const PokemonMinis = (() => {
   function finish(title, { faces = [], rows = [], again, done, more = [] }) {
     const d = dialog(title, ...(faces.length ? [make('div', { className: 'end-faces' }, ...faces.slice(0, 5).map(id => art(id)))] : []),
       ...(rows.length ? [make('dl', { className: 'end-rows' }, ...rows.map(([k, v]) => make('div', {}, make('dt', { textContent: k }), make('dd', { textContent: v }))))] : []),
-      button('Play again', 'main-button', () => { d.close(); again(); }), ...more, button('Done', 'plain wide', () => { d.close(); done(); }));
+      button('Play again', 'main-button', () => { d.close(); again(); }), ...more, button('Journal', 'wide-button', () => { d.close(); location.hash = 'journal'; }), button('Done', 'plain wide', () => { d.close(); done(); }));
     return d;
   }
 

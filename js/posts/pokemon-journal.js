@@ -77,16 +77,24 @@ const PokemonJournal = (() => {
 
   /* ---------- the notebook ---------- */
   let screen = null, tab = 'main', wide = null;
+  // Where it was left, for this visit only, so coming back to it after going somewhere finds the same page.
+  const PLACE = 'pokemon-journal-place';
+  try { const at = JSON.parse(sessionStorage.getItem(PLACE)); if (at?.tab === 'side') tab = 'side'; if (MAIN[at?.wide]) wide = at.wide; } catch { /* from the start */ }
+  // Before going anywhere from it: the phone's Back button then opens it again.
+  function leave(href) {
+    try { sessionStorage.setItem(PLACE, JSON.stringify({ tab, wide })); } catch { /* it opens at the start */ }
+    if (new URL(href, location.href).href !== location.href) history.replaceState(null, '', location.pathname + '#journal');
+  }
   const close = () => screen?.close();
   // Goes to an address the way its link would, so the page folds away like with any other link.
-  function follow(href) { close(); const a = make('a', { href }); document.body.append(a); a.click(); a.remove(); }
+  function follow(href) { close(); leave(href); const a = make('a', { href }); document.body.append(a); a.click(); a.remove(); }
   // A line to tap. In the story, the part being played is already open, so it only closes.
   function line(go, className, ...kids) {
     const el = typeof go === 'string' ? make('a', { href: go, className }, ...kids) : make('button', { type: 'button', className }, ...kids);
     el.addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       if (typeof go !== 'string') { close(); return go(); }
-      if (go.endsWith('story.now') && document.body.classList.contains('campaign')) e.preventDefault();
+      if (go.endsWith('story.now') && document.body.classList.contains('campaign')) e.preventDefault(); else leave(el.href);
       close();
     });
     return el;
@@ -108,6 +116,8 @@ const PokemonJournal = (() => {
 
   function open() {
     if (screen) return screen;
+    banner?.remove();
+    if (document.body.classList.contains('campaign')) PokemonStory.still?.();
     const now = make('section', { className: 'journal-page journal-now' }), list = make('section', { className: 'journal-page journal-list' }), book = make('div', { className: 'journal-book' }, now, make('div', { className: 'journal-rings' }, ...Array.from({ length: 9 }, () => make('i'))), list);
     const d = screen = make('dialog', { className: 'journal' });
     d.setAttribute('aria-label', 'Journal');
@@ -149,7 +159,38 @@ const PokemonJournal = (() => {
 
   // #journal opens it on any page.
   const asked = () => { if (location.hash !== '#journal') return; history.replaceState(null, '', location.pathname); open(); };
-  addEventListener('hashchange', asked);
+  addEventListener('hashchange', () => setTimeout(asked));   // after the page has gone where it goes, which closes what's open
+  addEventListener('pageshow', e => { if (e.persisted) asked(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', asked); else asked();
-  return { open, close };
+
+  /* ---------- a way in from everywhere ---------- */
+  const BOOK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1h7v10H3zM1 2h2v1H1zM1 4h2v1H1zM1 6h2v1H1zM1 8h2v1H1z"/><path class="lines" d="M5 3h4v1H5zM5 5h4v1H5zM5 7h3v1H5z"/></svg>';
+  function bookButton(className) { const b = button('', `${className} journal-button`, open); b.innerHTML = BOOK; b.setAttribute('aria-label', 'Journal'); return b; }
+  // The welcome page shows what's next.
+  function drawWelcome() {
+    const el = document.querySelector('#welcome-journal small');
+    if (!el) return;
+    const k = known(), q = primary(k, Object.keys(MAIN).map(key => read(key, k)));
+    el.textContent = q.done ? q.name : `Next: ${q.next.name}`;
+  }
+
+  // When something gets done, a line at the top says so and opens the journal. Several at once come from a link or another
+  // phone, not from playing, so those are only taken note of.
+  let banner = null, before = null, timer = 0;
+  const finished = () => { const k = known(); return new Map([...Object.keys(MAIN).flatMap(key => { const q = read(key, k); return [...q.steps.filter(s => s.done).map(s => [key + s.name, s.name]), ...(q.done ? [[key, q.name]] : [])]; }), ...SIDE.filter(x => { const [have, all] = x.of(k); return have >= all; }).map(x => ['side' + x.name, x.name])]); };
+  function look() {
+    const now = finished(), fresh = [...now].filter(([key]) => !before.has(key));
+    now.forEach((name, key) => before.set(key, name));   // points go up and down: each thing is only said once
+    drawWelcome();
+    if (!fresh.length || fresh.length > 2 || screen) return;
+    banner?.remove();
+    const line = banner = make('button', { type: 'button', className: 'journal-banner' }, tick(true), make('span', {}, make('small', { textContent: 'Done' }), make('strong', { textContent: fresh.at(-1)[1] })), make('em', { textContent: 'Journal' }));
+    line.addEventListener('click', open);
+    (document.querySelector('dialog[open]') || document.body).append(line);
+    setTimeout(() => line.remove(), 6000);
+  }
+  before = finished();
+  drawWelcome();
+  addEventListener('pokemon-saved', () => { clearTimeout(timer); timer = setTimeout(look, 500); });
+  return { open, close, button: bookButton };
 })();

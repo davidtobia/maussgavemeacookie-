@@ -22,6 +22,7 @@ const PokemonDock = (() => {
       const el = document.createElement(href ? 'a' : 'button');
       if (href) el.href = href; else el.type = 'button';
       el.dataset.to = to;
+      if (to === 'journal') el.className = 'dock-journal';
       el.innerHTML = `${picture(ICONS[to])}<span>${label}</span>`;
       return el;
     }));

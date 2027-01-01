@@ -281,6 +281,8 @@ const PokemonStore = (() => {
   }
   const count = state => new Set([...Object.keys(state.ratings), ...Object.keys(state.tiers)]).size;
   let asked = false;
+  // Tells the page something was saved, for the journal to see whether a quest moved on.
+  const told = () => dispatchEvent(new Event('pokemon-saved'));
   // Returns false when the browser isn't storing it.
   function save(state) {
     if (!asked && count(state)) {
@@ -288,32 +290,38 @@ const PokemonStore = (() => {
       navigator.storage?.persist?.().catch(() => {});   // ask the browser not to clear this page's data
     }
     const kept = keep(state);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }
   function saveLists(lists) {
     const kept = keepLists(lists);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }
 
   function saveSongs(songs) {
     const kept = keepSongs(songs);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }
   function saveDecks(decks) {
     const kept = keepDecks(decks);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }
   function savePlay(play) {
     const kept = keepPlay(play);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }
   function saveParty(party) {
     const kept = keepParty(party);
+    told();
     if (cloud()) syncSoon();
     return kept;
   }

@@ -28,7 +28,7 @@
     const who = make('div', { className: 'menu-who' }, art(g.hero), make('div', {}, make('strong', { textContent: nameOf(g.hero) }), make('small', { textContent: `\u00a5${g.story.money.toLocaleString('en-US')}` })), button('Continue', 'main-button', () => d.close()));
     who.style.setProperty('--who', WARM[PokemonStore.colorOf(g.hero)]);
     const d = dialog('Menu', who,
-      make('div', { className: 'menu-tiles' }, tile('save', 'Save', press('save')), tile('who', 'Change Pok\u00e9mon', () => choose(g, act.hero)), tile('journal', 'Journal', () => PokemonJournal.open()), tile('points', 'Points', () => g.shop(), g.num('pnt').toLocaleString('en-US')), tile('deck', M.current() ? 'Edit deck' : 'Make a deck', act.deck), tile('jump', 'Jump to', act.jump), tile('skip', 'Skip this part', act.skip), tile('chapters', 'Chapters', act.chapters)),
+      make('div', { className: 'menu-tiles' }, tile('journal', 'Journal', () => PokemonJournal.open()), tile('save', 'Save', press('save')), tile('who', 'Change Pok\u00e9mon', () => choose(g, act.hero)), tile('points', 'Points', () => g.shop(), g.num('pnt').toLocaleString('en-US')), tile('deck', M.current() ? 'Edit deck' : 'Make a deck', act.deck), tile('jump', 'Jump to', act.jump), tile('skip', 'Skip this part', act.skip), tile('chapters', 'Chapters', act.chapters)),
       make('div', { className: 'menu-more' }, link('Write the dialogue', act.words), link('Music', PokemonMusic.open), link('Create graphic', press('create-graphic')), link('Settings', press('settings'))),
       make('h3', { textContent: 'Go to' }), dock);
     d.classList.add('story-pause');

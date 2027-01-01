@@ -89,7 +89,7 @@
       const actions = make('div', { className: 'mini-actions' }), body = make('div', { className: 'mini-body game-' + key });
       const help = button('?', 'small-button square', () => { const d = dialog(game.name, ...[].concat(game.how).map(text => make('p', { textContent: text })), button('OK', 'main-button', () => d.close())); });
       help.setAttribute('aria-label', 'How to play');
-      $('game').replaceChildren(make('div', { className: 'mini-head' }, button('Back', 'small-button quiet', () => go('')), make('h1', { textContent: game.name }), actions, help), body);
+      $('game').replaceChildren(make('div', { className: 'mini-head' }, button('Back', 'small-button quiet', () => go('')), make('h1', { textContent: game.name }), actions, PokemonJournal.button('small-button square'), help), body);
       stop = game.start({ root: body, deck, part, quit: () => go(''), head: (...list) => actions.replaceChildren(...list) });
     }
     if (!view) drawHome();
