@@ -92,7 +92,7 @@
   const stretch = (m, y) => { for (const i of [4, 5, 6]) m[i] *= y; return m; }, ZERO = place(0, 0, 0);
   /* o: { sky, ground, edge: [x0, x1, z0, z1], top: the ceiling, solids, bags, wet, loose: things to kick, zones: [x0, x1, z0, z1, which way to look, up],
        start: { d, y, z, yaw, near, drip }, aim(): what to do now, tasks(): a list of [what, done] shown with it, hint: show how to walk, spots(E), build(world, W), draw(E, t, dt), step(E, dt) }
-     solids: boxes { x0, x1, z0, z1, y0, y1, soft, on() }. bags: round hills { x, z, r, h, y0, soft }.
+     glide: an item that slows a fall, and then E.gliding is true. solids: boxes { x0, x1, z0, z1, y0, y1, soft, on() }. bags: round hills { x, z, r, h, y0, soft }.
      spots: { name, at, r, on(), next(), dot, look: [camera, what it looks at], run() }. name can be a getter. */
   function explore(g, o) {
     const { sky } = o, A = S.arena(g, { ground: () => -40, paint: () => o.ground || hex('#6c7282'), cols: [-90, 0, 90], step: 40, reach: 1, fog: [90, 260], sky: () => sky }); if (!A) return null;
@@ -154,7 +154,7 @@
       // Up in the air, and back down. Melon soda makes them jump higher.
       const hop = g.body.hop > 0 ? 1.28 : 1;
       if (jump > 0 && (b.ground || b.air < .1)) { const s = b.on?.soft; b.vy = (s ? 15 + 8 * s : 14.6) * hop; b.ground = false; b.air = 1; jump = 0; b.sv = 7; M.sound(s ? 'boing' : 'jump'); if (s) b.on.sv = -7; }
-      b.vy -= G * dt; b.air += dt; const was = b.y, p = { x: b.d + b.vx * dt, z: b.z + b.vz * dt, y: b.y }; if (b.ground && b.on?.dx !== undefined) { p.x += b.on.dx; p.z += b.on.dz; } push(p, .8, TALL); b.d = p.x; b.z = p.z; b.y += b.vy * dt;
+      b.vy -= G * dt; b.air += dt; E.gliding = !!o.glide && !b.ground && b.vy < 1.5 && bag.now() === o.glide; if (E.gliding) b.vy = max(b.vy, -3.6); const was = b.y, p = { x: b.d + b.vx * dt, z: b.z + b.vz * dt, y: b.y }; if (b.ground && b.on?.dx !== undefined) { p.x += b.on.dx; p.z += b.on.dz; } push(p, .8, TALL); b.d = p.x; b.z = p.z; b.y += b.vy * dt;
       if (b.vy > 0) { for (const s of all) if (s.y0 && !s.r && !s.slope && there(s) && over(s, b.d, b.z) && was + TALL <= s.y0 + .1 && b.y + TALL > s.y0) { b.y = s.y0 - TALL; b.vy = 0; } if (o.top && b.y + TALL > o.top) { b.y = o.top - TALL; b.vy = 0; } }
       const u = under(b.d, b.z, max(was, b.y)); b.on = b.ground ? u.what : null;
       if (b.y <= u.y && (b.vy <= 0 || u.y > was + .2)) {
@@ -166,7 +166,7 @@
       b.drip -= dt; if (b.drip > 0 && say() < dt * 5) A.puff({ x: b.d + (say() - .5) * 1.4, y: b.shown + 1 + say(), z: b.z, vy: -4, r: .22, life: .4, color: H.cola });
     }
     // Loose things roll, bounce and can be kicked. bounce: how much of a fall comes back.
-    const KICK = { paper: [1.1, 4, 'flick'], cap: [1.35, 5, 'tick'], ball: [1.5, 7, 'boing'], nut: [1.2, 5, 'step'] };
+    const KICK = { slipR: [1.1, 5, 'step'], slipB: [1.1, 5, 'step'], paper: [1.1, 4, 'flick'], cap: [1.35, 5, 'tick'], ball: [1.5, 7, 'boing'], nut: [1.2, 5, 'step'] };
     function roll(dt) {
       for (const i of items) {
         const dx = i.x - b.d, dz = i.z - b.z, d = hypot(dx, dz), v = hypot(b.vx, b.vz), [k, up, noise] = KICK[i.kind] || [1.35, 2, 'can'], floor = i.base ?? 0;
@@ -215,7 +215,7 @@
       A.bits(dt); marks(t); world.draw(dt, [cam.x, cam.y, cam.z], [cam.tx, cam.ty, cam.tz], { wide: cam.wide, z: 0 });
       // What's in their hand, what's missing, and how to walk the first time.
       const key = bag.now(), it = key && bag.thing(key), s = !E.hide && world.spot(b.d, b.shown + 1, b.z), { c } = k, size = s && TALL / s[2] * 300 / Math.tan(cam.wide / 2);
-      if (it && s && !busy) { c.save(); c.translate(s[0] * g.W + b.face * size * .36, s[1] * 600); c.scale(b.face * size / 130, size / 130); it.draw(k, g, t); c.restore(); }
+      if (it && s && !busy && !E.gliding) { c.save(); c.translate(s[0] * g.W + b.face * size * .36, s[1] * 600); c.scale(b.face * size / 130, size / 130); it.draw(k, g, t); c.restore(); }
       if (need && s) { need.t -= dt; const x = s[0] * g.W, y = s[1] * 600 - size - 26 + sin(t * 30) * max(0, need.t - 1.4) * 8; c.globalAlpha = hold(need.t * 3, 0, 1); k.round('#262236', x - 35, y - 37, 70, 70, 18); k.round('#fff', x - 31, y - 33, 62, 62, 15); k.poly('#fff', [x - 9, y + 27], [x + 9, y + 27], [x, y + 41]); c.save(); c.translate(x, y - 2); c.globalAlpha *= .5; S.items[need.key].draw(k, g, 0); c.restore(); k.text('?', x + 20, y + 14, 30, '#e0483a', '#fff'); c.globalAlpha = 1; if (need.t <= 0) need = null; }
       if (walked < 1.2 && !busy && t > 1 && o.hint) { c.globalAlpha = hold(1.2 - walked, 0, 1); k.text(keyed ? 'Arrow keys to walk' : 'Slide to walk', g.W / 2, 440, 24); c.globalAlpha = 1; }
     }

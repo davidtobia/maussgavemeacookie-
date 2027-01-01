@@ -161,7 +161,7 @@
     if (side === 1) for (const [z, y, r] of [[3, 20, 3], [5.6, 22, 2.2], [46, 27, 3]]) for (let i = 0; i < 14; i++) { const P = k => { const t = k / 14 * 2 * PI, s = r * (.8 + hash(k % 14, z) * .35); return [-X + .05, y + sin(t) * s, z + cos(t) * s]; }; b.flat(P(i), P(i + 1), [-X + .05, y, z], [-X + .05, y, z], mix(H.wall, H.wall2, .8)); }
   }
   // The calendar page, drawn flat and hung on the wall.
-  const page = () => { const art = document.createElement('canvas'); art.width = 240; art.height = 330; const c = art.getContext('2d'), k = PokemonScenes.kit(c, 240, 330, 1); k.box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); }; k.round = (f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }; k.sign = (ja, en, x, y, size, color = '#fff') => { c.font = `${size}px DotGothic16, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(ja, x, y); }; k.box('#262236', 0, 8, 240, 322); S.calendar(k, 8, 24, 4.1, ['12月', '31', '木曜日', '']); return { art, box: [0, 0, 360, 495] }; };
+  const page = () => { const art = document.createElement('canvas'); art.width = art.height = 330; const c = art.getContext('2d'), k = PokemonScenes.kit(c, 240, 330, 1); k.box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); }; k.round = (f, x, y, w, h, r) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }; k.sign = (ja, en, x, y, size, color = '#fff') => { c.font = `${size}px DotGothic16, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color; c.fillText(ja, x, y); }; k.box('#262236', 0, 8, 240, 322); S.calendar(k, 8, 24, 4.1, ['12月', '31', '木曜日', '']); return { art, box: [0, 0, 360, 495] }; };
 
   // What's on television: bars, snow, a mountain, a game. Drawn on the glass at x 19.6.
   const CHANNELS = [
@@ -172,6 +172,9 @@
   ];
   const TUNES = ['commute', 'office', 'home'];
 
+  // The landlord's call: the recording, the Japanese, the slot with the English, and how long it takes.
+  const CALL = [['owe', '24万円、返せニャー！', 'call.owe', 2.8], ['out', '払えないなら、出てけニャー！', 'call.out', 2.3], ['tonight', '今夜の十二時までニャ！　ハッピーニューイヤー、ニャー！', 'call.tonight', 4]];
+
   /* ---------- playing it ---------- */
   function room3d(g) {
     const sky = { s0: hex('#c9d0d6'), s1: hex('#a9b6c6'), s2: hex('#8b9bb2'), sun: hex('#30302c'), at: [.1, .2, -1], tint: [1, 1, 1], star: 0 };
@@ -179,7 +182,8 @@
     const wantsShirt = () => !g.has('ironed') && !g.has('iron'), wantsOut = () => g.has('fitted') || g.has('needsiron') && !g.has('iron') && !g.has('ironed') || g.has('ironed') && !g.has('suit') && !g.has('dressed'), wantsSuit = () => g.has('ironed') && !g.has('fitted') && (g.has('suit') || g.has('dressed')), owns = key => g.num('b' + key) > 0;
     const fresh = !g.has('awake'), inBed = fresh || !['needsiron', 'iron', 'ironed'].some(g.has), calendar = page();
     const vacSpot = { get name() { return on ? 'Stop' : 'Start'; }, at: [1.5, .9, 20], dot: [1.5, 1.6, 20], r: 2.9, async run() { on = !on; M.sound(on ? 'good' : 'tick'); } };
-    let beats, open = false, slid = 0, dark = false, night = 0, swing = 0, swingV = 0, pull = 0, water = 0, buzz = 0, tv = -1, tuned = -1, cold = false, chill = 0, drawn = false, toast = null, beep = 0, lever = 0, shove = 0, on = false, head = 1, stuck = 0;
+    let beats, open = false, slid = 0, dark = false, night = 0, swing = 0, swingV = 0, pull = 0, water = 0, buzz = 0, tv = -1, tuned = -1, cold = false, chill = 0, drawn = false, toast = null, ring = 0, quiet = g.has('called') ? 0 : 7, beep = 0, lever = 0, shove = 0, on = false, head = 1, stuck = 0;
+    const lord = S.landlord(g.hero), hungUp = () => { ring = 0; quiet = 2.5; g.flag('called'); };
     const vac = { x: 1.5, z: 20 }, loose = [['canRed', 1.6, 20], ['canBlue', 5.6, 15.6], ['canGreen', 7.4, 31], ['canRed', 11.4, 39.4], ['canBlue', -9, 29.4], ['canRed', 4, 2], ['canGreen', -6, -2], ['canRed', -5, 20], ['cap', 0, 9.4], ['cap', 9, 5], ['cap', 3, 40.4], ['paper', 2.6, 24.4], ['paper', -11, 31], ['paper', 11.4, 2], ['paper', -5.4, 40.4], ['cup', 9.4, 26.4], ['cup', -14, 30], ['cup', 15, 1]].map(([kind, x, z], i) => item(kind, x, z, i * 1.9));
     function item(kind, x, z, yaw, more) { return { kind, x, z, y: 0, vx: 0, vy: 0, vz: 0, r: { cap: .18, paper: .6, ball: 1.7, nut: .35 }[kind] || 1, lift: { cap: 0, paper: .6, ball: 1.7, nut: .3 }[kind], yaw, roll: 0, flat: kind === 'cap', bounce: kind === 'ball' ? .78 : .4, ...more }; }
     const spill = burst => { loose.push(item('ball', -1.4, -4, 0, burst ? { x: -5.4, z: -6, y: 5, vx: 3, vy: 15, vz: 7 } : {})); for (let i = 0; i < 12; i++) loose.push(item('nut', -8 + hash(i, 1) * 7, -4.4 + hash(i, 2) * 3, i, burst ? { x: -5.4 + (say() - .5) * 3, z: -7, y: 4.6, vx: (say() - .5) * 9, vy: 7 + say() * 8, vz: 3 + say() * 7 } : {})); };
@@ -192,7 +196,8 @@
       start: inBed ? { d: -14, z: 11.5, y: 2.75, yaw: .42, near: true, drip: 25 } : { d: 14, z: -5.4, y: 0 },
       does: { remote: 'TV', suit: () => wantsSuit() && 'Try on' },
       spots: E => [
-        { name: 'Read', at: [PHONE[0], 0, PHONE[1]], r: 2.6, on: () => !g.has('read'), next: () => true, look: [[-4, 4.5, 11], [PHONE[0], .2, PHONE[1]]], async run() { S.openMessages(g); await new Promise(done => { const d = document.querySelector('dialog[open]'); d ? d.addEventListener('close', done, { once: true }) : done(); }); M.sound('good'); E.goals(); } },
+        { name: 'Pick up', at: [PHONE[0], 0, PHONE[1]], r: 2.9, dot: [PHONE[0], 2, PHONE[1]], on: () => ring > 0, next: () => true, look: [[-4, 5.4, 11.4], [PHONE[0], .2, PHONE[1]]], async run() { await g.wait(500); const yes = await S.call(g, lord, CALL); if (yes) g.flag('answered'); hungUp(); } },
+        { name: 'Read', at: [PHONE[0], 0, PHONE[1]], r: 2.6, on: () => !g.has('read') && g.has('called') && quiet <= 0, next: () => true, look: [[-4, 4.5, 11], [PHONE[0], .2, PHONE[1]]], async run() { S.openMessages(g); await new Promise(done => { const d = document.querySelector('dialog[open]'); d ? d.addEventListener('close', done, { once: true }) : done(); }); M.sound('good'); E.goals(); } },
         { name: 'Press', at: [-12.6, 1.6, 23.6], r: 2.9, dot: [-12.6, 5.9, 27], async run() { beep = .5; M.sound('zap'); await g.wait(300); } },
         { name: 'Look', at: [19.4, 11.7, 16], r: 4, dot: [19.4, 17, 16], on: wantsShirt, next: () => g.has('read') && !g.has('needsiron'), look: [[10.6, 15, 18], [20, 17, 16]], run: () => beats.closet() },
         { name: 'Iron', at: [7, 0, 11], r: 6, dot: [4, 4.6, 11], on: () => g.has('iron') && !g.has('ironed'), next: () => true, look: [[7, 8, 4], [7, 2, 11]], run: () => beats.closet() },
@@ -217,7 +222,10 @@
         vacSpot
       ],
       step(E, dt) {
-        const { b } = E; hasBoard = g.has('iron') || g.has('ironed'); pull -= dt; beep -= dt; shove -= dt; water -= dt; lever = max(0, lever - dt * 3); swingV += (-swing * 9 - swingV * .7) * dt; swing += swingV * dt; out += ((drawn ? 1 : 0) - out) * min(1, dt * 7); chill += ((cold ? 1 : 0) - chill) * min(1, dt * 6);
+        const { b } = E; hasBoard = g.has('iron') || g.has('ironed'); pull -= dt; beep -= dt;
+        // The landlord calls once they've looked around a little, or come close. If nobody picks up, it stops, and then the message comes.
+        if (!g.has('read') && !E.busy && g.has('awake')) { if (g.has('called')) quiet -= dt; else if (ring > 0) { if ((ring -= dt) <= 0) hungUp(); } else if ((quiet -= dt) <= 0 || hypot(b.d - PHONE[0], b.z - PHONE[1]) < 6) { ring = 40; buzz = 0; } }
+         shove -= dt; water -= dt; lever = max(0, lever - dt * 3); swingV += (-swing * 9 - swingV * .7) * dt; swing += swingV * dt; out += ((drawn ? 1 : 0) - out) * min(1, dt * 7); chill += ((cold ? 1 : 0) - chill) * min(1, dt * 6);
         DRAWERS[0].x1 = -16 + 4.6 * out; DRAWERS[1].x1 = -16 + 2.4 * out;
         if (toast && (toast.t += dt) > 1.6) toast = null;
         // The vacuum goes straight until it meets something, then picks another way. It pushes cans along, and carries whoever stands on it.
@@ -247,7 +255,12 @@
       if (hasBoard) { add('board', place(7, 0, 11)); if (!g.has('ironed')) add('laid', place(7, 0, 11)); add('iron', g.has('ironed') ? place(9.4, 2.3, 11) : place(4, 2.7, 11 + (E.near === E.spots[2] ? sin(t * 5) * .25 : 0))); }
       add('mug', place(2, TABLE, 31, .6)); if (!g.has('tea')) { add('tea', place(2, TABLE, 31)); for (let i = 0; i < 3; i++) { const q = (t * .4 + i / 3) % 1; world.dot(2 + sin(t * 2 + i * 2) * .3, TABLE + 2.4 + q * 2.6, 31, .9, [1, 1, 1], .4 * (1 - q)); } }
       if (!owns('scissors')) add('scissors', place(9.2, TABLE, 30.6, .7)); if (!owns('remote')) add('remote', place(4, TABLE, 24.6)); if (!g.has('orangegone')) add('orange', place(14.9, 11.1, 48.6));
-      if (!g.has('read')) { const rings = t % 2.4 < .9, j = rings ? sin(t * 90) * .09 : 0; add('phone', place(PHONE[0] + j, .1, PHONE[1], .5 + j)); add('screen', place(PHONE[0] + j, .1, PHONE[1], .5 + j)); if (rings) { world.dot(PHONE[0], .8, PHONE[1], 2.6, hex('#8fe0ff'), .3); if (buzz < 0 && !E.busy) { buzz = 2.2; if (hypot(b.d - PHONE[0], b.z - PHONE[1]) < 26) M.sound('buzz'); } } }
+      // The phone on the floor: still, then the landlord calling, still again, and then the message. It rattles around when it buzzes.
+      if (!g.has('read')) {
+        const call = ring > 0, rings = call ? t % 1.6 < 1 : g.has('called') && quiet <= 0 && t % 2.4 < .7, j = rings ? sin(t * 90) * (call ? .13 : .07) : 0, x = PHONE[0] + (call ? sin(t * .9) * .5 : 0) + j, z = PHONE[1] + (call ? cos(t * .7) * .4 : 0), a = .5 + j + (call ? sin(t * .6) * .5 : 0), y = rings ? .1 + abs(j) : .1, close = hypot(b.d - x, b.z - z); add('phone', place(x, y, z, a)); if (call || g.has('called') && quiet <= 0) add('screen', place(x, y, z, a));
+        if (call) { const who = g.ready({ id: lord }), P = (u, v) => [x + u * cos(a) + v * sin(a), y + .42, z + v * cos(a) - u * sin(a)]; if (who) world.card(who, [P(-.66, -.7), P(.66, -.7), P(.66, .7), P(-.66, .7)]); }
+        if (rings) { world.dot(x, .8, z, call ? 3.6 : 2.6, hex('#8fe0ff'), .3); if (call) for (const q of [-1, 1]) for (let i = 0; i < 3; i++) world.dot(x + q * (1.7 + i * .6 + (t * 6 % 1) * .5), .7, z, .28, H.white, .8 - i * .2); if (buzz <= 0 && !E.busy) { buzz = call ? 1.6 : 2.4; if (call || close < 26) { M.sound('buzz'); if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(call ? 900 : 250); } } if (call && close < 20 && !E.focus) cam.y += sin(t * 80) * .05 * (1 - close / 20); }
+      }
       // The fridge, the drawers, the television, the radio, the toaster and the vacuum.
       add('fridge'); add('fridgeDoor', place(18.8, .05, 42.4, chill * 1.75)); if (!g.has('frsoda')) add('soda', place(18.7, 4.96, 40.2));
       add('drawer', place(-18.35 + 4.6 * out, .5, 40.4)); add('drawer', place(-18.35 + 2.4 * out, 2.7, 40.4));

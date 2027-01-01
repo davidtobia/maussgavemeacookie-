@@ -5,6 +5,7 @@
 const PokemonStory = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, art, any, mix } = M;
   const WORDS = {
+    'call.owe': ['You owe me \u00a5240,000!'], 'call.out': ['Or out!'], 'call.tonight': ['Tonight, midnight, Happy New Year!'],
     'home.wake': ['December 31', 'You wake up covered in mentos and diet coke. It tastes pretty good.', 'The power must have gone out overnight because your alarm clock is flashing.', 'You have that interview at some point today. If that goes well, you might be able to stay here after all.'],
     'opening.boss1': ['Stupid people enjoying their \u201cday off.\u201d'], 'opening.boss2': ['I love when they give me their money,'], 'opening.boss3': ['but lately it\u2019s not enough.'],
     'opening.trade': ['I trade them money for labor'], 'opening.back': ['and then they turn right back and give me more money.'], 'opening.milk': ['I milk these creatures,'], 'opening.drink': ['but this drink no longer brings joy.'], 'opening.wrong': ['I need them to understand why they are wrong.'],

@@ -1,8 +1,9 @@
 /* Story, chapter 1: getting ready, the way into Shibuya, and the interview. David writes everything anyone says. */
 (() => {
   const S = PokemonStory, M = PokemonMinis, { make, button, dialog, toast, any, art, nameOf } = M;
-  S.chapter({ n: 1, name: 'Chapter 1', ready(g, key) { if (key === 'home') g.unflag('awake', 'needsiron', 'iron', 'ironed', 'needssuit', 'suit', 'dressed', 'fitted', 'neat', 'crooked', 'baggy', 'read', 'jar', 'tea', 'frsoda', 'drawer', 'boxcut', 'orangegone'); if (key === 'home') { g.num('stk', 0); g.num('inv', 0); Object.keys(S.items).forEach(k => g.lose(k)); g.num('buzz', 0); g.num('tummy', 0); } if (S.scenes[key].step > 1) { g.flag('iron', 'ironed', 'suit', 'fitted'); g.lose('iron'); g.lose('suit'); } } });
+  S.chapter({ n: 1, name: 'Chapter 1', ready(g, key) { if (key === 'home') g.unflag('awake', 'needsiron', 'iron', 'ironed', 'needssuit', 'suit', 'dressed', 'fitted', 'neat', 'crooked', 'baggy', 'read', 'jar', 'tea', 'frsoda', 'drawer', 'boxcut', 'orangegone', 'plantcoin', 'called', 'answered'); if (key === 'home') { g.num('stk', 0); g.num('inv', 0); Object.keys(S.items).forEach(k => g.lose(k)); g.num('buzz', 0); g.num('tummy', 0); } if (S.scenes[key].step > 1) { g.flag('iron', 'ironed', 'suit', 'fitted'); g.lose('iron'); g.lose('suit'); } } });
   S.lines({
+    'call.owe': 'The landlord calls. What you owe', 'call.out': 'The landlord calls. Or move out', 'call.tonight': 'The landlord calls. By when',
     'home.wake': 'Waking up. It\u2019s the day of the interview', 'home.window': 'Looking out of the window', 'home.jar': 'Counting the savings', 'home.shirt': 'The shirt is wrinkled. Ask the neighbor for an iron',
     'home.ironed': 'The shirt is ironed', 'home.nosuit': 'Remembering there\u2019s no suit', 'home.toobig': 'The suit doesn\u2019t fit', 'home.pickcut': 'Use scissors to hem it', 'home.pickleave': 'Leave it too big', 'home.cutgood': 'The hem came out straight', 'home.cutbad': 'The hem came out crooked', 'home.left': 'Going in a suit that\u2019s too big', 'home.ready': 'Ready to leave',
     'hall.iron1': 'The neighbor opens the door', 'hall.iron2': 'Asking to borrow the iron', 'hall.iron3': 'The neighbor lends it', 'hall.suit1': 'The neighbor opens the door again', 'hall.suit2': 'Asking to borrow a suit', 'hall.suit3': 'The neighbor lends one', 'hall.bye': 'The neighbor, on the way out',
@@ -29,7 +30,8 @@
     g.flag('read');
     g.tools?.forEach?.(b => b.classList.remove('go'));
     const both = (tag, ja, en) => make(tag, {}, make('span', { lang: 'ja', textContent: ja }), make('small', { textContent: en })), row = (from, ...lines) => make('div', { className: 'message both' }, both('strong', ...from), ...lines.map(l => both('p', ...l)));
-    const d = dialog('Messages', row([COMPANY.join(''), 'Money Money Tech and Money Corp.'], ['面接　本日12月31日（木）13:00', 'Interview: today, Thursday, December 31, 1:00 PM'], [`${floorOf(g)}階`, `Floor ${floorOf(g)}`], [`担当　${S.nameJa(g.cast('i'))}`, `Ask for ${nameOf(g.cast('i'))}`]), button('Close', 'main-button', () => d.close()));
+    const missed = g.has('called') && !g.has('answered') ? [row(['不在着信', 'Missed call'], [S.nameJa(S.landlord(g.hero)), nameOf(S.landlord(g.hero))])] : [];
+    const d = dialog('Messages', ...missed, row([COMPANY.join(''), 'Money Money Tech and Money Corp.'], ['面接　本日12月31日（木）13:00', 'Interview: today, Thursday, December 31, 1:00 PM'], [`${floorOf(g)}階`, `Floor ${floorOf(g)}`], [`担当　${S.nameJa(g.cast('i'))}`, `Ask for ${nameOf(g.cast('i'))}`]), button('Close', 'main-button', () => d.close()));
   };
   function phone(g) {
     const b = button('Phone', 'small-button phone', () => messages(g));
@@ -233,32 +235,37 @@
     k.box('#7d8a94', 1000, 106, w - 1000, 384); for (let i = 0; i < 7; i++) k.box(i % 2 ? '#8d8a7c' : '#a19d8e', 1010 + i * 16, 470 - i * 34, w, 34);
   }
   const DOOR = g => ({ id: g.cast('n'), outfit: 'sweater', color: 'green' });
+  // What happens outside the door, drawn here or in 3D in pokemon-story-hall.js. open(yes) moves the neighbor's door, goals() runs when what to do next changes.
+  S.hallBeats = (g, goals, open) => {
+    const aim = () => g.has('fitted') ? 'Go to the station' : !g.has('iron') ? 'Borrow an iron' : g.has('ironed') && !g.has('suit') ? 'Borrow a suit' : 'Go back home';
+    async function notice() { M.sound('flip'); await S.eviction(S.landlord(g.hero)); g.flag('notice'); await g.say('hall.notice', g.hero); }
+    async function knock() {
+      const n = g.cast('n');
+      if (aim() === 'Go back home') return g.flash(aim());
+      M.sound('tick');
+      await g.wait(450);
+      M.sound('tick');
+      await g.wait(500);
+      await open(true);
+      if (g.has('fitted')) await g.say('hall.bye', n);
+      else if (!g.has('iron')) { await g.say('hall.iron1', n); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n); g.flag('iron', 'needsiron'); g.carry('iron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
+      else { await g.say('hall.suit1', n); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n); g.flag('suit'); g.carry('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
+      await open(false);
+      goals();
+    }
+    return { aim, notice, knock, neighbor: () => DOOR(g) };
+  };
   S.scene('hall', { chapter: 1, step: 0, name: 'Next door', async run(g) {
     g.tools = [phone(g)];
     let out = false, shake = 0;
     const lord = S.landlord(g.hero);
-    const goals = () => g.goal(g.has('fitted') ? 'Go to the station' : !g.has('iron') ? 'Borrow an iron' : g.has('ironed') && !g.has('suit') ? 'Borrow a suit' : 'Go back home');
+    const { aim, notice, knock } = S.hallBeats(g, () => goals(), async yes => { out = yes; }), goals = () => g.goal(aim());
     goals();
     const place = g.walk({ wide: 1120, start: 165, wear: () => HERO(g), back: { name: 'hall', paint: hall },
       draw(k, t, dt, me) { k.mon(g.ready({ id: lord, extra: 'bowtie' }), 950, 524, 116, { flip: me > 950, tall: 1 + Math.sin(t * 2.2) * .012 }); if ((shake -= dt) > 0) { const d = Math.sin(t * 50) * 4; k.round('#e6e8ea', 634 + d, 392, 88, 98, 6); k.oval('#9aa6b0', 678 + d, 446, 28, 28); k.oval('#c8d4dc', 678 + d, 446, 20, 20); k.line('#6888b0', 5, [664 + d, 440 + Math.sin(t * 20) * 8], [692 + d, 452]); } if (out) { k.box('#2c2622', 470, 178, 110, 312); k.glow(525, 330, 130, '255,220,150', .35); k.mon(g.ready(DOOR(g)), 525, 498, 140, { tall: 1 + Math.sin(t * 2) * .01 }); } },
       hint: () => g.goalText === 'Go back home' ? 'Go back in through my door, 201.' : g.has('fitted') ? 'The stairs are to the right.' : 'Knock on the door next to mine.',
       things: () => [{ x: 165, y: 120, box: [110, 178, 220, 490], exit: true, next: g.goalText === 'Go back home', label: 'Go home', run: () => g.go('home') }, { x: 165, y: 200, box: [127, 232, 203, 330], small: true, label: 'Notice', run: notice }, { x: 440, y: 120, box: [470, 178, 580, 490], next: g.goalText.startsWith('Borrow'), label: 'Knock next door', run: knock }, { x: 289, y: 190, box: [262, 226, 316, 300], small: true, label: 'Electric meter', run: async () => { M.sound('tick'); await g.say('hall.meter', g.hero); } }, { x: 678, y: 340, box: [634, 392, 722, 490], small: true, label: 'Washing machine', run: async () => { M.sound('grr'); shake = 1.4; await g.wait(1200); } }, { x: 950, y: 360, stand: 860, box: [896, 402, 1002, 530], label: 'Landlord', run: () => g.say('hall.landlord', lord) }, { x: 1060, y: 90, box: [1004, 240, 1118, 490], exit: true, next: g.has('fitted'), label: 'Stairs', run: async () => { if (g.has('fitted')) return g.go('street'); await g.flash(g.goalText); } }] });
-    async function notice() { M.sound('flip'); await S.eviction(S.landlord(g.hero)); g.flag('notice'); await g.say('hall.notice', g.hero); }
     if (!g.has('notice')) place.busy(async () => { await g.wait(700); await notice(); });
-    async function knock() {
-      const n = g.cast('n');
-      if (!g.has('fitted') && (g.has('iron') ? !g.has('ironed') || g.has('suit') : false)) return g.flash(g.goalText);
-      M.sound('tick');
-      await g.wait(450);
-      M.sound('tick');
-      await g.wait(500);
-      out = true;
-      if (g.has('fitted')) await g.say('hall.bye', n);
-      else if (!g.has('iron')) { await g.say('hall.iron1', n); await g.say('hall.iron2', g.hero); await g.say('hall.iron3', n); g.flag('iron', 'needsiron'); g.carry('iron'); M.sound('coin'); await g.flash('You borrowed an iron'); }
-      else { await g.say('hall.suit1', n); await g.say('hall.suit2', g.hero); await g.say('hall.suit3', n); g.flag('suit'); g.carry('suit'); M.sound('coin'); await g.flash('You borrowed a suit'); await g.join(n); }
-      out = false;
-      goals();
-    }
   } });
 
   /* ---------- the empty street ---------- */
