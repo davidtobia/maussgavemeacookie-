@@ -143,7 +143,8 @@ const PokemonStory = (() => {
       pay(n) { story.money = Math.max(0, Math.min(999999, story.money - n)); save(); g.hud(); },
       // Never finishes once the scene it was asked in is over.
       wait(ms) { const mine = token; return new Promise(done => { const end = () => { if (halted) return held.push(end); if (live && mine === token) done(); }; setTimeout(end, ms); }); },
-      async look(w) { const key = JSON.stringify(w); if (!looks.has(key)) looks.set(key, PokemonPlaces.dress(w).catch(() => null)); const l = await looks.get(key); looks.get(key).now = l; return l; },
+      // Like wait, it never finishes once its scene is over. Otherwise a scene that was skipped while loading would start on top of the next one.
+      async look(w) { const mine = token, key = JSON.stringify(w); if (!looks.has(key)) looks.set(key, PokemonPlaces.dress(w).catch(() => null)); const l = await looks.get(key); looks.get(key).now = l; return live && mine === token ? l : new Promise(() => {}); },
       // The look if it's ready, for drawing every frame.
       ready(w) { const key = JSON.stringify(w); if (!looks.has(key)) g.look(w); return looks.get(key).now; },
       // A scene's still parts, painted once for each size.

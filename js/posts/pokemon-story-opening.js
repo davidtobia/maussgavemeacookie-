@@ -9,6 +9,7 @@
   const arc3 = (a, b, high, q) => a.map((v, i) => lerp(v, b[i], q) + (i === 1 ? high * 4 * q * (1 - q) : 0)), arc = (a, b, high, q) => arc3(a, b, -high, q);
 
   /* ---------- sounds ---------- */
+  const blowing = new Set(), still = () => { for (const n of blowing) try { n.stop(); } catch { /* it was over */ } blowing.clear(); };
   const muted = () => { try { return localStorage.getItem('pokemon-song') === 'off'; } catch { return false; } };
   // Filtered noise. tones: what it moves through. kind: highpass is fizz, bandpass is wind.
   function noise(long, loud, tones, kind = 'bandpass', q = 1) {
@@ -17,7 +18,7 @@
       const x = PokemonSound.wake(), t = x.currentTime + .01, b = x.createBuffer(1, x.sampleRate * long, x.sampleRate), d = b.getChannelData(0), n = x.createBufferSource(), f = x.createBiquadFilter(), v = x.createGain();
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       n.buffer = b; f.type = kind; f.Q.value = q; tones.forEach((hz, i) => i ? f.frequency.linearRampToValueAtTime(hz, t + long * i / (tones.length - 1)) : f.frequency.setValueAtTime(hz, t));
-      v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(loud, t + long * .12); v.gain.linearRampToValueAtTime(.0001, t + long); n.connect(f).connect(v).connect(x.destination); n.start(t);
+      v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(loud, t + long * .12); v.gain.linearRampToValueAtTime(.0001, t + long); n.connect(f).connect(v).connect(x.destination); n.start(t); blowing.add(n); n.onended = () => blowing.delete(n);
     } catch { /* no sound */ }
   }
   // His lines, by what comes after "opening." in the words. Recorded ahead of time with VOICEVOX:青山龍星, which has to be credited: see Music.
@@ -181,7 +182,7 @@
   const POLE = [-12.6, 132], LEAP = .95, CAUGHT = 1.72;
 
   S.scene('opening', { chapter: 1, step: -1, name: 'The opening', async run(g) {
-    const people = everyone(g), world = W3.open(g.root, plan), bits = [], boss = S.openingBoss({ wash, look, mento, foam, glass, view, noise, fizz, howl, rush, ease, part, lerp, arc }, g); g.see = true; g.leave = () => { world?.close(); hush(); };
+    const people = everyone(g), world = W3.open(g.root, plan), bits = [], boss = S.openingBoss({ wash, look, mento, foam, glass, view, noise, fizz, howl, rush, ease, part, lerp, arc }, g); g.see = true; g.leave = () => { world?.close(); hush(); still(); };
     if (!muted()) for (const s of boss.before) for (const [key] of spoken(s)) clip(key.split('.')[1]);
     g.tools = null;
     const skip = M.button('Skip', 'small-button skip-scene', () => g.go('home')); g.layer.append(skip);
