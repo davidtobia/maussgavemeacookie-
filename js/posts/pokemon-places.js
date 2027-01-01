@@ -94,6 +94,7 @@ const PokemonPlaces = (() => {
         h.drawImage(full, 0, 0, half.width, half.height);
         return { full, art: half, box: box.map(v => v * f), fit: PokemonClothes.fit(w.id) };
       }));
+      dressed.get(key).catch(() => dressed.delete(key)); // tried again the next time it's asked for
     }
     return dressed.get(key);
   }
