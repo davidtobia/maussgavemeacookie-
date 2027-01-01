@@ -153,8 +153,10 @@ const PokemonWorld = (() => {
       remake(model, make) { const s = shapes(); make(s); gl.bindBuffer(gl.ARRAY_BUFFER, model.vbo); gl.bufferData(gl.ARRAY_BUFFER, s.data, gl.DYNAMIC_DRAW); model.n = s.count; },
       // Makes the land between z0 and z1 again, after its height or color changed.
       redo(z0, z1) { for (let i = Math.floor(z0 / CH); i <= Math.floor(z1 / CH); i++) if (chunks.has(i)) { gl.deleteBuffer(chunks.get(i).vbo); chunks.set(i, build(i)); } },
-      // Things to draw this time only.
-      add(model, matrix, tint = null, alpha = 1) { models.push([model, matrix, tint, alpha]); },
+      // Things to draw this time only. line: a slightly bigger dark copy, seen only from behind, which makes an outline.
+      add(model, matrix, tint = null, alpha = 1, line = false) { models.push([model, matrix, tint, alpha, line]); },
+      // A flat picture on a wall or the floor. corners: bottom left, bottom right, top right, top left.
+      card(look, corners, alpha = 1) { const mid = i => (corners[0][i] + corners[2][i]) / 2; sprites.push({ look, corners, x: mid(0), y: mid(1), z: mid(2), alpha }); },
       // Someone from PokemonPlaces.dress: feet at x, y, z, tall high. flash turns them one color for a moment.
       mon(look, x, y, z, tall, { flip = false, lean = 0, alpha = 1, wide = 1, squash = 1, flash = null, front = 0 } = {}) { if (look) sprites.push({ look, x, y, z, tall, flip, lean, alpha, wide, squash, flash, front }); },
       shadow(x, y, z, r, a = 1) { sprites.push({ flat: true, x, y: y + .08, z, r, alpha: a }); },
@@ -182,7 +184,8 @@ const PokemonWorld = (() => {
         for (const [i, c] of chunks) if (i < now - 2 || i > now + reach + 2) { gl.deleteBuffer(c.vbo); chunks.delete(i); }
         p = P.mesh; gl.useProgram(p.p); gl.enableVertexAttribArray(p.c); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform1f(p.u.ca, plan.ripple || 0); gl.uniform1f(p.u.t, time);
         const mesh = (o, m, tint, alpha = 1) => { gl.uniformMatrix4fv(p.u.m, false, m); gl.uniform3fv(p.u.tint, tint || sky.tint); gl.uniform1f(p.u.a, alpha); gl.bindBuffer(gl.ARRAY_BUFFER, o.vbo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.vertexAttribPointer(p.c, 4, gl.UNSIGNED_BYTE, true, 16, 12); gl.drawArrays(gl.TRIANGLES, 0, o.n); };
-        for (const c of chunks.values()) mesh(c, ONE); models.filter(m => m[3] >= 1).forEach(m => mesh(...m));
+        for (const c of chunks.values()) mesh(c, ONE); models.filter(m => m[3] >= 1 && !m[4]).forEach(m => mesh(...m));
+        if (models.some(m => m[4])) { gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.cullFace(gl.FRONT); models.filter(m => m[4]).forEach(m => mesh(...m)); gl.disable(gl.CULL_FACE); }
         if (sea) { p = P.sea; gl.useProgram(p.p); fogged(p, sky); gl.uniformMatrix4fv(p.u.v, false, view); gl.uniform3fv(p.u.e, from); gl.uniform1f(p.u.t, time); gl.uniform1f(p.u.h, plan.water); gl.uniform1f(p.u.w, plan.waves || 0); gl.uniform3fv(p.u.lo, sky.lo || hex('#1f5f8c')); gl.uniform3fv(p.u.hi, sky.hi || sky.s0); gl.uniform3fv(p.u.sun, norm(sky.at || [.2, .13, 1])); gl.uniform3fv(p.u.sc, sky.sun); gl.bindBuffer(gl.ARRAY_BUFFER, sea.vbo); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); for (let i = 1; i < 4; i++) gl.disableVertexAttribArray(i); gl.drawArrays(gl.TRIANGLES, 0, sea.n); }
         gl.enable(gl.BLEND);
         // Shadows, then everyone, from the back.
@@ -194,8 +197,8 @@ const PokemonWorld = (() => {
           let q; const T = o.flat ? [0, 0, 1, 0, 1, 1, 0, 1] : null;
           if (o.flat) { gl.depthMask(false); q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const x = o.x + i * o.r, zz = o.z + j * o.r; return [x, o.y, zz]; }); gl.bindTexture(gl.TEXTURE_2D, picture('shade', world.shade ||= shadeOf())); gl.uniform4f(p.u.a, 0, 0, 0, o.alpha); }
           else {
-            gl.depthMask(true); const [x0, y0, x1, y1] = o.look.box, full_ = o.look.art.width * 1.5, s = o.tall / Math.max(x1 - x0, y1 - y0), w = (x1 - x0) * s * o.wide / 2, h = (y1 - y0) * s * o.squash, c = Math.cos(o.lean), n = Math.sin(o.lean), at = (i, j) => { const X = i * w, Y = j * h, a = X * c + Y * n, b = Y * c - X * n; return [o.x + face[0] * a, o.y + b, o.z + face[2] * a]; };
-            q = [at(-1, 0), at(1, 0), at(1, 1), at(-1, 1)]; const U0 = x0 / full_, U1 = x1 / full_, V0 = 1 - y1 / full_, V1 = 1 - y0 / full_; o.uv = o.flip ? [U1, V0, U0, V0, U0, V1, U1, V1] : [U0, V0, U1, V0, U1, V1, U0, V1];
+            gl.depthMask(true); const [x0, y0, x1, y1] = o.look.box, full_ = o.look.art.width * 1.5, s = (o.tall || 1) / Math.max(x1 - x0, y1 - y0), w = (x1 - x0) * s * o.wide / 2, h = (y1 - y0) * s * o.squash, c = Math.cos(o.lean || 0), n = Math.sin(o.lean || 0), at = (i, j) => { const X = i * w, Y = j * h, a = X * c + Y * n, b = Y * c - X * n; return [o.x + face[0] * a, o.y + b, o.z + face[2] * a]; };
+            q = o.corners || [at(-1, 0), at(1, 0), at(1, 1), at(-1, 1)]; const U0 = x0 / full_, U1 = x1 / full_, V0 = 1 - y1 / full_, V1 = 1 - y0 / full_; o.uv = o.flip ? [U1, V0, U0, V0, U0, V1, U1, V1] : [U0, V0, U1, V0, U1, V1, U0, V1];
             gl.bindTexture(gl.TEXTURE_2D, picture(o.look, o.look.art)); if (o.flash) gl.uniform4f(p.u.a, ...o.flash, 1.6); else gl.uniform4f(p.u.a, 0, 0, 0, o.alpha);
           }
           const t = T || o.uv, d = new Float32Array([0, 1, 2, 0, 2, 3].flatMap(i => [...q[i], t[i * 2], t[i * 2 + 1]]));

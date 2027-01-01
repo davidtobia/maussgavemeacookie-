@@ -21,7 +21,7 @@
   const floorOf = g => g.num('flr') || 21 + g.hero % 24;
   const HERO = g => ({ outfit: g.has('fitted') ? 'suit' : g.has('dressed') ? 'suit' : g.has('ironed') ? 'polo' : 'pajamas', color: g.has('dressed') || g.has('fitted') ? 'gray' : g.has('ironed') ? 'white' : 'blue' });
   const BOSS = g => ({ id: g.cast('i'), outfit: 'tux', extra: 'round', extraColor: 'gray' });
-  Object.assign(S, { floorOf, HERO, BOSS });
+  Object.assign(S, { floorOf, HERO, BOSS, phoneButton: g => phone(g), openMessages: g => messages(g) });
 
   const COMPANY = ['マネーマネーテック＆', 'マネー株式会社'], CORP = 'Money Money Tech and Money Corp.';
   /* ---------- the phone ---------- */
@@ -77,10 +77,42 @@
     k.line('#4b4334', 3, [540, 0], [540, 70]); k.oval('#fff3c4', 540, 82, 12, 14); k.glow(540, 84, 190, '255,236,170', .28);
   }
   S.home = home;
+  // What happens in the flat, however it's drawn: here, or in 3D in pokemon-story-home.js. goals() runs when what to do next changes.
+  S.homeBeats = (g, goals) => {
+    async function closet() {
+      if (g.has('fitted')) return g.say('home.ready', g.hero);
+      if (g.has('ironed') && (g.has('suit') || g.has('dressed'))) return fit();
+      if (g.has('ironed')) { g.flag('needssuit'); return g.say('home.nosuit', g.hero); }
+      if (g.has('iron')) { await ironing(g); g.flag('ironed'); g.lose('iron'); await g.say('home.ironed', g.hero); g.flag('needssuit'); await g.say('home.nosuit', g.hero); return goals(); }
+      g.flag('needsiron');
+      await g.say('home.shirt', g.hero);
+      goals();
+    }
+    async function fit() {
+      g.flag('dressed');
+      g.lose('suit');
+      await g.say('home.toobig', g.hero);
+      if (await g.ask('', [['cut', null, 'home.pickcut'], ['leave', null, 'home.pickleave']]) === 'cut') {
+        g.carry('scissors');
+        const good = await hem(g);
+        g.flag(good ? 'neat' : 'crooked', 'fitted');
+        await g.say(good ? 'home.cutgood' : 'home.cutbad', g.hero);
+      } else { g.flag('baggy', 'fitted'); await g.say('home.left', g.hero); }
+      goals();
+    }
+    async function door() {
+      if (g.has('fitted')) { await g.say('home.ready', g.hero); return g.go('hall'); }
+      if (!g.has('needsiron')) { g.flag('needsiron'); await g.say('home.shirt', g.hero); }
+      g.go('hall');
+    }
+    async function jar() { if (g.has('jar')) return false; await g.say('home.jar', g.hero); const JAR = 5000, much = g.yen(JAR), what = await g.ask(`There\u2019s ${much} in the jar.`, [['yes', 'Take it'], ['put', 'Invest it'], ['no', 'Leave it']]); if (what === 'yes') { g.flag('jar'); g.pay(-JAR); M.sound('coin'); } else if (what === 'put') { const n = await g.ask('Invest it in', [[1, S.FUNDS[0][0]], [2, S.FUNDS[1][0]], [3, 'Give it all to SoftBank'], [0, 'Never mind']]); if (n) { g.flag('jar'); g.invest(n, JAR); M.sound('coin'); await g.flash(`${S.FUNDS[n - 1][0]}: ${much}`); } } return g.has('jar'); }
+    return { closet, fit, door, jar };
+  };
   S.scene('home', { chapter: 1, step: 0, name: 'Home', async run(g) {
     g.tools = [phone(g)];
     const goals = () => g.goal(!g.has('ironed') ? g.has('iron') ? 'Iron the shirt' : g.has('needsiron') ? 'Borrow an iron' : 'Get dressed' : !g.has('fitted') ? g.has('suit') ? 'Try on the suit' : 'Borrow a suit' : 'Go to the station');
     goals();
+    const beats = S.homeBeats(g, goals), { closet, door } = beats;
     let open = 0, sway = 0, dark = false, water = 0, coins = 0, bird = 0;
     const place = g.walk({ wide: HOME, start: g.has('awake') ? 930 : 190, wear: () => HERO(g), back: { name: 'home', paint: home },
       hint: () => !g.has('ironed') ? g.has('iron') ? 'Iron the shirt by the closet.' : g.has('needsiron') ? 'Knock next door.' : 'Look in the closet.' : !g.has('fitted') ? g.has('suit') ? 'Tap the suit to put it on.' : 'Knock next door.' : 'Go to the station.',
@@ -109,37 +141,11 @@
         { x: 540, y: 110, box: [518, 60, 562, 104], small: true, label: dark ? 'Light on' : 'Light off', run: async () => { dark = !dark; M.sound('tick'); } },
         { x: 528, y: 120, box: [498, 162, 558, 246], small: true, label: 'Calendar', run: async () => { await g.say('home.calendar', g.hero); } },
         { x: 846, y: 270, box: [786, 312, 922, 480], small: true, label: 'Drink some water', run: async () => { water = 1.4; M.sound('glug'); g.num('tummy', Math.max(0, g.num('tummy') - 2)); await g.wait(900); } },
-        { x: 888, y: 140, box: [866, 188, 910, 238], small: true, label: g.has('jar') ? 'Empty jar' : 'Savings jar', run: async () => { if (g.has('jar')) return; await g.say('home.jar', g.hero); const JAR = 5000, much = g.yen(JAR), what = await g.ask(`There\u2019s ${much} in the jar.`, [['yes', 'Take it'], ['put', 'Invest it'], ['no', 'Leave it']]); if (what === 'yes') { coins = 1; g.flag('jar'); g.pay(-JAR); M.sound('coin'); } else if (what === 'put') { const n = await g.ask('Invest it in', [[1, S.FUNDS[0][0]], [2, S.FUNDS[1][0]], [3, 'Give it all to SoftBank'], [0, 'Never mind']]); if (n) { coins = 1; g.flag('jar'); g.invest(n, JAR); M.sound('coin'); await g.flash(`${S.FUNDS[n - 1][0]}: ${much}`); } } } },
+        { x: 888, y: 140, box: [866, 188, 910, 238], small: true, label: g.has('jar') ? 'Empty jar' : 'Savings jar', run: async () => { if (await beats.jar()) coins = 1; } },
         { x: 190, y: 400, box: [62, 466, 288, 530], small: true, label: 'Futon', run: async () => { await g.say('home.futon', g.hero); } }
       ] });
     g.ironing = () => { if (!g.has('ironed') && place.x > 540 && place.x < 760) place.busy(closet); };
     g.tryOn = () => place.busy(closet);
-    async function closet() {
-      if (g.has('fitted')) return g.say('home.ready', g.hero);
-      if (g.has('ironed') && g.has('suit')) return fit();
-      if (g.has('ironed')) { g.flag('needssuit'); return g.say('home.nosuit', g.hero); }
-      if (g.has('iron')) { await ironing(g); g.flag('ironed'); g.lose('iron'); await g.say('home.ironed', g.hero); g.flag('needssuit'); await g.say('home.nosuit', g.hero); return goals(); }
-      g.flag('needsiron');
-      await g.say('home.shirt', g.hero);
-      goals();
-    }
-    async function fit() {
-      g.flag('dressed');
-      g.lose('suit');
-      await g.say('home.toobig', g.hero);
-      if (await g.ask('', [['cut', null, 'home.pickcut'], ['leave', null, 'home.pickleave']]) === 'cut') {
-        g.carry('scissors');
-        const good = await hem(g);
-        g.flag(good ? 'neat' : 'crooked', 'fitted');
-        await g.say(good ? 'home.cutgood' : 'home.cutbad', g.hero);
-      } else { g.flag('baggy', 'fitted'); await g.say('home.left', g.hero); }
-      goals();
-    }
-    async function door() {
-      if (g.has('fitted')) { await g.say('home.ready', g.hero); return g.go('hall'); }
-      if (!g.has('needsiron')) { g.flag('needsiron'); await g.say('home.shirt', g.hero); }
-      g.go('hall');
-    }
     if (!g.has('awake')) await place.busy(async () => { await g.wait(500); await g.say('home.wake', g.hero); g.flag('awake'); });
   } });
 
