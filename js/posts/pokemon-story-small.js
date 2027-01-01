@@ -70,7 +70,7 @@
 .story-layer:has(.talk, .ask-story, .race-card, .call) .happens, .held .happens { display: none; }
 .story-layer:has(.talk, .ask-story, .race-card) .tasks, .held .tasks { display: none; }
 .story-layer:has(.talk, .ask-story, .race-card) .pockets, .held .pockets { display: none; }
-.flat-pad .run-button:first-child { visibility: visible !important; transform: none !important; opacity: .82; width: 66px !important; height: 66px !important; } .flat-pad .run-button:nth-child(2) { width: 96px !important; height: 96px !important; line-height: 1.05; } .flat-pad .run-button:nth-child(2) small { display: block; font-size: .95rem; line-height: 1.05; } .flat-pad .run-button:nth-child(2) small:empty { display: none; } .flat-pad .run-button:first-child.down { transform: scale(.93) !important; opacity: 1; } .flat-pad .run-button:nth-child(3) { width: 76px !important; height: 76px !important; animation: none !important; } .flat-pad .run-button:nth-child(3) canvas { display: block; width: 38px; height: 38px; margin: -4px auto -3px; } .flat-pad .run-button:nth-child(3) span { font-size: 1rem; line-height: 1; } .flat-pad.off, .held .flat-pad { display: none; }
+.flat-pad .run-button:first-child { visibility: visible !important; transform: none !important; opacity: .82; width: 66px !important; height: 66px !important; } .flat-pad .run-button:nth-child(2) { width: 96px !important; height: 96px !important; line-height: 1.05; } .flat-pad .run-button:nth-child(2) small { display: block; font-size: .95rem; line-height: 1.05; } .flat-pad .run-button:nth-child(2) small:empty { display: none; } .flat-pad .run-button:first-child.down { transform: scale(.93) !important; opacity: 1; } .flat-pad .run-button:nth-child(3) { width: 76px !important; height: 76px !important; animation: none !important; } .flat-pad .run-button:nth-child(3) canvas { display: block; width: 38px; height: 38px; margin: -4px auto -3px; } .flat-pad .run-button:nth-child(3) span { font-size: 1rem; line-height: 1; } .flat-pad.tapped .run-button:first-child { display: none; } .flat-pad.off, .held .flat-pad { display: none; }
 @media (max-width: 350px) { .pocket { width: 42px; height: 42px; } } @media (max-height: 460px) { .pockets { top: 2.9rem; } }`;
   function pockets(g, extra, changed) {
     const el = M.make('div', { className: 'pockets' }), name = M.make('span', { className: 'pocket-name', hidden: true }), hand = M.make('button', { type: 'button', className: 'pocket hand' }); let picked = '', had = null, left = 0;
@@ -128,7 +128,7 @@
   const stretch = (m, y) => { for (const i of [4, 5, 6]) m[i] *= y; return m; }, ZERO = place(0, 0, 0);
   /* o: { sky, ground, edge: [x0, x1, z0, z1], top: the ceiling, solids, bags, wet, loose: things to kick, zones: [x0, x1, z0, z1, which way to look, up],
        start: { d, y, z, yaw, near, drip }, aim(): what to do now, tasks(): a list of [what, done] shown with it, hint: show how to walk, spots(E), build(world, W), draw(E, t, dt), step(E, dt) }
-     glide: an item that slows a fall, and then E.gliding is true. solids: boxes { x0, x1, z0, z1, y0, y1, soft, on() }. bags: round hills { x, z, r, h, y0, soft }.
+     keep: [x0, x1, z0, z1] the camera stays in, glide: an item that slows a fall, and then E.gliding is true. solids: boxes { x0, x1, z0, z1, y0, y1, soft, on() }. bags: round hills { x, z, r, h, y0, soft }.
      spots: { name, at, r, on(), next(), dot, look: [camera, what it looks at], wide, story, what, run() }. story: it moves the story along, so its dot is slightly warmer. what: the word after the name on the button. name can be a getter, wide is how far from its dot a tap still counts.
      events: things that happen, { on(), text, draw(k), choices: [[label, run, strong]] }, shown on a card at the side while they last. */
   function explore(g, o) {
@@ -161,8 +161,8 @@
       if (busy) return; busy++; near = null; goTo = null; b.vx = b.vz = 0; focus = s.look || null; label();
       await g.wait(s.look ? 350 : 0); await s.run(); busy--; focus = null; idle = 0; told = max(told, 1.5); bag.draw(); label();
     }
-    const pad = A.pad({ quiet: false, tap }), T = A.thumbs = S.thumbs(g, [{ at: 'a1', name: 'Jump', key: [' '], big: true, color: '#38a060', down: E.leap }, { at: 'b1', name: 'Use', key: ['Enter', 'x', 'e'], big: true, color: '#f0882c', down: () => { if (near) { goTo = null; use(near); } } }, { at: 'c1', name: 'Item', key: ['q'], big: true, color: '#3f78d0', down: act }]);
-    T.el.classList.add('flat-pad'); const useB = T.on.Use.el, itemB = T.on.Item.el, word = el => el.querySelector('span');
+    const pad = A.pad({ quiet: false, tap }), T = A.thumbs = S.thumbs(g, [{ at: 'a1', name: 'Jump', key: [' '], big: true, color: '#38a060', down() { goTo = null; E.leap(); } }, { at: 'b1', name: 'Use', key: ['Enter', 'x', 'e'], big: true, color: '#f0882c', down: () => { if (near) { goTo = null; use(near); } } }, { at: 'c1', name: 'Item', key: ['q'], big: true, color: '#3f78d0', down: act }]);
+    T.el.classList.add('flat-pad'); T.el.classList.toggle('tapped', !keyed); const useB = T.on.Use.el, itemB = T.on.Item.el, word = el => el.querySelector('span');
     // What the thing in their hand does here. A thing with nothing to do gets no button.
     const PHONE = { name: 'Phone', on: () => g.has('read'), draw(k) { k.round('#22222b', -14, -25, 28, 50, 6); k.round('#8fe0ff', -10, -20, 20, 36, 3); k.box('#fff', -7, -15, 14, 4); k.box('#fff', -7, -8, 10, 4); k.oval('#5a6070', 0, 20, 2.5, 2.5); }, does: 'Read', run: () => S.openMessages(g) };
     const DOES = { coffee: 'Drink', water: 'Drink', soda: 'Drink', orange: 'Eat', ...o.does };
@@ -178,7 +178,7 @@
     const clearTo = (x, y, z) => { for (let q = .06; q < .97; q += .03) { const X = cam.x + (x - cam.x) * q, Y = cam.y + (y - cam.y) * q, Z = cam.z + (z - cam.z) * q; if (hypot(X - x, Y - y, Z - z) < 2.2) break; for (const s of all) if (there(s) && !s.slope && over(s, X, Z, -.15) && Y > (s.y0 || 0) + .1 && Y < topOf(s, X, Z) - .15) return false; } return true; };
     const dotOf = s => s.dot || [s.at[0], s.at[1] + 1, s.at[2]];
     function picked(px, py) {
-      const fit = el => 600 / (g.root?.getBoundingClientRect().height || 600), reach = 40 * fit(); let best = null, score = 1;
+      const fit = el => 600 / (g.root?.getBoundingClientRect().height || 600), reach = 54 * fit(); let best = null, score = 1;
       for (const s of spots) { if (s.on && !s.on()) continue; const p = world.spot(...dotOf(s)); if (!p) continue; const d = hypot(p[0] * g.W - px, p[1] * 600 - py) / reach; if (d < score && clearTo(...dotOf(s))) { score = d; best = s; } } if (best && score < .5) return { spot: best };
       const dotted = best && { spot: best }; best = null;
       const d = cam.ray(px / g.W * 2 - 1, 1 - py / 300);
@@ -186,7 +186,7 @@
         const x = cam.x + d[0] * q, y = cam.y + d[1] * q, z = cam.z + d[2] * q, out = x < X0 || x > X1 || z < Z0 || z > Z1, base = o.floor ? o.floor(x, z) : 0; if (!out) been = true; else if (!been) continue; let hit = y <= base ? null : undefined; if (q > 2 && hit === undefined) for (const s of all) if (there(s) && over(s, x, z) && y >= (s.y0 || 0) && y <= topOf(s, x, z)) { hit = s; break; }
         if (hit === undefined && !out) continue; const top = hit === null || hit && !out && topOf(hit, x, z) - y < .5;
         score = 1; for (const s of spots) { if (s.on && !s.on()) continue; const [a, b, c] = dotOf(s), n = hypot(a - x, (b - y) * .7, c - z) / (top ? 1.7 : s.wide || 3); if (n < score) { score = n; best = s; } }
-        if (best || dotted) return best ? { spot: best } : dotted; if (out && y > 16) return null; return out ? { at: [hold(x, X0 + 1, X1 - 1), y, hold(z, Z0 + 1, Z1 - 1)] } : { at: [x, hit ? topOf(hit, x, z) : base, z] };
+        if (best || dotted) return best ? { spot: best } : dotted; if (out && y > 16) return null; return out ? { at: [hold(x, X0 + 1, X1 - 1), y, hold(z, Z0 + 1, Z1 - 1)] } : { hit, at: [x, hit ? topOf(hit, x, z) : base, z] };
       }
       return dotted;
     }
@@ -198,13 +198,13 @@
       if (!t.spot && !go.way.reached) { const e = go.way[go.way.length - 1]; if (e) { go.x = e.x; go.y = e.y; go.z = e.z; } }
       goTo = go; tapped = true; return true;
     }
-    function tap(px, py) { if (busy || leap || !cam.ray) return; if (arrow && hypot(px - arrow.x, py - arrow.y) < 40) { const { s } = arrow; if (head({ spot: s })) M.sound('tick'); return; } const t = picked(px, py); if (head(t)) M.sound('tick'); }
+    function tap(px, py) { if (busy || leap || !cam.ray) return; if (arrow && hypot(px - arrow.x, py - arrow.y) < 40) { const { s } = arrow; if (head({ spot: s })) M.sound('tick'); return; } if (tag && (abs(px - tag.x) < tag.w / 2 + 10 && abs(py - tag.y) < 26 || hypot(px - tag.at[0], py - tag.at[1]) < 34)) { if (head({ spot: tag.s })) M.sound('tick'); return; } const me = world.spot(b.d, b.shown + TALL / 2, b.z), t = picked(px, py); if (me && !(t?.spot && t.spot !== near) && hypot(me[0] * g.W - px, me[1] * 600 - py) < TALL / me[2] * 300 / Math.tan(cam.wide / 2) * .55) { goTo = null; if (b.ground) jump = .18; return; } if (t && !t.spot && t.hit?.soft && b.on === t.hit) { goTo = null; jump = .3; return; } if (head(t)) M.sound('tick'); }
     // One frame of walking there by themselves. Gives the way to go, or nothing when they're there.
     function drive(dt) {
       const t = goTo, s = t.spot; if (s?.on && !s.on()) { goTo = null; return null; }
       if (s && hypot(s.at[0] - t.x, s.at[2] - t.z) > 1.4) { head({ spot: s, tries: t.tries }); return null; }
       if (s && b.ground && hypot(b.d - s.at[0], b.z - s.at[2]) < s.r * .8 && abs(b.y - s.at[1]) < 2.6) { goTo = null; if (abs(s.at[0] - b.d) > .4) { const e = (s.at[0] - b.d) * cos(cam.yaw) - (s.at[2] - b.z) * sin(cam.yaw); if (abs(e) > .5) b.face = Math.sign(e); } use(s); return null; }
-      let n = t.way[t.n]; if (!n && s && t.t < 1) { t.t += dt; if (!b.ground) return [0, 0]; const dx = s.at[0] - b.d, dz = s.at[2] - b.z, d = hypot(dx, dz) || 1; return [dx / d * .6, dz / d * .6]; } if (!n) { goTo = null; return null; }
+      let n = t.way[t.n]; if (!n && s && t.t < 1) { t.t += dt; if (!b.ground) return [0, 0]; const dx = s.at[0] - b.d, dz = s.at[2] - b.z, d = hypot(dx, dz) || 1; return [dx / d * .6, dz / d * .6]; } if (!n) { goTo = null; if (t.hit?.soft && b.on === t.hit) jump = .3; return null; }
       if (n.hop && b.ground) { const p = t.way[t.n - 1], d = hypot(p.x - b.d, p.z - b.z); if (d < .7 || t.t > .6) { jumpTo(n); t.n++; t.t = 0; t.best = 1e9; return null; } n = p; }
       const dx = n.x - b.d, dz = n.z - b.z, d = hypot(dx, dz); t.t += dt; if (d < t.best - .2) { t.best = d; t.t = 0; }
       if (!n.hop && d < (t.n === t.way.length - 1 ? .3 : .6) && n === t.way[t.n]) { t.n++; t.best = 1e9; t.t = 0; return drive(dt); }
@@ -255,16 +255,22 @@
     /* the camera: low, behind them, turning to where they're going */
     function look(dt) {
       const slim = g.W < 480, zone = zones.find(([x0, x1, z0, z1]) => b.d > x0 && b.d < x1 && b.z > z0 && b.z < z1), side = hold(pad.steer, -1, 1), turn = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; };
-      if (!busy) { if (zone && !spare && (zone[4] !== PI || b.vz < -1 || cam.door)) { cam.yaw += turn(zone[4] - cam.yaw) * min(1, dt * 2.2); if (zone[4] === PI) cam.door = true; } else { cam.door = false; cam.yaw += side * dt * 1.55 * (pad.lift > .6 ? .35 : 1); if (goTo) { const n = goTo.way[min(goTo.n, goTo.way.length - 1)], far = n && hypot(n.x - b.d, n.z - b.z) > 2 ? n : goTo; if (hypot(far.x - b.d, far.z - b.z) > 1.5) cam.yaw += turn(Math.atan2(far.x - b.d, far.z - b.z) - cam.yaw) * min(1, dt * 1.6); } } }
-      zoom = min(1, zoom + dt * .55); const ease = zoom * zoom * (3 - 2 * zoom), back = (slim ? 13.6 : 11) * (.55 + .45 * ease), fx = sin(cam.yaw), fz = cos(cam.yaw);
+      if (!busy) { if (zone && !spare && (zone[4] !== PI || b.vz < -1 || cam.door)) { cam.yaw += turn(zone[4] - cam.yaw) * min(1, dt * 2.2); if (zone[4] === PI) cam.door = true; } else { cam.door = false; cam.yaw += side * dt * 1.55 * (pad.lift > .6 ? .35 : 1); if (goTo) { const n = goTo.way[min(goTo.n, goTo.way.length - 1)], far = n && hypot(n.x - b.d, n.z - b.z) > 2 ? n : goTo; if (hypot(far.x - b.d, far.z - b.z) > 1.5) cam.yaw += turn(Math.atan2(far.x - b.d, far.z - b.z) - cam.yaw) * min(1, dt * 2.6); }
+        // Standing still, it turns to what's next by itself, until that's in view.
+        else if (!pad.from && !spare && idle > 2.5 && idle < 12) { const n = spots.find(s => s.next?.() && (!s.on || s.on())), p = n && world.spot(...dotOf(n)); if (n && n !== near && !(p && p[0] > .16 && p[0] < .84)) cam.yaw += turn(Math.atan2(n.at[0] - b.d, n.at[2] - b.z) - cam.yaw) * min(1, dt * 1.5); } } }
+      zoom = min(1, zoom + dt * .55); const ease = zoom * zoom * (3 - 2 * zoom), back = (slim ? 18.5 : 15) * (.55 + .45 * ease), fx = sin(cam.yaw), fz = cos(cam.yaw);
       b.shown += (b.y - b.shown) * min(1, dt * 16); cam.up += ((zone?.[5] || 0) - cam.up) * min(1, dt * 3); cam.hy = cam.hy === undefined ? b.shown : cam.hy + (b.shown - cam.hy) * min(1, dt * 6);
-      let to = [b.d - fx * back, cam.hy + (slim ? 4.7 : 3.9), b.z - fz * back], at = [b.d + fx * 5, cam.hy + (slim ? 4.6 : 3.7) + cam.up, b.z + fz * 5];
+      let to = [b.d - fx * back, cam.hy + (slim ? 11 : 8.4) * (.5 + .5 * ease), b.z - fz * back], at = [b.d + fx * 5, cam.hy + (slim ? 3 : 2.6) * (1.5 - .5 * ease) + cam.up, b.z + fz * 5];
+      // Where it may not go, it stays closer and looks from higher up.
+      if (o.keep) { const [x0, x1, z0, z1] = o.keep, part = (a, v, lo, hi) => v > hi ? (hi - a) / (v - a) : v < lo ? (a - lo) / (a - v) : 1, q = hold(min(part(b.d, to[0], x0, x1), part(b.z, to[2], z0, z1)), .3, 1); if (q < 1) to = [b.d + (to[0] - b.d) * q, to[1] + (1 - q) * 5, b.z + (to[2] - b.z) * q]; }
       // Over whatever is behind them, never inside it, and not up through the table.
       let low = 0; for (const s of all) if (there(s) && over(s, to[0], to[2], .6) && !(s.y0 && !s.r && to[1] < s.y0)) { const top = s.r ? s.y0 + s.h * 1.15 : s.y1; if (top < 20) low = max(low, top + 2.2); }
       // And high enough to see them over what's in between.
-      const eye = b.shown + 1.6; for (const q of [.25, .4, .55, .7, .85]) { const x = b.d + (to[0] - b.d) * q, z = b.z + (to[2] - b.z) * q, y = eye + (to[1] - eye) * q; for (const s of all) if (there(s) && !s.slope && over(s, x, z, .3) && (s.y0 || 0) < y) { const top = s.r ? s.y0 + s.h * 1.05 : s.y1; if (top > y && top < 20) low = max(low, min(to[1] + 9, eye + (top + .3 - eye) / q)); } }
+      const eye = b.shown + 1.6; for (const q of [.25, .4, .55, .7, .85]) { const x = b.d + (to[0] - b.d) * q, z = b.z + (to[2] - b.z) * q, y = eye + (to[1] - eye) * q; for (const s of all) if (there(s) && !s.slope && over(s, x, z, .3) && (s.y0 || 0) < y + 3) { const top = s.r ? s.y0 + s.h * 1.05 : s.y1; if (top > y && top < 20) low = max(low, min(to[1] + 9, eye + (top + .3 - eye) / q)); } }
       cam.low = (cam.low || 0) + (low - (cam.low || 0)) * min(1, dt * 5); if (to[1] < cam.low) { at[1] -= (cam.low - to[1]) * .4; to[1] = cam.low; }
       if (o.top) to[1] = min(to[1], o.top - 1);
+      // Up a bit when what they're going to, or what's next, is high.
+      const aimAt = goTo?.spot || (idle > 1.5 && spots.find(s => s.next?.() && (!s.on || s.on()))), high = aimAt && world.spot(...dotOf(aimAt)), peek = cam.peek || 0; cam.peek = hold(high && high[0] > 0 && high[0] < 1 && high[1] < .27 ? peek + dt * 9 : high && high[1] < .36 ? peek : peek - dt * 7, 0, 13); at[1] += cam.peek;
       if (focus) [to, at] = focus.map(p => [...p]);
       const k = cam.set ? min(1, dt * (focus ? 3.4 : 9)) : 1; cam.set = true; cam.x += (to[0] - cam.x) * k; cam.y += (to[1] - cam.y) * k; cam.z += (to[2] - cam.z) * k; cam.tx += (at[0] - cam.tx) * k; cam.ty += (at[1] - cam.ty) * k; cam.tz += (at[2] - cam.tz) * k;
       cam.wide = slim ? 1.36 : 1.12; const f = unit([cam.tx - cam.x, cam.ty - cam.y, cam.tz - cam.z]), r = unit(crossed([0, 1, 0], f)), u = crossed(f, r), h = Math.tan(cam.wide / 2), w = h * g.W / 600; cam.f = f; cam.r = r; cam.ray = (x, y) => unit(f.map((v, i) => v + r[i] * x * w + u[i] * y * h));
@@ -295,10 +301,10 @@
     }
     
     // The name over what they're walking to, or what to do next. When that's out of sight, an arrow at the side points to it, and a tap there goes.
-    let arrow = null;
+    let arrow = null, tag = null;
     function guide(k, t) {
-      const { c } = k, s = goTo?.spot || spots.find(s => s.next?.() && (!s.on || s.on())); arrow = null; if (!s || s === near) return; const at = dotOf(s), p = world.spot(...at), seen = p && p[0] > .05 && p[0] < .95 && p[1] > .03 && p[1] < .9;
-      if (seen) { if (goTo?.spot !== s && !o.names) return; c.font = '20px DotGothic16, monospace'; const w = c.measureText(full(s)).width + 18, x = hold(p[0] * g.W, w / 2 + 6, g.W - w / 2 - 6), y = max(150, p[1] * 600 - 34); k.round('rgba(24,28,48,.82)', x - w / 2, y - 15, w, 30, 9); k.text(full(s), x, y + 1, 20, '#fff', ''); return; }
+      const { c } = k, s = goTo?.spot || spots.find(s => s.next?.() && (!s.on || s.on())); arrow = tag = null; if (!s || s === near) return; const at = dotOf(s), p = world.spot(...at), seen = p && p[0] > .05 && p[0] < .95 && p[1] > .19 && p[1] < .9;
+      if (seen) { if (goTo?.spot !== s && !o.names) return; c.font = '20px DotGothic16, monospace'; const w = c.measureText(full(s)).width + 18, x = hold(p[0] * g.W, w / 2 + 6, g.W - w / 2 - 6), y = max(150, p[1] * 600 - 34); k.round('rgba(24,28,48,.82)', x - w / 2, y - 15, w, 30, 9); k.text(full(s), x, y + 1, 20, '#fff', ''); tag = { x, y, w, s, at: [p[0] * g.W, p[1] * 600] }; return; }
       if (goTo) return; const dx = at[0] - cam.x, dz = at[2] - cam.z, side = dx * cam.r[0] + dz * cam.r[2] > 0 ? 1 : -1, x = side > 0 ? g.W - 30 - sin(t * 5) * 4 : 30 + sin(t * 5) * 4, y = 330; arrow = { x, y, s }; k.oval('#262236', x, y, 25, 25); k.oval('#f0882c', x, y, 21, 21); k.poly('#fff', [x - side * 7, y - 11], [x + side * 11, y], [x - side * 7, y + 11]);
     }
     // What's happening right now, with what they can do about it. When nothing is and they've stood still for a while, it's what to do next.
@@ -319,7 +325,7 @@
       bag.tick(dt); if (!busy) g.live(dt); if (told > 0 && !busy && (told -= dt) <= 0) g.goal(''); if (idle > 14) { idle = 0; goals(); }
       happens(dt); tasks?.classList.toggle('on', told > 0 && !busy); look(dt); show(k, t, dt);
     }, hands);
-    S.course.now = { kind: o.kind, g, b, pad, cam, world, items, SPOTS: spots, T, use, bag, under, jump: E.leap, head, tap, picked, get goTo() { return goTo; }, get leap() { return leap; }, get near() { return near; }, get busy() { return busy; } };
+    S.course.now = { kind: o.kind, g, b, pad, cam, world, items, SPOTS: spots, T, use, bag, under, jump: E.leap, head, tap, picked, get arrow() { return arrow; }, get goTo() { return goTo; }, get leap() { return leap; }, get near() { return near; }, get busy() { return busy; } };
     return E;
   }
   S.small = { H, kit, made, slab, unit, crossed, stretch, ZERO, STEP, TALL, explore };

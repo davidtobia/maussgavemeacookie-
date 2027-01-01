@@ -134,7 +134,7 @@
     const beats = S.hallBeats(g, () => E.goals(), async yes => { if (yes) { wide = true; M.sound('clunk'); await g.wait(650); } else { wide = false; await g.wait(450); M.sound('clunk'); } }), aim = beats.aim, leave = to => { if (owns('umbrella')) g.lose('umbrella'); g.go(to); };
     const shoe = (kind, x, z, yaw) => ({ kind, x, z, y: 0, vx: 0, vy: 0, vz: 0, r: .9, yaw, roll: 0, flat: true, bounce: .35 }); WASHER.soft = 0;
     const E = S.small.explore(g, {
-      kind: 'hall', sky, ground: hex('#a9a692'), edge: [-X, 12.3, Z0, END], top: 24, solids: SOLIDS, loose: [shoe('slipR', -8.4, 14.6, 1.1), shoe('slipB', -8.6, 17, 1.3)], hint: false, aim, tasks: () => S.tasks(g).slice(1), names: true, build, glide: 'umbrella',
+      kind: 'hall', sky, ground: hex('#a9a692'), edge: [-X, 12.3, Z0, END], top: 24, keep: [-60, 11.6, -40, 200], solids: SOLIDS, loose: [shoe('slipR', -8.4, 14.6, 1.1), shoe('slipB', -8.6, 17, 1.3)], hint: false, aim, tasks: () => S.tasks(g).slice(1), names: true, build, glide: 'umbrella',
       zones: [[2, 12, 94, 113, 0], [UP.x0, 12, 113, END, 0, -1.5]], start: { d: -5, z: 7, y: 0, yaw: .1 }, does: { umbrella: false },
       spots: E => [
         { name: 'Go home', story: true, wide: 7, at: [-9.4, 0, 8.6], r: 3, dot: [-10.4, 9.6, 10], next: () => aim() === 'Go back home', async run() { M.sound('clunk'); leave('home'); } },
