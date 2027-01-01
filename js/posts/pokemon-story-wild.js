@@ -1,5 +1,5 @@
-/* Story: down Mount Fuji on skis, and out to sea in a boat. Both are rides like the motorcycle's in pokemon-story-ride.js, which has
-   the engine (S.race). Here is the land, the weather and who lives there. */
+/* Story: down Mount Fuji on skis, and out to sea in a boat. Both run on the engine in pokemon-story-ride.js
+   (S.race). Here is the land, the weather and who lives there. */
 (() => {
   const S = PokemonStory, W3 = PokemonWorld, { hex, mix, hold, smooth, noise, hash, place } = W3;
   const { C, wheel, coneOf, barrelOf, crateOf } = S.kit, say = Math.random;

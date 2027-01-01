@@ -1,101 +1,14 @@
-/* Story: the ride out of the city on the motorcycle, through open country. Hold anywhere for gas and slide to steer.
-   There are ramps, rooftops and bridges to find, others racing, and police to shoot at. Nothing here can be lost: getting hit costs
-   points and time. The world it's drawn in is pokemon-world.js. */
+/* Story: the engine the skis and the boat run on (S.race). Slide to steer. There are others racing, and police to shoot at.
+   Nothing here can be lost: getting hit costs points and time. The rides are in pokemon-story-wild.js and the world they're drawn in is
+   pokemon-world.js. The motorcycle has its own: pokemon-story-bike.js. */
 (() => {
-  const S = PokemonStory, M = PokemonMinis, W3 = PokemonWorld, { any, mix: shuffle } = M;
-  const { KINDS, moves, dog, wear } = S, { hex, mix, hold, smooth, noise, hash, place } = W3;
-  const old = S.scenes.bike;
-  const { C, stand, cityCar, truckOf, trainOf, crateOf, coneOf, barrelOf, bikeOf, carOf, heliOf, bladeOf, coinOf, fujiOf } = S.kit, G = 15.5, LONG = 2300;
-
-  /* ---------- where it goes ---------- */
-  const EDGE = [470, 950, 1420, 1880];
-  // How much of each part there is at z: city, fields, forest, coast, snow.
-  const parts = z => { const s = EDGE.map(e => smooth(e - 35, e + 35, z)); return [1 - s[0], s[0] * (1 - s[1]), s[1] * (1 - s[2]), s[2] * (1 - s[3]), s[3]]; };
-  const line = z => (Math.sin(z * .0052) * 46 + Math.sin(z * .0131 + 1) * 15) * smooth(60, 320, z);
-  const high = z => 5 - 2 * smooth(440, 540, z) + 22 * smooth(940, 1380, z) + 3.2 * Math.sin(z * .024) * smooth(960, 1010, z) * (1 - smooth(1370, 1430, z)) - 9 * smooth(1400, 1500, z) + 44 * smooth(1880, 2280, z);
-  const between = (a, b, z, s = 7) => smooth(a - s, a, z) * (1 - smooth(b, b + s, z));
-  function ground(d, z) {
-    const a = Math.abs(d), p = parts(z);
-    let y = 0;
-    if (p[1]) y += p[1] * (-.45 * smooth(9, 13, a) + 46 * smooth(110, 260, a) * (.4 + noise(d / 60, z / 70)));
-    if (p[2]) y += p[2] * (smooth(9, 42, a) * (noise(d / 28, z / 30) * 9 - 2) + 60 * smooth(70, 240, a));
-    if (p[3]) y += p[3] * (d > 0 ? -21 * smooth(15, 36, d) - 12 * smooth(60, 120, d) : 25 * smooth(20, 62, a) * (.5 + noise(d / 24, z / 26)) + 50 * smooth(90, 220, a));
-    if (p[4]) y += p[4] * (smooth(10, 60, a) * 20 * (.4 + noise(d / 30, z / 40)) + 80 * smooth(60, 230, a) + smooth(9, 14, a) * noise(d / 7, z / 9) * 1.6);
-    const river = between(694, 738, z), cove = between(1558, 1598, z) * smooth(-17, -11, d), gorge = between(2142, 2186, z);
-    if (river) y += (-high(z) - 3 - y) * river;
-    if (cove) y += (-high(z) - 5 - y) * cove;
-    if (gorge) y += (-34 - y) * gorge;
-    return y;
-  }
-  function paint(d, z, y, steep) {
-    const a = Math.abs(d), p = parts(z), n = noise(d / 9, z / 11);
-    if (y < .5 && p[4] < .5) return p[3] > .5 && y > -4 ? C.sand : C.dirt;
-    const cut = between(694, 738, z, 2) + between(1558, 1598, z, 2) + between(2142, 2186, z, 2);
-    if (a < 7.7 && cut < .5) { if (a > 7) return p[2] > .5 ? C.dirt : p[4] > .5 ? C.snow : C.line; return mix(mix(C.road, C.dirt, p[2]), C.ice, p[4] * .9); }
-    const city = a < 13 ? C.walk : C.lot, k = Math.floor(d / 13) * 7 + Math.floor(z / 17) * 13, field = a < 13 ? C.grass : a > 105 ? mix(C.moss, C.grass, n) : [C.rice, C.paddy, C.grass2, C.rice, C.paddy][((k % 5) + 5) % 5], forest = steep > .9 ? C.cliff : mix(C.moss, C.moss2, n), coast = steep > .75 ? mix(C.cliff, C.sand, n * .5) : mix(C.grass, C.grass2, n), snow = steep > 1.1 ? C.rock : mix(C.snow, C.ice, n * .5);
-    return [city, field, forest, coast, snow].reduce((o, c, i) => o.map((v, j) => v + c[j] * p[i]), [0, 0, 0]);
-  }
-  const SKY = [['#f59a7c', '#935a9e', '#2f2c68', .5, [.9, .82, 1.04], '#ff9a70'], ['#ffdca6', '#f7a886', '#6f83c8', 0, [1.1, 1.02, .92], '#ffcf90'], ['#f8cdd6', '#c096cc', '#586cc0', 0, [1.04, .98, 1.02], '#ffc4b0'], ['#ffd08c', '#ff8e74', '#5660b6', .1, [1.12, .97, .9], '#ffb870'], ['#c3dcf6', '#86a4e6', '#2b3a88', 1, [.96, 1.02, 1.14], '#ffe6c8']].map(s => [hex(s[0]), hex(s[1]), hex(s[2]), s[3], s[4], hex(s[5])]);
-  const sky = z => { const p = parts(z), of = i => [0, 1, 2].map(j => p.reduce((n, w, k) => n + w * SKY[k][i][j], 0)); return { s0: of(0), s1: of(1), s2: of(2), star: p.reduce((n, w, k) => n + w * SKY[k][3], 0), tint: of(4), sun: of(5), lo: hex('#2b6a94') }; };
-
-  const { chevrons, windows, torii, tree } = S.kit.builder({ line, high, ground });
-  // Everything built along the way.
-  function layout() {
-    const solids = [], bumps = [], coins = [], gates = [], add = (d, w, z0, z1, y0, y1, o = {}) => { const s = { d, w, z0, z1, y0, y1, ...o }; solids.push(s); return s; };
-    const deck = { under: 1.1, color: C.road, side: C.concrete, stripe: C.line }, planks = { under: .5, color: C.wood, side: C.wood2 }, arrows = { color: C.wood, side: C.wood2, build: chevrons };
-    // A row of coins, and the arc a jump makes from the end of a ramp.
-    const row = (d, z0, z1, h = 1.2, step = 7) => { for (let z = z0; z <= z1; z += step) coins.push({ d, z, h }); };
-    const arc = (d, z, y, slope, v = 37, n = 8) => { for (let i = 1; i <= n; i++) { const s = i * 6.2, h = y + 1.2 + slope * s - .5 * G * (s / v) ** 2; if (h > .8) coins.push({ d, z: z + s, h, rel: true }); } };
-    const ramp = (d, w, z0, z1, y, o = arrows, coinsToo = true, from = 0) => { add(d, w, z0, z1, from, y, o); if (coinsToo) arc(d, z1, y, (y - from) / (z1 - z0)); };
-    // The city: the expressway on the right, roofs on the left, towers behind.
-    ramp(11, 8, 112, 160, 9, { ...arrows, color: C.road, side: C.concrete }, false); add(12, 12, 160, 258, 9, 9, deck); row(12, 168, 250, 1.2); add(12, 8, 244, 258, 9, 11.2, arrows); add(12, 12, 282, 372, 8, 8, deck); row(13, 292, 350); add(12, 8, 358, 372, 8, 10, arrows); add(12, 12, 396, 440, 7, 7, deck); add(12, 12, 440, 492, 7, 0, { ...deck, under: undefined });
-    ramp(-14, 10, 74, 112, 6, arrows, false); const roofs = [[112, 158, 6], [176, 222, 6.6], [242, 288, 5.6], [306, 352, 6.4]]; roofs.forEach(([a, b, y], i) => { add(-20, 17, a, b, y, y, { color: hex(['#c9b6d6', '#b9c6e0', '#e0c0b4', '#bcd4c8'][i]), side: hex(['#7a5f96', '#56689c', '#a8685c', '#5c8a7c'][i]), build: windows }); add(-20, 17, b - 11, b, y, y + 2, arrows); row(-19, a + 8, b - 14); });
-    for (let i = 0; i < 40; i++) { const right = i % 2, z = 20 + (i >> 1) * 23 + hash(i, 3) * 8, left = !right && z > 70 && z < 366; add(right ? 30 + hash(i, 1) * 12 : left ? -46 - hash(i, 1) * 8 : -26 - hash(i, 1) * 10, 15 + hash(i, 4) * 6, z, z + 15 + hash(i, 5) * 5, 16 + hash(i, 2) * 44, 0, { flat: true, color: hex(['#5c5486', '#4a5c94', '#7c527c', '#4c6a8c', '#8a5a68'][i % 5]), side: hex(['#6e6498', '#566aa6', '#8c5e8c', '#587aa0', '#9c6876'][i % 5]), build: windows }); }
-    for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = 10 + i * 18; add(s * (58 + hash(i, 8) * 40), 24, z, z + 20, 24 + hash(i, 9) * 60, 0, { flat: true, color: hex('#4c4a80'), side: hex(['#565492', '#4a5890', '#6c4e82'][i % 3]), build: windows }); }
-    // Fields: hay, a broken bridge, and a small one that isn't.
-    ramp(-3.5, 6, 556, 574, 3.6); add(24, 9, 486, 502, 8.3, 8.3, { color: C.grass, side: C.concrete }); add(24, 5.4, 502, 950, 4.2, 4.2, { under: 1.3, color: hex('#8a8794'), side: C.concrete, build: rails }); add(24, 9, 950, 984, 7.9, 7.9, { color: C.grass, side: C.concrete }); add(24, 9, 984, 1030, 7.9, 0, { color: C.wood, side: C.wood2 }); ramp(14, 8, 516, 552, 8.4, arrows, false); add(15, 8, 552, 676, 8.4, 8.4, planks); row(15, 560, 600); row(24, 612, 900, 4.8, 12); ramp(0, 9, 664, 692, 5, { ...arrows, color: C.red, side: hex('#a02c24') }); add(0, 8, 708, 724, 3.4, 3.4, { ...planks, color: C.red, side: hex('#a02c24') }); add(-36, 7, 682, 750, .3, .3, { ...planks, color: C.wood }); row(-36, 686, 746, 1.2, 9);
-    gates.push({ d: 0, z: 812 }, { d: 0, z: 830 }, { d: 0, z: 848 }); row(0, 780, 806); ramp(5, 6, 872, 890, 3.8); row(-22, 880, 930);
-    // The forest: a path of planks up in the trees, and a tunnel of gates.
-    ramp(13, 6, 1030, 1060, 7.5, arrows, false); add(13, 6, 1060, 1122, 7.5, 7.5, planks); row(13, 1066, 1108); add(13, 6, 1110, 1122, 7.5, 9.3, arrows); add(13, 7, 1142, 1200, 7, 7, planks); row(13, 1150, 1184); add(13, 7, 1188, 1200, 7, 9, arrows);
-    ramp(-2, 8, 1004, 1026, 5); for (let z = 1244; z < 1330; z += 9) gates.push({ d: 0, z, quiet: z > 1250 }); row(0, 1250, 1326, 1.2, 9); ramp(3, 7, 1350, 1370, 4.4);
-    // The coast: a jump over the cove, and rocks out in the water.
-    row(-5, 1450, 1510); ramp(1, 9, 1530, 1558, 5.6); row(-22, 1552, 1606);
-    ramp(11, 6, 1622, 1644, 3.4, arrows, false); [[27, 1664, 1692, -4], [30, 1712, 1740, -5], [25, 1760, 1790, -5]].forEach(([d, a, b, y], i) => { add(d, 14, a, b, y, y, { color: C.grass, side: C.cliff }); add(d, 7, b - 10, b, y, y + 2.2, arrows); row(d, a + 6, b - 8); }); ramp(-4, 7, 1690, 1712, 4.6); gates.push({ d: 0, z: 1800 }); row(0, 1806, 1850);
-    // The mountain: snow, and one last jump.
-    ramp(-6, 6, 1930, 1950, 4); ramp(6, 6, 1996, 2018, 4.6); gates.push({ d: 0, z: 2076 }, { d: 0, z: 2090 }); ramp(0, 11, 2102, 2143, 10, { ...arrows, color: C.ice, side: hex('#8fb4dc') }); add(26, 8, 2134, 2196, .2, .2, { under: 2.4, color: C.ice, side: hex('#8fb4dc') }); row(26, 2140, 2190, 1.2, 9); row(0, 2230, 2290);
-    // Trees and rocks to go around.
-    for (let i = 0; i < 520; i++) { const z = 480 + hash(i, 11) * (LONG - 440), p = parts(z), s = hash(i, 12) < .5 ? -1 : 1, d = s * (12 + hash(i, 13) ** 1.6 * 95); if (solids.some(o => z > o.z0 - 4 && z < o.z1 + 26 && Math.abs(d - o.d) < o.w / 2 + 3)) continue; if (ground(d, z) + high(z) < 1.2 || p[1] > .5 && hash(i, 14) < .72 || p[3] > .5 && hash(i, 14) < .55 || p[1] > .5 && Math.abs(d) > 60) continue; bumps.push({ d, z, r: .7, h: 6, kind: p[4] > .5 ? 'pine' : p[2] > .5 ? hash(i, 15) < .45 ? 'snowy' : hash(i, 15) < .8 ? 'round' : 'pine' : hash(i, 15) < .5 ? 'round' : 'rock', s: .8 + hash(i, 16) * .7, snow: p[4] > .5 }); }
-    for (const o of solids) if (o.flat) o.y1 = o.y0;
-    return { solids, bumps, coins, gates };
-  }
-  function rails(s, o, a, b, top) { const X = z => line(z) + o.d, y = z => top(o, z) + .06; for (const q of [-.8, .8]) s.quad([X(a) + q - .1, y(a), a], [X(b) + q - .1, y(b), b], [X(b) + q + .1, y(b), b], [X(a) + q + .1, y(a), a], hex('#e0e4f0'), .5); for (let z = Math.ceil(a / 28) * 28; z < b; z += 28) if (ground(o.d, z) + high(z) > .4) s.box(X(z), high(z) - 2, z, 1.6, 6, 1.6, C.concrete); }
-  const scenery = map => (z0, z1, s) => {
-    map.bumps.filter(b => b.z >= z0 && b.z < z1).forEach(b => tree(s, b));
-    map.gates.filter(g => g.z >= z0 && g.z < z1).forEach(g => torii(s, line(g.z) + g.d, high(g.z), g.z));
-    const p = parts((z0 + z1) / 2), flat = (d0, d1, a, b, c, glow = .4) => s.quad([line(a) + d0, high(a) + .05, a], [line(b) + d0, high(b) + .05, b], [line(b) + d1, high(b) + .05, b], [line(a) + d1, high(a) + .05, a], c, glow);
-    if (p[2] < .5 && p[4] < .5) for (let z = Math.ceil(z0 / 10) * 10; z < z1; z += 10) if (between(690, 742, z) + between(1552, 1602, z) < .1) flat(-.16, .16, z, z + 4.5, C.line);
-    if (p[0] > .5) { for (let z = Math.ceil(z0 / 20) * 20; z < z1; z += 20) { for (const q of [-9.2, 9.2]) { const x = line(z) + q, y = high(z); s.cone(x, y, z, .14, 6, C.dark, { sides: 5, top: .1 }); s.box(x - Math.sign(q) * .9, y + 5.9, z, 2, .16, .16, C.dark); s.ball(x - Math.sign(q) * 1.7, y + 5.7, z, .34, hex('#ffe6a8'), { glow: 1 }); } } for (let z = Math.ceil(z0 / 24) * 24; z < z1; z += 24) if (z > 164 && z < 436) s.box(line(z) + 12, high(z) - 1, z, 1.4, 8.4, 1.4, C.concrete); }
-    // Signs over the street, poles and wires in the fields, rails along the cliffs: things that rush by.
-    if (p[0] > .5) for (let z = Math.ceil(z0 / 62) * 62; z < z1; z += 62) if (z > 30 && z < 440) { const x = line(z), y = high(z), c = [hex('#ff5a7c'), hex('#5ad8ff'), hex('#ffd040'), hex('#7df0a0')][z / 62 % 4]; [-9.6, 9.6].forEach(q => s.cone(x + q, y, z, .22, 9.6, C.dark, { sides: 5, top: .2 })); s.box(x, y + 9.2, z, 19.4, .24, .24, C.dark); for (let i = 0; i < 9; i++) s.ball(x - 8 + i * 2, y + 8.6 - Math.sin(i / 8 * 3.14) * .7, z, .42, i % 2 ? hex('#ff7048') : hex('#ffe08a'), { glow: 1 }); s.box(x + (z % 124 ? -6 : 6), y + 9.5, z, 5, 2, .3, c, { glow: 1 }); for (let i = 0; i < 3; i++) s.box(x + (z % 124 ? -7.5 : 4.5) + i * 1.5, y + 10, z - .2, .9, .9, .1, C.white, { glow: 1 }); }
-    if (p[1] > .5) for (let z = Math.ceil(z0 / 26) * 26; z < z1; z += 26) { if (between(690, 742, z, 2)) continue; const X = q => line(q) - 10.5, x = X(z), y = high(z); s.cone(x, y - 1, z, .17, 9, C.wood2, { sides: 5, top: .13 }); s.box(x, y + 7, z, 2.4, .16, .16, C.wood2); if (!between(690, 742, z + 26, 2)) for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4, h = t => y + 7.1 - Math.sin(t * 3.14) * .9, A = z + a * 26, B = z + b * 26; s.quad([X(A) + q, h(a), A], [X(B) + q, h(b), B], [X(B) + q, h(b) + .07, B], [X(A) + q, h(a) + .07, A], C.dark, .3); } }
-    if (p[3] > .5 || p[4] > .5) for (let z = Math.ceil(z0 / 7) * 7; z < z1; z += 7) for (const q of p[3] > .5 ? [8.9] : [-8.7, 8.7]) { if (between(1536, 1606, z, 1) || between(1624, 1650, z, 1) && q > 0 || between(2136, 2192, z, 1)) continue; const x = line(z) + q, y = high(z) + ground(q, z), x2 = line(z + 7) + q, y2 = high(z + 7) + ground(q, z + 7); s.box(x, y, z, .16, 1, .16, C.white); if (p[3] > .5) s.quad([x, y + .55, z], [x2, y2 + .55, z + 7], [x2, y2 + .95, z + 7], [x, y + .95, z], C.white, .4); else s.box(x, y + .7, z, .2, .3, .2, C.red, { glow: 1 }); }
-    if (p[2] > .5) for (let z = Math.ceil(z0 / 16) * 16; z < z1; z += 16) for (const q of [-9.3, 9.3]) if (z < 1236 || z > 1340) { const x = line(z) + q, y = high(z) + ground(q, z); s.box(x, y, z, .7, .9, .7, hex('#9a94a4')); s.box(x, y + .9, z, .5, .5, .5, hex('#ffe08a'), { glow: 1 }); s.roof(x, y + 1.4, z, 1.1, .5, 1.1, hex('#6a6478')); }
-    if (p[1] > .5) { for (let i = 0; i < 5; i++) { const z = z0 + hash(i, z0) * 70, q = hash(i, z0 + 1) < .5 ? -1 : 1, d = q * (36 + hash(i, z0 + 2) * 44); if (between(670, 760, z, 1)) continue; const x = line(z) + d, y = high(z) - .6, w = hash(i, z0 + 3); if (w < .55) { s.box(x, y, z, 8, 3.4, 10, C.white); s.box(x, y + .8, z - 5.05, 2, 1.5, .1, hex('#ffd890'), { glow: 1 }); s.roof(x, y + 3.4, z, 11, 3.2, 12, hex(w < .28 ? '#5c6a8c' : '#a05848')); } else { s.cone(x, y, z, 1.6, 2.2, hex('#e8c860'), { sides: 7, top: 1.2 }); s.cone(x, y + 2.2, z, 1.5, 1.2, hex('#d8b04c'), { sides: 7 }); } } }
-    if (p[3] > .5) { for (let i = 0; i < 3; i++) { const z = z0 + hash(i, z0 + 5) * 80, x = line(z) + 80 + hash(i, z0) * 110; s.ball(x, -1, z, 6 + hash(i, z0 + 7) * 9, hex('#8f7a80'), { flat: 1.5, seed: i }); } if (z0 <= 1640 && z1 > 1640) { const x = line(1640) + 58, z = 1660; s.ball(x, 0, z, 11, C.cliff, { flat: .5 }); for (let i = 0; i < 5; i++) s.cone(x, 4 + i * 4, z, 3 - i * .28, 4, i % 2 ? C.red : C.white, { sides: 9, top: 2.72 - i * .28 }); s.cone(x, 24, z, 1.4, 2.4, hex('#fff2b0'), { sides: 8, top: 1.4, glow: 1 }); s.cone(x, 26.4, z, 2, 1.8, C.red, { sides: 8 }); } }
-    if (z0 <= LONG && z1 > LONG) torii(s, line(LONG), high(LONG), LONG, 1.7);
-  };
-
-  // The big things that happen on the way, each in its own place.
-  const EVENTS = [
-    { what: 'flock', id: 16, z: 150, n: 9 }, { what: 'herd', id: 128, z: 604, n: 7 }, { what: 'asleep', id: 143, z: 1046, d: -2 }, { what: 'flock', id: 163, z: 1170, n: 8 },
-    { what: 'leap', id: 130, z: 1476 }, { what: 'leap', id: 130, z: 1700 }, { what: 'leap', id: 130, z: 1840 },
-    ...[1916, 1962, 1990, 2036, 2062].map((z, i) => ({ what: 'boulder', id: i % 2 ? 76 : 75, z, side: i % 2 ? 1 : -1 })), { what: 'glide', id: 144, z: 2096 }
-  ];
+  const S = PokemonStory, M = PokemonMinis, W3 = PokemonWorld, { mix: shuffle } = M;
+  const { dog, wear } = S, { hex, hold, hash, place } = W3;
+  const { C, stand, cityCar, truckOf, trainOf, crateOf, coneOf, barrelOf, bikeOf, carOf, heliOf, bladeOf, coinOf, fujiOf } = S.kit, G = 15.5;
 
   /* ---------- the ride ---------- */
   /* R says what's different about each way out: the land (line, high, ground, paint, sky, layout, scenery), what's ridden (models, seat),
-     how it moves (gears, top, slick, sea, sink), and who turns up (events, movers, traffic, chase). The motorcycle's is at the end;
-     the skis and the boat are in pokemon-story-wild.js. */
+     how it moves (gears, top, slick, sea, sink), and who turns up (events, movers, traffic, chase). */
   S.race = async (g, R) => {
     const { LONG, EDGE, SKY, line, high, ground } = R, map = R.layout(), world = W3.open(g.root, { line, high, ground, paint: R.paint, sky: R.sky, water: 0, waves: .35, fog: [120, 430], reach: 6, solids: map.solids, bumps: map.bumps, things: R.scenery(map), ...R.world });
     if (!world) return R.old.run(g);
@@ -391,15 +304,4 @@
     count = 'Go'; M.sound('crown'); playing = true; b.v = 4; if (R.gears && pad.shift > -.35 && pad.shift !== 0) { b.boost = 1; pop('Fast start', 50, '#7df0a0'); }
     await g.wait(700); count = '';
   };
-  const bike = {
-    LONG, EDGE, SKY, line, high, ground, paint, sky, layout, scenery, old, flag: 'bybike', say: 'bike.start', gears: true, train: true, events: EVENTS,
-    movers: [{ d: -3.6, z: 205, v: 20 }, { d: 3.4, z: 372, v: 20 }, { d: 3.4, z: 776, v: 21 }, { d: -3.6, z: 1420, v: 20 }, { d: 3.2, z: 1868, v: 20 }],
-    boxes: [96, 232, 338, 446, 640, 776, 876, 990, 1136, 1222, 1344, 1444, 1516, 1618, 1760, 1862, 1944, 2024, 2084, 2212],
-    far: [[200, -20], [270, -20], [330, -20], [205, 12], [330, 12], [610, 15], [700, 24], [800, 24], [890, 24], [1090, 13], [1168, 13], [1680, 27], [1726, 30], [1776, 25]],
-    stuff: (z, i) => { const p = parts(z); return p[0] > .5 ? ['cone', 'barrel', 'crate'][i % 3] : p[4] > .5 ? 'barrel' : 'crate'; },
-    traffic: z => parts(z)[2] < .1 && z < 2050 && !between(650, 745, z, 1) && !between(1520, 1606, z, 1),
-    icy: z => parts(z)[4] > .5, sink: (b, under) => b.y < .1 && under < 0 || b.y < high(b.z) - 20 && between(2142, 2186, b.z, 3) > .5,
-    hints: pad => ['Slide to steer', pad.auto ? 'Slide down to brake' : 'Tap Gear when it lights up']
-  };
-  S.scene('bike', { chapter: 2, step: 29, name: 'The motorcycle', skip: g => g.go('away'), run: g => S.race(g, bike) });
 })();
