@@ -23,6 +23,7 @@
   // His lines, by what comes after "opening." in the words. Recorded ahead of time with VOICEVOX:青山龍星, which has to be credited: see Music.
   const clips = {}; let talking = null;
   const clip = name => clips[name] ||= fetch(`voice/${name}.mp3?v=1`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => PokemonSound.wake().decodeAudioData(b)).catch(() => { delete clips[name]; });
+  const spoken = s => s.lines || (s.line ? [s.line] : []);
   const hush = () => { const was = talking; talking = null; try { was?.node?.stop(); } catch { /* it was over */ } };
   async function say(key) {
     hush(); if (muted()) return; const mine = talking = {}, from = performance.now(), b = await clip(key.split('.')[1]);
@@ -181,7 +182,7 @@
 
   S.scene('opening', { chapter: 1, step: -1, name: 'The opening', async run(g) {
     const people = everyone(g), world = W3.open(g.root, plan), bits = [], boss = S.openingBoss({ wash, look, mento, foam, glass, view, noise, fizz, howl, rush, ease, part, lerp, arc }, g); g.see = true; g.leave = () => { world?.close(); hush(); };
-    if (!muted()) for (const s of boss.before) if (s.line) clip(s.line[0].split('.')[1]);
+    if (!muted()) for (const s of boss.before) for (const [key] of spoken(s)) clip(key.split('.')[1]);
     g.tools = null;
     const skip = M.button('Skip', 'small-button skip-scene', () => g.go('home')); g.layer.append(skip);
     const squirrel = () => g.ready({ id: SQUIRREL }), bird = () => g.ready({ id: BIRD });
@@ -191,7 +192,7 @@
       // Over the park and the shopping street to Shibuya, then up the tower.
       { len: 19, title: [.7, 5.6], music: 'commute', cam(k, t, dt) { const [from, at] = ride(FLY, t); plan.fog = [lerp(190, 700, part(t, 12, 14)), lerp(620, 1500, part(t, 12, 14))]; people.draw(world, t, from[2], t > 14 ? 90 : 130); people.signs(world, k, from[2], false); model.tower(t); cam(dt, from, at); }, at: [[13.2, () => rush(1.6)], [17, () => M.sound('gong')]] },
       // The man up there. His shots are in pokemon-story-opening-boss.js; the one through the glass has the street behind it.
-      ...boss.before.map(o => o.glass ? { ...o, cam(k, t, dt, early) { if (!early) o.mirror(k, t); plan.fog = [190, 620]; people.draw(world, t, -62, 130); cam(dt, [lerp(-4, 4, t / o.len), 40, -50], [0, 0, 4], { wide: .95 }); if (!early) o.glass(k, t); } } : o),
+      ...boss.before.map(o => o.glass ? { ...o, cam(k, t, dt, early) { if (!early) o.mirror(k, t); plan.fog = [190, 620]; people.draw(world, t, -62, 130); cam(dt, [lerp(-4, 4, t / o.len), o.high || 40, -50], [0, 0, 4], { wide: .95 }); if (!early) o.glass(k, t); } } : o),
       // Down the side of the tower, a bounce, and onto somebody's back.
       { len: 4.3, music: 'chase', cam(k, t, dt) { const q = part(t, 0, 3), a = [30, 396, 196], b = [1.5, .3, 68], drop_ = q * q * .55 + q * .45, p = t < 3 ? [lerp(a[0], b[0], q), lerp(a[1], b[1], drop_), lerp(a[2], b[2], q)] : arc3(b, [0, 2, 75], 7.5, part(t, 3, 3.85)), on = t > 3.85; if (on) { p[2] = 75 + (t - 3.85) * 22; p[1] = 2.1 + Math.abs(sin(t * 16)) * .5; }
         plan.fog = [500, 1400]; model.tower(t); people.draw(world, t, 50, 90, (x, z) => z < 82 && Math.abs(x) < 9); if (t > 2.6) { const Z = on ? p[2] : 75, y = on ? Math.abs(sin(t * 16)) * .5 : 0; world.shadow(0, .1, Z, .9); world.mon(squirrel(), 0, y, Z, 2.1, { flip: true }); }
@@ -223,7 +224,7 @@
     // Where and when, over the first shot.
     const line = (className, textContent, lang) => M.make('span', { className, textContent, lang }), title = M.make('p', { className: 'cine-title' }, line('place', '\u6771\u4eac', 'ja'), line('when', '2026\u5e7412\u670831\u65e5', 'ja'), line('when', '\u5348\u524d10\u6642', 'ja'), line('en', 'Tokyo', 'en'), line('en', 'December 31, 2026', 'en'), line('en', '10:00 AM', 'en')); g.layer.append(title);
     let said = '';
-    function speak(s, now) { const on = s.line && now >= s.line[1], text = on ? g.words(s.line[0], '') : ''; if (text === said) return; said = text; under.textContent = text; under.hidden = !text; if (text) say(s.line[0]); }
+    function speak(s, now) { const on = spoken(s).filter(l => now >= l[1]).pop(), text = on ? g.words(on[0], '') : ''; if (text === said) return; said = text; under.textContent = text; under.hidden = !text; if (text) say(on[0]); }
     const list = world ? SHOTS : SHOTS.filter(s => s.draw); let n = -1, t = 0, past = 0;
     await Promise.race([Promise.all([...people.looks, ...boss.looks, { id: SQUIRREL }, { id: BIRD }, { id: g.hero, outfit: 'pajamas', color: 'blue' }].map(w => g.look(w))), g.wait(3000)]);
     // For trying one shot by itself.

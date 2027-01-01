@@ -6,7 +6,9 @@ const PokemonStory = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, art, any, mix } = M;
   const WORDS = {
     'opening.boss1': ['Stupid people enjoying their \u201cday off.\u201d'], 'opening.boss2': ['I love when they give me their money,'], 'opening.boss3': ['but lately it\u2019s not enough.'],
-    'opening.boss4': ['Maybe one more night of fun before we all need to go back to work.'], 'opening.boss5': ['Happy New Year']
+    'opening.trade': ['I trade them money for labor'], 'opening.back': ['and then they turn right back and give me more money.'], 'opening.milk': ['I milk these creatures,'], 'opening.drink': ['but this drink no longer brings joy.'], 'opening.wrong': ['I need them to understand why they are wrong.'],
+    'opening.boss4': ['Maybe one more night of fun before we all need to go back to work.'], 'opening.eyes': ['I want to stare into their hopeless eyes'], 'opening.drain': ['and drain those final seconds.'],
+    'opening.miss': ['I will make them miss a life'], 'opening.never': ['and version of themselves that never existed.'], 'opening.boss5': ['Happy New Year']
   };
   const DRAFT = 'pokemon-story-words', BACK = 'pokemon-story-back';
   const slots = new Map(), scenes = {}, chapters = [], items = {};

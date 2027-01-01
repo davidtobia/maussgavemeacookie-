@@ -73,10 +73,16 @@
         const a = -roll * 2; k.line(INK, 4, [210, -400], [210 + sin(a) * 460, 90]); k.poly(INK, [184 + sin(a) * 460, 118], [236 + sin(a) * 460, 118], [222 + sin(a) * 460, 88], [198 + sin(a) * 460, 88]);
       }); k.vignette('3,3,10', .55);
     }
+    // Their money, coming up from the street to him.
+    function bills(k, t) {
+      const W = g.W, { c } = k, wide = Math.max(W, 420);
+      const all = Array.from({ length: 46 }, (_, i) => [i, (t * .42 + hash(i, 1)) % 1]).filter(([i, q]) => t * .42 + hash(i, 1) - q > .2 || q < t * .42).sort((a, b) => a[1] - b[1]);
+      for (const [i, q] of all) { const near = q ** 2.2, a = hash(i, 2) * 6.283, far = 26 + near * wide * .85, s = .12 + near * 1.9; c.save(); c.globalAlpha = Math.min(1, q * 6); c.translate(W / 2 + cos(a) * far + sin(t * 3 + i) * 12 * s, 250 + sin(a) * far * 1.1 - q * 30); c.rotate(hash(i, 3) * 6 + t * (hash(i, 4) - .5) * 3); c.scale(s, s * (.35 + .65 * Math.abs(cos(t * 3.4 + i * 2)))); k.box('#14142a', -31, -17, 62, 34); k.box('#e6dcc0', -28, -14, 56, 28); k.box('#b8a47c', -24, -10, 48, 20); k.oval('#e6dcc0', -8, 0, 8, 9); k.text('\u5186', 13, 0, 15, '#5a4a34', ''); c.restore(); }
+    }
     // What he sees: everyone having a good time, and a little of himself in the glass.
     // His face gets drawn whole and kept, so that it's see-through all at once.
-    const held = document.createElement('canvas'), mirror = (k, t) => { const W = g.W, { c } = k; c.clearRect(-5, -5, W + 10, 610); look(k, W, W < 480 ? -34 : -W * .22, -30, hold(W / 400, .78, 1.15), 0, () => face(k, t, {})); held.width = c.canvas.width; held.height = c.canvas.height; held.getContext('2d').drawImage(c.canvas, 0, 0); c.clearRect(-5, -5, W + 10, 610); };
-    const pane = (k, t) => { const W = g.W, { c } = k; k.box('rgba(16,24,50,.3)', -5, -5, W + 10, 612); c.save(); c.globalAlpha = .34; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(held, 0, 0); c.restore(); k.poly('rgba(255,255,255,.1)', [W * .1, -5], [W * .3, -5], [W * .02, 610], [-W * .2, 610]); k.box(INK, W * .8, -5, 11, 612); k.box(INK, -5, 556, W + 10, 50); k.vignette('3,3,10', .6); };
+    const held = document.createElement('canvas'), mirror = smile => (k, t) => { const W = g.W, { c } = k; c.clearRect(-5, -5, W + 10, 610); look(k, W, W < 480 ? -34 : -W * .22, -30, hold(W / 400, .78, 1.15), 0, () => face(k, t, { smile })); held.width = c.canvas.width; held.height = c.canvas.height; held.getContext('2d').drawImage(c.canvas, 0, 0); c.clearRect(-5, -5, W + 10, 610); };
+    const pane = (k, t, money) => { const W = g.W, { c } = k; k.box('rgba(16,24,50,.3)', -5, -5, W + 10, 612); if (money) bills(k, t); c.save(); c.globalAlpha = .34; c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(held, 0, 0); c.restore(); k.poly('rgba(255,255,255,.1)', [W * .1, -5], [W * .3, -5], [W * .02, 610], [-W * .2, 610]); k.box(INK, W * .8, -5, 11, 612); k.box(INK, -5, 556, W + 10, 50); k.vignette('3,3,10', .6); };
 
     /* ---------- the flick ---------- */
     // His thumb, close. hard: how hard, 0-1. It goes off at SNAP.
@@ -126,13 +132,14 @@
     }
 
     /* ---------- the volcano and the globe ---------- */
+    const house = (k, i, color, on = true) => { k.round('#1c1830', -15, -26, 30, 28, 2); k.box(color, -13, -24, 26, 24); k.poly('#1c1830', [-20, -23], [0, -44], [20, -23]); k.poly(['#c04030', '#4060a8'][i % 2], [-16, -25], [0, -40], [16, -25]); k.box(on ? '#fff4c0' : '#2a2638', -8, -18, 7, 8); k.box('#6a4430', 3, -15, 7, 15); };
     function volcano(k, q, x, now) {
       const { c } = k, run = q > .15 ? Math.min(1.12, (q - .15) * .5) : 0, slope = (s, u) => [x + s * (34 + 156 * u ** 1.12), 246 + 184 * u];
       k.oval('rgba(0,0,0,.4)', x + 8, 431, 214, 6); k.round('#4f7a44', x - 214, 420, 428, 11, 6); glass(k, x, 312, now, { head: q > 0 ? 1.2 * part(q, 0, .25) : 0, w: 25, h: 74 });
       k.poly('#5a3a2e', [x - 190, 430], [x - 122, 356], [x - 70, 292], [x - 36, 246], [x - 24, 254], [x - 8, 249], [x + 10, 255], [x + 24, 249], [x + 36, 246], [x + 72, 296], [x + 120, 352], [x + 190, 430]); k.poly('#7a5240', [x - 190, 430], [x - 122, 356], [x - 70, 292], [x - 36, 246], [x - 26, 253], [x - 44, 330], [x - 66, 430]); k.poly('#4a2e26', [x + 190, 430], [x + 120, 352], [x + 96, 326], [x + 104, 380], [x + 130, 430]);
       for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, [a, b] = slope(s, .2 + i * .085); k.poly('#3f7a48', [a - s * 24, b + 18], [a - s * 31, b + 2], [a - s * 38, b + 18]); }
       if (run) { for (const s of [-1, 1]) foam(k, Array.from({ length: Math.ceil(run * 17) }, (_, i) => { const u = i / 16, [a, b] = slope(s, Math.min(u, 1)); return [a + (u > 1 ? s * (u - 1) * 250 : 0) - s * 5, b - 2]; }), 15 + run * 3, now, 7); foam(k, Array.from({ length: 6 }, (_, i) => [x - 30 + i * 12, 243 - sin(now * 9 + i) * 3]), 13, now); if (q < 2.8) for (let i = 0; i < 22; i++) { const p = (now * 1.1 + hash(i, 8)) % 1; k.oval('#fffaf0', x + (hash(i, 5) - .5) * 190 * p, 240 - sin(p * PI) * (60 + hash(i, 6) * 110), 5.5, 5.5); } }
-      for (const s of [-1, 1]) for (const [i, u] of [.27, .5, .72, .93].entries()) { const [a, b] = slope(s, u), h = q - u / .5 - .19, color = ['#e8b0a0', '#a8c8e0', '#f0d890', '#c0e0b0'][i], roll = Math.max(0, h), X = a + s * (Math.min(roll, 1.3) * 62 + 6), Y = Math.min(428, b + Math.min(roll, 1.3) * 78 - sin(hold(roll * 2.4, 0, PI)) * 26); c.save(); c.translate(X, Y); c.rotate(h > 0 ? s * Math.min(roll * 3.6, 2.5 + i * .2) : 0); k.round('#1c1830', -15, -26, 30, 28, 2); k.box(color, -13, -24, 26, 24); k.poly('#1c1830', [-20, -23], [0, -44], [20, -23]); k.poly(['#c04030', '#4060a8'][i % 2], [-16, -25], [0, -40], [16, -25]); k.box('#fff4c0', -8, -18, 7, 8); k.box('#6a4430', 3, -15, 7, 15); c.restore(); }
+      for (const s of [-1, 1]) for (const [i, u] of [.27, .5, .72, .93].entries()) { const [a, b] = slope(s, u), h = q - u / .5 - .19, color = ['#e8b0a0', '#a8c8e0', '#f0d890', '#c0e0b0'][i], roll = Math.max(0, h), X = a + s * (Math.min(roll, 1.3) * 62 + 6), Y = Math.min(428, b + Math.min(roll, 1.3) * 78 - sin(hold(roll * 2.4, 0, PI)) * 26); c.save(); c.translate(X, Y); c.rotate(h > 0 ? s * Math.min(roll * 3.6, 2.5 + i * .2) : 0); house(k, i, color); c.restore(); }
     }
     // The land on the globe, as places east and north.
     const LANDS = ['-166,66 -156,71 -125,70 -95,72 -82,68 -94,60 -82,55 -78,62 -65,60 -56,52 -66,45 -71,42 -76,35 -81,31 -80,26 -84,30 -90,30 -97,27 -97,20 -91,18 -87,21 -88,15 -83,10 -79,8 -86,11 -95,16 -105,20 -108,26 -114,31 -118,34 -124,40 -124,48 -135,58 -150,60 -163,56', '-79,9 -72,12 -60,9 -50,0 -35,-6 -40,-22 -48,-27 -58,-38 -66,-46 -68,-54 -75,-50 -72,-30 -70,-18 -81,-5 -78,2', '-73,78 -60,82 -30,83 -20,75 -40,65 -45,60 -53,67', '-17,15 -16,24 -6,35 10,37 20,32 32,31 43,12 51,11 40,-5 40,-16 32,-28 20,-35 13,-20 9,0 5,5 -8,5', '-9,37 -9,43 -1,45 5,53 10,58 6,62 25,71 60,69 75,73 105,77 140,73 178,68 160,60 142,59 135,54 130,42 122,38 121,30 109,20 107,10 101,3 98,12 90,22 80,8 73,20 62,25 57,24 48,30 56,18 44,13 35,28 35,36 27,37 15,40 8,44 3,42 -2,37', '114,-22 122,-18 131,-12 136,-15 142,-11 146,-19 153,-27 150,-37 140,-38 130,-32 116,-35'].map(s => s.split(' ').map(p => p.split(',').map(n => n * PI / 180)));
@@ -148,13 +155,13 @@
     }
 
     /* ---------- the window opens ---------- */
-    const BANG = 1.75;
+    const BANG = 5.35;
     // From the side. The globe is behind him on the table, and he doesn't turn around. boom: when it goes off, if it does.
-    function sill(k, t, { open = 1, arm = 0, thrown = 0, boom = 99, gone = false }) {
-      const W = g.W, b = t - boom, { c } = k, kick = b > 0 ? Math.max(0, 1 - b * 1.6) * 9 : 0; look(k, W, 52 + sin(t * 71) * kick, 322 + cos(t * 63) * kick, hold(W / 440, .73, 1.12), sin(t * 1.25) * .03, () => {
+    function sill(k, t, { open = 1, arm = 0, thrown = 0, boom = 99, gone = false, push = 0 }) {
+      const W = g.W, b = t - boom, { c } = k, kick = b > 0 ? Math.max(0, 1 - b * 1.6) * 9 : 0; look(k, W, (W < 400 && !gone ? 4 : 52) + sin(t * 71) * kick, 322 + cos(t * 63) * kick, hold(W / 440, .73, 1.12) * (1 + push * (W < 400 ? .02 : .1)), sin(t * 1.25) * .03, () => {
         beam(k, -1100, 180, -800, 900); view(k, 176, 1300, 480, t); k.box('#141625', -1100, 604, 1276, 500); k.box('#0a0b14', -1100, 598, 1276, 9); k.box(INK, 156, 452, 28, 660); k.box(INK, 156, -600, 28, 700); k.box(FOLD, 156, 452, 28, 5);
         // The table with the globe, further back.
-        k.box('#0a0b14', -420, 498, 350, 9); k.box('#8a4c34', -420, 500, 350, 4); k.box('#2c1a18', -404, 506, 12, 94); k.box('#2c1a18', -98, 506, 12, 94); if (b < 0 && !gone) { const mad = part(t, 0, boom) ** .6; globe(k, -128, 499, t, { s: .56, mad, spin: t * 260 * (1 + t) }); for (let i = 0; i < 7; i++) { const q = (t * 2.2 + hash(i, 7)) % 1, a = -1.57 + (hash(i, 3) - .5) * 1.3; c.globalAlpha = (1 - q) * mad; k.oval('#e8eef8', -128 + cos(a) * (30 + q * 80), 372 + sin(a) * q * 90, 4 + q * 13, 4 + q * 11); c.globalAlpha = 1; } } else globe(k, -128, 499, t, { s: .56, hole: true, spin: 100 });
+        k.box('#0a0b14', -420, 498, 350, 9); k.box('#8a4c34', -420, 500, 350, 4); k.box('#2c1a18', -404, 506, 12, 94); k.box('#2c1a18', -98, 506, 12, 94); if (b < 0 && !gone) { const mad = part(t, 0, boom) ** .6; globe(k, -128, 499, t, { s: .56, mad, spin: t * 260 * (1 + t * 1.75 / boom) }); for (let i = 0; i < 7; i++) { const q = (t * 2.2 + hash(i, 7)) % 1, a = -1.57 + (hash(i, 3) - .5) * 1.3; c.globalAlpha = (1 - q) * mad; k.oval('#e8eef8', -128 + cos(a) * (30 + q * 80), 372 + sin(a) * q * 90, 4 + q * 13, 4 + q * 11); c.globalAlpha = 1; } } else globe(k, -128, 499, t, { s: .56, hole: true, spin: 100 });
         if (b > 0) { const r = ease(part(b, 0, .2)) * 205, f = Math.max(0, 1 - b * 1.1); if (f) { c.globalAlpha = f; k.glow(-128, 410, r * 2.6, '255,170,80', .95); k.poly('#ff8a3c', ...Array.from({ length: 22 }, (_, i) => { const a = i / 22 * 6.283, v = r * (i % 2 ? .58 : .95 + hash(i, 2) * .3); return [-128 + cos(a) * v, 410 + sin(a) * v]; })); k.poly('#fff2c8', ...Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 6.283 + .2, v = r * (i % 2 ? .34 : .62); return [-128 + cos(a) * v, 410 + sin(a) * v]; })); c.globalAlpha = 1; } for (let i = 0; i < 24; i++) { const a = hash(i, 1) * 6.283, v = 130 + hash(i, 2) * 420, X = -128 + cos(a) * v * b, Y = 410 + sin(a) * v * b + 520 * b * b; if (Y < 600) k.poly(['#6cc060', '#3a8fd0', '#d8d0b8'][i % 3], [X - 8, Y], [X + 5, Y - 8], [X + 9, Y + 6]); } for (let i = 0; i < 9; i++) { const q = part(b, .1, 2.2); if (q > 0) { c.globalAlpha = .5 * (1 - q); k.oval('#6c6878', -128 + (hash(i, 3) - .5) * 260 * q, 400 - q * 190 * hash(i, 4), 24 + q * 50, 20 + q * 44); c.globalAlpha = 1; } } }
         const y = 100 - open * 300; k.box('rgba(190,220,240,.34)', 166, y, 9, 352); k.box('#454a66', 162, y + 340, 17, 13); k.box('#454a66', 162, y, 17, 9);
         if (open > .1) for (let i = 0; i < 15; i++) { const q = (t * 1.9 + hash(i, 1)) % 1, yy = 120 + hash(i, 2) * 330, x = 560 - q * 1150; c.globalAlpha = .55 * open * (1 - Math.abs(q - .5) * 1.5); k.line('#fff', 3, [x, yy], [x + 60, yy - 5], [x + 120, yy + 3]); c.globalAlpha = 1; }
@@ -162,23 +169,39 @@
         if (thrown > 0) { const p = arc([202, 306], [760, 700], 170, thrown); trail(k, v => v > 0 ? arc([202, 306], [760, 700], 170, v) : null, thrown); mento(k, p[0], p[1], 9, t * 16); if (thrown < .12) k.poly('#fff', ...Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 6.283, r = i % 2 ? 15 : 38; return [204 + cos(a) * r, 306 + sin(a) * r]; })); }
       }); if (b > 0 && b < .14) k.box(`rgba(255,246,224,${1 - b / .14})`, -5, -5, W + 10, 612); k.vignette('3,3,10', .5);
     }
+    // His drink, going flat in front of him.
+    const flat = (k, t) => { const W = g.W, big = hold(W / 150, 2.1, 3.1), { c } = k; close(k, t + 3, { smile: 0 }, { near: .96 + t * .012, y: 62 }); k.box('rgba(6,7,16,.5)', -5, -5, W + 10, 612); c.save(); c.translate(W / 2, 566); c.scale(big, big); c.translate(0, t * -1.2); k.box('#0a0b14', -900, -1, 1800, 90); k.box('#6e3c2a', -900, 1, 1800, 16); k.box('#c87c50', -900, 1, 1800, 2); glass(k, 0, 1, t * .5, { full: .7, head: 1.1 * (1 - ease(part(t, .2, 3.4))), over: .45 * (1 - ease(part(t, 0, 3))) }); c.restore(); k.vignette('3,3,10', .55); };
+    // The last house, at the edge of the table. Its light goes out.
+    const OUT = 3;
+    const edge = (k, t) => {
+      const W = g.W, { c } = k, q = ease(part(t, 0, 3.6)), on = t < OUT - .5 || t < OUT && sin(t * 47) > 0; k.box('#0d0e18', 0, 0, W, 600);
+      look(k, W, -6, 392, hold(W / 130, 2.1, 3.4) * (1 + q * .12), -.03, () => {
+        beam(k, -900, 900, -200, 900); k.box('#0a0b14', -900, 428, 912, 24); k.box('#6e3c2a', -900, 430, 910, 16); k.box('#c87c50', -900, 430, 910, 3); k.box('#0a0b14', -40, 450, 30, 300);
+        const tip = .1 + q * .3 + sin(t * 9) * .012; foam(k, Array.from({ length: 34 }, (_, i) => [-340 + i * 9 + q * 22, 421 + sin(t * 2 + i) * .6 - Math.abs(sin(i * 1.3)) * 4]), 13, t, 7); c.save(); c.translate(4 + q * 5, 431); c.rotate(tip); if (on) k.glow(-4, -14, 40, '255,220,130', .5); house(k, 1, '#a8c8e0', on); foam(k, [[-18, -3], [-16, -12], [-13, -20 - q * 4]], 6 + q * 2, t, 5); c.restore();
+        for (let i = 0; i < 3; i++) { const u = (t * .7 + i / 3) % 1; k.oval('#fffaf0', -6 + i * 7, 446 + u * u * 150, 3, 4 - u); }
+      }); k.vignette('3,3,10', .6);
+    };
     const ruin = (k, t) => { const W = g.W, q = ease(part(t, .1, 2.1)); k.box('#0d0e18', 0, 0, W, 600); look(k, W, lerp(0, -3, q), lerp(300, 262, q), hold(W / 300, .95, 1.6) * lerp(1, 1.75, q), 0, () => { beam(k, -900, 900, -500, 700); k.box('#0a0b14', -900, 426, 1800, 600); k.box('#6e3c2a', -900, 430, 1800, 15); k.box('#c87c50', -900, 430, 1800, 4); k.glow(0, 260, 240, '255,140,60', .28); globe(k, 0, 430, t + .4, { hole: true, spin: 98 }); for (let i = 0; i < 12; i++) { const X = (hash(i, 1) - .5) * 330, Y = 434 - hash(i, 2) * 5; k.poly(['#6cc060', '#3a8fd0', '#d8d0b8'][i % 3], [X - 9, Y], [X + 2, Y - 11], [X + 10, Y]); } }); k.vignette('3,3,10', .5); };
 
     /* ---------- his shots, in order ---------- */
     const at1 = 3.02, LAND2 = 1.6;
     return { looks: [{ id: PET }], before: [
       { len: 4.5, music: 'interview', line: ['opening.boss1', .7], draw(k, t) { office(k, t, ease(part(t, .4, 4.4))); }, at: [[2, () => { M.sound('clunk'); M.sound('chime'); }]] },
-      { len: 3.95, line: ['opening.boss2', .2], glass: pane, mirror },
+      { len: 3.95, line: ['opening.boss2', .2], glass: pane, mirror: mirror(0) },
       { len: 3.95, line: ['opening.boss3', .5], draw(k, t) { close(k, t, { smile: ease(part(t, 2.1, 3.1)) * .22, gleam: Math.max(0, sin(part(t, .3, 1.2) * PI)) }, { near: 1 + t * .035 }); }, at: [[.5, () => M.sound('chime')]] },
       { len: 1, draw(k, t) { flick(k, t, 0); }, at: [snap(0)] },
-      { len: 5.1, draw(k, t) { toss(k, t, first, at1, 0); }, at: [[.1, () => rush(1.6)], [1.15, () => noise(.5, .08, [500, 1100, 500])], [2.32, () => M.sound('boing')], [at1, () => { M.sound('glug'); fizz(1.6); }]] },
-      { len: 1.5, draw(k, t) { close(k, t + 2, { smile: .22 + ease(part(t, .2, .9)) * .3 }, { near: 1.12 + t * .03, y: 40 }); } },
+      { len: 4.7, draw(k, t) { toss(k, t, first, at1, 0); }, at: [[.1, () => rush(1.6)], [1.15, () => noise(.5, .08, [500, 1100, 500])], [2.32, () => M.sound('boing')], [at1, () => { M.sound('glug'); fizz(1.6); }]] },
+      { len: 3.5, line: ['opening.trade', .45], draw(k, t) { close(k, t + 2, { smile: .22 + ease(part(t, .1, .9)) * .3 }, { near: 1.1 + t * .03, y: 40 }); } },
+      { len: 4.2, line: ['opening.back', .15], high: 30, glass: (k, t) => pane(k, t, true), mirror: mirror(.55), at: [[0, () => rush(2.4)], [1.6, () => M.sound('chime')]] },
       { len: .8, draw(k, t) { flick(k, t, 1); }, at: [snap(1)] },
-      { len: 4.5, draw(k, t) { toss(k, t, second, LAND2, 1); }, at: [[0, () => rush(.7)], [.34, () => M.sound('clunk')], [.6, () => M.sound('boing')], [.84, () => M.sound('chime')], [LAND2, () => { M.sound('glug'); fizz(2.6, .08); }]] },
-      { len: 5.5, line: ['opening.boss4', .4], draw(k, t) { close(k, t + 5, { smile: .52 + ease(part(t, .2, 1.4)) * .24, gleam: Math.max(0, sin(part(t, 3.4, 4.3) * PI)) * .9 }, { near: 1.05 + t * .035, y: 32 }); }, at: [[3.6, () => M.sound('chime')]] },
-      { len: 4.4, draw(k, t) { toss(k, t, third, 1, 2); }, at: [[0, () => M.sound('flick')], [.42, () => M.sound('boing')], [1, () => { M.sound('glug'); fizz(3.2, .1); }], [1.3, () => M.sound('rumble')], ...[.27, .5, .72, .93].map(u => [1 + u / .5 + .19, () => M.sound('punch')])] },
-      { len: 1.85, draw(k, t) { toss(k, t, fourth, .92, 3); }, at: [[0, () => M.sound('flick')], [.4, () => M.sound('boing')], [.92, () => { M.sound('clunk'); noise(3, .09, [2600, 5200, 8200], 'highpass'); }]] },
-      { len: 3.1, draw(k, t) { sill(k, t, { open: ease(part(t, .35, .95)), boom: BANG }); }, at: [[.35, () => { M.sound('clunk'); howl(); }], [BANG, () => { M.sound('boom'); M.sound('punch'); }]] },
+      { len: 5.6, line: ['opening.milk', 2.3], draw(k, t) { toss(k, t, second, LAND2, 1); }, at: [[0, () => rush(.7)], [.34, () => M.sound('clunk')], [.6, () => M.sound('boing')], [.84, () => M.sound('chime')], [LAND2, () => { M.sound('glug'); fizz(3.4, .07); }]] },
+      { len: 4.3, line: ['opening.drink', .3], draw: flat, at: [[0, () => fizz(2.6, .025)]] },
+      { len: 4.9, line: ['opening.wrong', .25], draw(k, t) { close(k, t + 7, { smile: 0, gleam: Math.max(0, sin(part(t, 1.6, 3) * PI)) * .9 }, { near: 1.75 + t * .09, y: -6, x: 2 }); }, at: [[0, () => rush(1.4)], [1.8, () => M.sound('chime')]] },
+      { len: 5.5, line: ['opening.boss4', .4], draw(k, t) { close(k, t + 5, { smile: .2 + ease(part(t, .3, 2.4)) * .56, gleam: Math.max(0, sin(part(t, 4, 4.9) * PI)) * .9 }, { near: 1.05 + t * .035, y: 32 }); }, at: [[4.2, () => M.sound('chime')]] },
+      { len: 4.75, line: ['opening.eyes', 1.6], draw(k, t) { toss(k, t, third, 1, 2); }, at: [[0, () => M.sound('flick')], [.42, () => M.sound('boing')], [1, () => { M.sound('glug'); fizz(3.6, .08); }], [1.3, () => M.sound('rumble')], ...[.27, .5, .72, .93].map(u => [1 + u / .5 + .19, () => M.sound('clunk')])] },
+      { len: 4, line: ['opening.drain', .2], draw: edge, at: [[0, () => fizz(3, .03)], [OUT, () => M.sound('tick')]] },
+      { len: 2.3, line: ['opening.miss', 1], draw(k, t) { toss(k, t, fourth, .92, 3); }, at: [[0, () => M.sound('flick')], [.4, () => M.sound('boing')], [.92, () => { M.sound('clunk'); noise(4, .06, [2600, 5200, 7000], 'highpass'); }]] },
+      { len: 6.7, lines: [['opening.miss', -9], ['opening.never', 2.35]], draw(k, t) { sill(k, t, { open: ease(part(t, .5, 1.3)), boom: BANG, push: ease(part(t, 0, BANG)) }); }, at: [[.5, () => { M.sound('clunk'); howl(); }], [2.4, () => noise(3, .08, [4200, 9000], 'highpass')], [3.6, howl], [BANG, () => { M.sound('boom'); M.sound('punch'); }]] },
       { len: 2.3, draw(k, t) { ruin(k, t); }, at: [[.2, () => fizz(2, .04)]] },
       { len: 2.1, line: ['opening.boss5', .5], draw(k, t) { close(k, t + 9, { smile: .7 + ease(part(t, .1, .9)) * .3, wind: 1, gleam: Math.max(0, sin(part(t, .9, 1.9) * PI)) * .8 }, { near: 1.1 + t * .05, y: 36 }); }, at: [[0, howl], [.9, () => M.sound('gong')]] },
       { len: 1.45, line: ['opening.boss5', -9], draw(k, t) { sill(k, t + 4, { arm: ease(part(t, 0, .25)), thrown: part(t, .5, 1.45), gone: true }); }, at: [[.5, () => { M.sound('flick'); noise(.3, .18, [2400, 700]); }]] }
