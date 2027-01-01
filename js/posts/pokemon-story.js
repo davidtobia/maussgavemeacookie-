@@ -427,7 +427,7 @@ const PokemonStory = (() => {
       if (CALM.includes(story.now)) g.hud(); else g.go(story.now);
     }
     // The journal stops the story while it's open, the way the menu does.
-    PokemonStory.still = () => { halted = true; };
+    PokemonStory.freeze = () => { halted = true; };
     const keys = e => { if (e.key === 'Escape' && document.body.classList.contains('campaign') && !document.querySelector('dialog[open]')) { e.preventDefault(); pause(); } };
     addEventListener('keydown', keys);
     function begin() {
@@ -494,7 +494,7 @@ const PokemonStory = (() => {
     if (level) part = 'floors';
     // Without a main character, or not that far yet, a link ends at the page before it.
     if (scenes[part] && (story ? open_to(scenes[part]) : testing())) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
-    return () => { live = false; token++; PokemonStory.still = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign', 'choosing'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; PokemonStory.freeze = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign', 'choosing'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Tap where you want to go.'], start: open,

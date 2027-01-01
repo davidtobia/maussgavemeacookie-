@@ -116,7 +116,7 @@ const PokemonJournal = (() => {
   function open() {
     if (screen) return screen;
     banner?.remove();
-    if (document.body.classList.contains('campaign')) PokemonStory.still?.();
+    if (document.body.classList.contains('campaign')) PokemonStory.freeze?.();
     const now = make('section', { className: 'journal-page journal-now' }), list = make('section', { className: 'journal-page journal-list' }), book = make('div', { className: 'journal-book' }, now, make('div', { className: 'journal-rings' }, ...Array.from({ length: 9 }, () => make('i'))), list);
     const d = screen = make('dialog', { className: 'journal' });
     d.setAttribute('aria-label', 'Journal');
