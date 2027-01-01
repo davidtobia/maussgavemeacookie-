@@ -551,10 +551,6 @@
   $('finish-journal').addEventListener('click', () => PokemonJournal.open());
   ['save', 'finish-save'].forEach(id => $(id).addEventListener('click', openSave));
   const loaded = () => openStart();
-  // Only for someone with nothing here yet. Everyone else finds it behind Save.
-  const drawCode = () => { $('welcome-code').hidden = PokemonStore.worth(PokemonStore.load()); };
-  $('welcome-code').addEventListener('click', PokemonStore.openCode);
-  drawCode();
   // Changes from another device arrive quietly, without interrupting a trip.
   const updated = () => {
     if (!playing) return openStart();
@@ -578,7 +574,27 @@
   }
   const leaveWelcome = () => { const on = document.documentElement.classList.contains('welcome'); if (on) PokemonWelcome.leave(); return on; };
 
-  $('welcome-play').addEventListener('click', () => { PokemonWelcome.leave(); resume(); fresh(true); });
+  // The welcome page has four choices. Two of them ask which one in a box.
+  const welcomeBox = (title, list) => {
+    const d = PokemonStore.dialog(title, ...list.map(([name, note, to]) => {
+      const el = document.createElement(typeof to === 'string' ? 'a' : 'button');
+      if (typeof to === 'string') el.href = to; else el.type = 'button';
+      el.className = 'wide-button';
+      el.append(name);
+      if (note) { const small = document.createElement('small'); small.textContent = note; el.append(small); }
+      el.addEventListener('click', () => { d.close(); if (typeof to !== 'string') to(); });
+      return el;
+    }), PokemonStore.button('Back', 'plain wide', () => d.close()));
+    d.classList.add('welcome-box');
+  };
+  $('welcome-sort').addEventListener('click', () => welcomeBox('Sort Pokemon', [
+    ['One by One', 'Meet each one up close', () => { PokemonWelcome.leave(); resume(); fresh(true); }],
+    ['See All', 'Sort faster from a grid', './#boxes']]));
+  $('welcome-more').addEventListener('click', () => welcomeBox('Full Menu', [
+    ['Mini Game Center', '', 'minis.html'], ['Make Top Fives', '', 'top.html'], ['Go Out', '', 'out.html'], ['Table', '', './#table'],
+    ['Settings', '', () => openSettings()],
+    // Only for someone with nothing here yet. Everyone else finds it behind Save.
+    ...(PokemonStore.worth(PokemonStore.load()) ? [] : [['I have a save code', '', PokemonStore.openCode]])]));
 
   // Game, from the journal on the welcome page.
   PokemonDock.start('game', to => { if (to !== 'game') return false; if (leaveWelcome()) resume(); return true; });
@@ -593,5 +609,5 @@
     history.replaceState(null, '', location.pathname);
     resume();
   } else if (!location.hash && stayed()) resume();
-  PokemonStore.start(updated, () => { drawSave(); drawCode(); });
+  PokemonStore.start(updated, drawSave);
 })();

@@ -25,7 +25,7 @@ const PokemonJournal = (() => {
       part: k => [POKEMON.filter((_, i) => k.sorted(i + 1)).length, POKEMON.length] },
     story: { name: 'Play the story', scene: 'city', faces: k => k.story ? [k.story.hero] : [25],
       steps: k => [{ name: 'Pick your main character', done: !!k.story, go: 'minis.html#play=story' },
-        ...[[0, 20], [20, 40], [40, 58]].map(([from, to], i) => ({ name: `Chapter ${i + 1}`, done: k.step >= to, note: k.step >= from && k.step < to ? 'You are here' : '', go: k.step >= from && k.step < to ? 'minis.html#play=story.now' : 'minis.html#play=story' }))] },
+        ...[[0, 20], [20, 40], [40, 58]].map(([from, to], i) => ({ name: `Chapter ${i + 1}`, done: k.step >= to, note: k.step >= from && k.step < to ? 'You are here' : from > Math.max(0, k.step, k.num('top')) ? 'Locked' : '', go: k.step >= from && k.step < to ? 'minis.html#play=story.now' : 'minis.html#play=story' }))] },
     top: { name: 'Make your top fives', scene: 'stage', faces: k => { const all = [...k.s.lists].sort((a, b) => (b.key === 'all') - (a.key === 'all')).flatMap(l => l.picks), p = [...new Set(all)]; return p.length > 2 ? [p[1], p[0], p[2]] : [133, 150, 6]; },
       steps: k => { const full = l => l.picks.length >= 5, has = test => k.s.lists.filter(l => test(l.key)), line = (name, test, go) => { const lists = has(test), best = Math.max(0, ...lists.map(l => Math.min(5, l.picks.length))); return { name, note: best && best < 5 ? `${best} of 5` : '', done: lists.some(full), go }; };
         return ['all', 'starters', 'legendary'].map(key => line(PokemonStore.listName(key), x => x === key, 'top.html#list=' + key)).concat(line('Any generation', x => x.startsWith('gen'), 'top.html'), line('Any type', x => x.startsWith('type'), 'top.html'), line('A list you name yourself', x => x.startsWith('my-'), 'top.html')); } },
@@ -36,16 +36,15 @@ const PokemonJournal = (() => {
   };
 
   /* ---------- the side quests ---------- */
-  const toDojo = k => () => {
-    if (k.step >= 40) return follow('minis.html#play=story.dojo');
-    const d = PokemonStore.dialog('Go to the dojo?', make('p', { textContent: 'This moves your story to Chapter 3.' }), button('Go to the dojo', 'main-button', () => { d.close(); follow('minis.html#play=story.dojo'); }), button('Play the story first', 'wide-button', () => { d.close(); follow(k.story ? 'minis.html#play=story.now' : 'minis.html#play=story'); }), button('Cancel', 'plain wide', () => d.close()));
-  };
+  // The dojo opens with chapter 3.
+  const reach = k => Math.max(k.step, k.num('top'));
+  const toDojo = k => reach(k) >= 40 ? 'minis.html#play=story.dojo' : k.story ? 'minis.html#play=story.now' : 'minis.html#play=story';
   const SIDE = [
     { name: 'Rate with tiers', face: 65, of: k => [Object.keys(k.s.tiers).length, 1], more: 'Use A to F', go: () => './#boxes' },
     { name: 'Make a category', face: 137, of: k => [k.s.groups.length, 1], more: 'With any name you like', go: () => () => seeProgress() },
     { name: 'Go out', face: 113, of: k => [new Set(k.s.party.who.map(w => w.at)).size, 3], more: 'Visit all 3 places', go: () => 'out.html' },
     { name: 'Make a song', face: 441, of: k => [Object.keys(k.s.party.songs).length + (k.s.songs?.length || 0), 1], more: 'Play it when you go out', go: () => 'out.html#studio=club' },
-    { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo', go: toDojo },
+    { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo in Chapter 3', go: toDojo },
     { name: 'Have 1,000 points', face: 52, of: k => [k.num('pnt'), 1000], more: 'Earn them in the story', go: k => k.story ? 'minis.html#play=story.now' : 'minis.html#play=story' },
     { name: 'Win all 8 card styles', face: 80, of: k => [k.styles.size, STYLES], more: 'From card packs', go: k => k.story ? 'minis.html#play=story.points' : 'minis.html#play=story' },
     { name: 'Get your save code', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }

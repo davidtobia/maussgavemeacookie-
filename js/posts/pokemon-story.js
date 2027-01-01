@@ -421,11 +421,20 @@ const PokemonStory = (() => {
     addEventListener('keydown', keys);
     function begin() {
       let me = 0;
-      const who = make('div', { className: 'who-now' }), start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^pnt\d+$/.test(f)) }; save(); g.go('home'); });
+      const most = reached();
+      const who = make('div', { className: 'who-now' }), start = button('Start', 'main-button', () => { story = { hero: me, step: 0, money: 1840, flags: (story?.flags || []).filter(f => /^(pnt|top)\d+$/.test(f)) };
+        g.num('top', most); save(); g.go('home'); });
       start.disabled = true;
       head();
       root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), PokemonStory.whoPicker(0, id => { me = id; start.disabled = false; PokemonStory.whoNow(who, id); }), make('div', { className: 'panel who-foot' }, who, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
     }
+    // Parts open up as they're reached, and stay open after starting over (the number top).
+    // #play=story.test opens all of them in this browser, for trying things out. story.testoff undoes that.
+    const TEST = 'pokemon-story-test', testing = () => { try { return !!localStorage.getItem(TEST); } catch { return false; } };
+    const reached = () => story ? Math.max(story.step, g.num('top')) : 0, open_to = s => testing() || s.step <= reached();
+    // A part's buttons, or a lock for a chapter that hasn't been reached.
+    const LOCK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 0h4v1H4zM3 1h2v4H3zM7 1h2v4H7zM1 5h10v7H1z"/></svg>';
+    const chapterList = (ch, each) => { const list = parts(ch).filter(([, s]) => open_to(s)); if (list.length) return list.map(each); const p = make('p', { className: 'chapter-locked' }); p.innerHTML = LOCK; p.append('Locked'); return [p]; };
     // Every part, in order, to go straight to.
     const parts = ch => Object.entries(scenes).filter(([, s]) => s.chapter === ch.n).sort((a, b) => a[1].step - b[1].step), to = (ch, key) => { ch.ready?.(g, key); g.go(key); };
     // Skipping goes to the next part in the order they're played.
@@ -434,7 +443,7 @@ const PokemonStory = (() => {
     const NEXT = { home: 'street', hall: 'street', street: 'train', train: 'shibuya', shibuya: 'lobby', lobby: 'office', wrong: 'office', office: 'interview', interview: 'battle', battle: 'choice', choice: 'escape', escape: 'floors', alley: 'bike', roof: 'fly', away: 'mentor', mentor: 'dojo', dojo: 'attack' };
     const onward = () => { const key = NEXT[story.now]; if (!key || !scenes[key]) return menu(); const ch = chapters.find(ch => ch.n === scenes[key].chapter); if (scenes[key].chapter !== scenes[story.now].chapter || key === 'street') to(ch, key); else g.go(key); };
     function jumpTo() {
-      const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...parts(ch).map(([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));
+      const d = dialog('Jump to', make('div', { className: 'jump-list' }, ...chapters.flatMap(ch => [make('h3', { textContent: ch.name }), ...chapterList(ch, ([key, s]) => { const b = button(s.name, 'wide-button', () => { d.close(); to(ch, key); }); b.setAttribute('aria-current', key === story.now); return b; })])), button('Cancel', 'plain wide', () => d.close()));
       d.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'center' });
     }
     // The furthest part reached.
@@ -452,10 +461,11 @@ const PokemonStory = (() => {
       head();
       root.replaceChildren(make('div', { className: 'story-menu' }, make('div', { className: 'window story-who' }, art(story.hero), make('div', {}, make('strong', { textContent: nameOf(story.hero) }), make('small', { textContent: `\u00a5${story.money.toLocaleString('en-US')}` }), make('div', { className: 'faces-row' }, ...g.friends().slice(0, 8).map(id => art(id))))),
         button('Continue', 'main-button', () => g.go(last)), button(`Points: ${g.num('pnt').toLocaleString('en-US')}`, 'wide-button', () => g.shop().then(menu)), button('Write the dialogue', 'wide-button', allWords),
-        make('p', { className: 'mini-status', textContent: 'Under construction. Every scene can be opened for testing.' }),
-        ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...parts(ch).map(([key, s]) => button(s.name, 'wide-button', () => to(ch, key)))))),
+        make('p', { className: 'mini-status', textContent: 'Under construction' }),
+        ...chapters.map(ch => make('section', {}, make('h2', { textContent: ch.name }), make('div', { className: 'theme-list' }, ...chapterList(ch, ([key, s]) => button(s.name, 'wide-button', () => to(ch, key)))))),
         button('Start over', 'plain wide', () => { const d = dialog('Start over?', make('p', { textContent: 'You\u2019ll go back to the beginning. Your dialogue stays.' }), button('Start over', 'main-button', () => { d.close(); begin(); }), button('Cancel', 'plain wide', () => d.close())); })));
     }
+    if (/^test(off)?$/.test(part)) { try { if (part === 'test') localStorage.setItem(TEST, '1'); else localStorage.removeItem(TEST); } catch { /* then it stays as it was */ } toast(part === 'test' ? 'Every part is open in this browser.' : 'Parts are locked again.'); part = ''; }
     frame = requestAnimationFrame(loop);
     menu();
     // Back from the deck, to the part that was being played.
@@ -468,7 +478,8 @@ const PokemonStory = (() => {
     if (part === 'now' && story) g.go(latest());
     if (part === 'points' && story) g.shop().then(menu);
     if (level) part = 'floors';
-    if (scenes[part]) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
+    // Without a main character, or not that far yet, a link ends at the page before it.
+    if (scenes[part] && (story ? open_to(scenes[part]) : testing())) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
     return () => { live = false; token++; PokemonStory.still = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 

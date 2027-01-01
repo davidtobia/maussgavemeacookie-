@@ -82,15 +82,19 @@
 @media (min-width: 740px) and (max-height: 620px) { .journal-photo { height: 96px; } .journal-book { margin-block: .5rem; } }
 @media (prefers-reduced-motion: reduce) { .journal-book { animation: none; } }
 
-/* The welcome page: the story and the journal side by side, under the rest. */
-#welcome-text .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
-@media (min-width: 700px) and (min-height: 560px), (min-width: 560px) and (max-height: 520px) { #welcome-text > .pair, #welcome-text .pair { display: contents; } }
-@media (max-width: 699px) and (min-height: 521px) { #welcome .music { bottom: calc(22.6rem + env(safe-area-inset-bottom)); } }
-@media (max-width: 699px) and (max-height: 620px) { #welcome .music { bottom: calc(20.4rem + env(safe-area-inset-bottom)); } }
-/* One more choice there for someone new: the music button moves up by its height. */
-@media (max-width: 699px) and (min-height: 521px) { #welcome:has(#welcome-code:not([hidden])) .music { bottom: calc(22.6rem + 58px + .45rem + env(safe-area-inset-bottom)); } }
-@media (max-width: 699px) and (max-height: 620px) { #welcome:has(#welcome-code:not([hidden])) .music { bottom: calc(20.4rem + 52px + .45rem + env(safe-area-inset-bottom)); } }
-#welcome-text #welcome-code { --rim: var(--rim-blue, linear-gradient(#a8c4ee, #2c5cb0)); } #welcome-text #welcome-code::before { content: none; } #welcome-text #welcome-code[hidden] { display: none; }
+/* The welcome page: four choices, kept low so the battle shows. The pointer is on the journal. */
+#welcome-text #welcome-sort { --rim: var(--rim-blue, linear-gradient(#a8c4ee, #2c5cb0)); } #welcome-text #welcome-story { --rim: var(--rim-red); }
+#welcome-text button::before { content: none; }
+#welcome-text #welcome-journal::before { content: ''; flex: none; width: 14px; height: 20px; background: var(--ink); clip-path: polygon(0 0, 28% 0, 28% 10%, 42% 10%, 42% 20%, 56% 20%, 56% 30%, 70% 30%, 70% 40%, 100% 40%, 100% 60%, 70% 60%, 70% 70%, 56% 70%, 56% 80%, 42% 80%, 42% 90%, 28% 90%, 28% 100%, 0 100%); animation: point 1s steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) { #welcome-text #welcome-journal::before { animation: none; } }
+@media (max-width: 699px) and (min-height: 521px) {
+  #welcome-text > div { gap: .35rem; } #welcome-text > div > * { min-height: 52px; }
+  #welcome-text #welcome-more { justify-self: center; justify-content: center; min-height: 44px; padding: 0 1rem; border-width: 5px; font-size: 1.05rem; --rim: linear-gradient(#c4c8d4, #6c7288); }
+}
+@media (max-width: 699px) and (min-height: 521px) { #welcome .music { bottom: calc(1.4rem + env(safe-area-inset-bottom)); } }
+#welcome-text > div > * { font-weight: 400; }
+.welcome-box a.wide-button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.welcome-box .wide-button:has(small) { flex-direction: column; } .welcome-box .wide-button small { display: block; font-size: .8em; opacity: .85; }
 .journal .journal-book:focus-visible, .journal .journal-page:focus-visible { outline: none; }
 
 /* ---------- the way in from everywhere ---------- */
@@ -116,3 +120,6 @@
 #welcome-text #welcome-journal { --rim: var(--rim-gold); justify-content: space-between; } #welcome-journal strong { flex: none; } #welcome-journal small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 699px) and (min-height: 521px) { #welcome-text > div { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 699px) { #welcome-text .pair a { padding: 0 .3rem; font-size: clamp(.85rem, 4.2vw, 1.15rem); } }
+
+/* A chapter of the story that hasn't been reached. */
+.chapter-locked { display: flex; align-items: center; justify-content: center; gap: .6rem; grid-column: 1 / -1; margin: 0; padding: .7rem; border: 2px dashed rgb(128 140 180 / .6); border-radius: 10px; opacity: .8; } .chapter-locked svg { width: 18px; fill: currentColor; }
