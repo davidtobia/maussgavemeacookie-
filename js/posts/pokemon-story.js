@@ -4,7 +4,10 @@
    once it's final it goes in WORDS here. In the words, {me}, {neighbor} and {interviewer} turn into names. */
 const PokemonStory = (() => {
   const M = PokemonMinis, { make, button, dialog, toast, nameOf, art, any, mix } = M;
-  const WORDS = {};
+  const WORDS = {
+    'opening.boss1': ['Stupid people enjoying their \u201cday off.\u201d'], 'opening.boss2': ['I love when they give me their money,'], 'opening.boss3': ['but lately it\u2019s not enough.'],
+    'opening.boss4': ['Maybe one more night of fun before we all need to go back to work.'], 'opening.boss5': ['Happy New Year']
+  };
   const DRAFT = 'pokemon-story-words', BACK = 'pokemon-story-back';
   const slots = new Map(), scenes = {}, chapters = [], items = {};
   const draft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) || {}; } catch { return {}; } };

@@ -53,7 +53,7 @@ const PokemonMusic = (() => {
     }));
     const mark = () => [...list.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.song === (choice === 'off' ? 'off' : part ? instead || 'story' : choice)));
     mark();
-    const d = PokemonStore.dialog('Music', list, PokemonStore.button('Done', 'main-button', () => d.close()));
+    const d = PokemonStore.dialog('Music', list, PokemonStore.make('p', { className: 'hint', textContent: 'Voice: VOICEVOX:\u9752\u5c71\u9f8d\u661f' }), PokemonStore.button('Done', 'main-button', () => d.close()));
   }
   buttons.forEach(b => b.addEventListener('click', open));
   drawButtons();

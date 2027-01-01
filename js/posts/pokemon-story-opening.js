@@ -1,6 +1,6 @@
 /* Story, the opening: New Year's Eve in Tokyo, a man with Mentos in a very tall tower, and where one of them ends up. David directed every shot.
    SHOTS is the whole thing in order. Each has how long it lasts and what it draws; the ones with a cam are in the 3D city of pokemon-story-opening-city.js,
-   the rest are drawn flat, 600 high. Nobody says anything. */
+   the rest are drawn flat, 600 high. The man in the tower is in pokemon-story-opening-boss.js. He speaks Japanese and the English is along the bottom. */
 (() => {
   const S = PokemonStory, M = PokemonMinis, W3 = PokemonWorld, { hex, hold, smooth, hash, place } = W3, { plan, tower, truck, TOWER, lean, worker, shopper, kid, eater, collector, sign, kite } = S.openingCity;
   const SQUIRREL = 417, BIRD = 198, PETS = [25, 133, 58, 37, 39, 1, 7, 4, 50, 54, 175, 183], BUSY = [106, 65, 94, 68, 97, 110, 53, 24];
@@ -19,6 +19,15 @@
       n.buffer = b; f.type = kind; f.Q.value = q; tones.forEach((hz, i) => i ? f.frequency.linearRampToValueAtTime(hz, t + long * i / (tones.length - 1)) : f.frequency.setValueAtTime(hz, t));
       v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(loud, t + long * .12); v.gain.linearRampToValueAtTime(.0001, t + long); n.connect(f).connect(v).connect(x.destination); n.start(t);
     } catch { /* no sound */ }
+  }
+  // His lines, by what comes after "opening." in the words. Recorded ahead of time with VOICEVOX:青山龍星, which has to be credited: see Music.
+  const clips = {}; let talking = null;
+  const clip = name => clips[name] ||= fetch(`voice/${name}.mp3?v=1`).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => PokemonSound.wake().decodeAudioData(b)).catch(() => { delete clips[name]; });
+  const hush = () => { const was = talking; talking = null; try { was?.node?.stop(); } catch { /* it was over */ } };
+  async function say(key) {
+    hush(); if (muted()) return; const mine = talking = {}, from = performance.now(), b = await clip(key.split('.')[1]);
+    if (!b || talking !== mine || performance.now() - from > 700) return;
+    try { const x = PokemonSound.wake(), n = mine.node = x.createBufferSource(), v = x.createGain(); n.buffer = b; v.gain.value = 1; n.connect(v).connect(x.destination); n.start(); } catch { /* no sound */ }
   }
   const fizz = (long = 1.8, loud = .05) => noise(long, loud, [7000, 3600], 'highpass'), howl = () => noise(3.6, .3, [300, 760, 380, 900, 340], 'bandpass', 7), rush = (long = 1) => noise(long, .14, [300, 1500, 400]), smash = () => { noise(.7, .2, [5200, 2600], 'highpass'); M.sound('chime'); M.sound('punch'); };
 
@@ -40,108 +49,10 @@
     if (over > .01) for (const q of [-1, 1]) foam(k, Array.from({ length: Math.ceil(over * 9) }, (_, i) => [x + q * (w + 2 - i * .8), top + 2 + i * 11.4]), 9, t);
     k.line('rgba(255,255,255,.75)', 3, [x - w + 7, top + 8], [x - b + 5, y - 12]); k.line('rgba(235,246,255,.85)', 2.5, [x - w - 2, top], [x - b - 2, y + 2], [x + b + 2, y + 2], [x + w + 2, top]); c.strokeStyle = 'rgba(235,246,255,.9)'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(x, top, w + 2, 4.5, 0, 0, 7); c.stroke();
   }
-  // His hand, coming in from the left, with the fingers at x, y. flick: 0 to 1 as it lets go.
-  function hand(k, x, y, flick, holds) {
-    const { c } = k; c.save(); c.translate(x, y); c.rotate(-.1 - sin(flick * PI) * .5); c.scale(1.15, 1.15); const s = '#b8a89c', d = '#0c0a18';
-    k.poly('#05060b', [-334, -40], [-84, -35], [-84, 39], [-334, 76]); k.poly('#2c3048', [-330, -34], [-88, -30], [-88, 34], [-330, 70]); k.poly('#434866', [-330, -34], [-88, -30], [-88, -14], [-330, -12]); k.round('#e8e6e0', -96, -27, 24, 58, 5); k.round('#d8a838', -90, 12, 9, 9, 2);
-    for (const [w, col] of [[7, d], [0, s]]) { k.line(col, 30 + w, [-66, 2], [-46, 2]); k.line(col, 15 + w, [-46, -10], [-22, -18], [-3, -7]); k.line(col, 14 + w, [-46, 14], [-22, 19], [-3, 7]); k.line(col, 13 + w, [-48, -2], [-30, 6], [-26, 14]); }
-    k.line('#c0b0a4', 5, [-44, -14], [-23, -21]); k.oval('#d8ccc0', 0, -6, 5, 3.4); if (holds) mento(k, 5, 0, 11); c.restore();
-  }
-  // Him, as nothing but a dark shape, standing on y and s high.
-  function shape(k, x, y, s, color, { arm = 0, tie = 0 } = {}) {
-    const { c } = k; c.save(); c.translate(x, y); c.scale(s / 200, s / 200); k.poly(color, [-25, 0], [-22, -92], [22, -92], [25, 0], [5, 0], [0, -78], [-5, 0]); k.poly(color, [-44, -146], [-16, -161], [16, -161], [44, -146], [34, -76], [-34, -76]);
-    k.line(color, 14, [-38, -143], [-44, -112], [-18, -92]); if (arm) k.line(color, 13, [38, -143], [56, -138 - arm * 14], [84, -138 - arm * 18]); else k.line(color, 14, [38, -143], [44, -112], [18, -92]);
-    k.poly(color, [-7, -156], [-7, -170], [7, -170], [7, -156]); k.poly(color, [-16, -184], [-13, -200], [6, -205], [19, -197], [16, -176], [6, -163], [-6, -163], [-15, -174]); k.poly(color, [10, -203], [24, -202], [17, -190]); if (tie) k.poly('#a02830', [2, -156], [8, -154], [-30 - sin(tie * 11) * 9, -140 + cos(tie * 9) * 12], [-38 - sin(tie * 11) * 9, -150 + cos(tie * 9) * 12]); c.restore();
-  }
-  // His face, close. Everything above the mouth stays dark. smile 0 to 1, glint 0 to 1 on the glasses.
-  function face(k, smile, glint, t) {
-    const { c } = k; k.poly('#0a0b12', [-300, 330], [-250, 176], [-70, 118], [70, 118], [250, 176], [300, 330], [300, 700], [-300, 700]); k.poly('#d8d8d4', [-56, 122], [0, 200], [56, 122], [44, 96], [-44, 96]); k.poly('#7a1c26', [-15, 168], [15, 168], [40, 620], [-40, 620]); k.poly('#5e141d', [-17, 152], [17, 152], [13, 182], [-13, 182]);
-    const jaw = [[-98, -130], [-102, -10], [-84, 62], [-38, 116], [38, 116], [84, 62], [102, -10], [98, -130]]; k.poly('#06070c', ...jaw.map(([x, y]) => [x * 1.045, y * 1.03 + 1])); k.poly('#8a7f84', ...jaw); k.poly('#6f656e', [102, -10], [84, 62], [38, 116], [14, 116], [50, 60], [66, -10]);
-    k.line('#57505c', 4, [-58, 20], [-50, 44]); k.line('#57505c', 4, [58, 20], [50, 44]); k.line('#57505c', 4, [-9, 90], [9, 90]);
-    // The mouth: a flat line that curls up at both ends until there are teeth.
-    const w = 30 + smile * 26, up = smile * 24, low = 8 + smile * 15, y = 52, mouth = () => { c.moveTo(-w, y - up); c.quadraticCurveTo(0, y + 6 + smile * 3, w, y - up); c.quadraticCurveTo(0, y + 6 + low * 2.4 * smile, -w, y - up); };
-    if (smile > .06) { k.fill('#f4f0dc', mouth); c.save(); c.beginPath(); mouth(); c.clip(); for (let i = -5; i <= 5; i++) k.line('#a89c90', 2, [i * 10 + 5, y - 30], [i * 9 + 4, y + 46]); c.restore(); } c.strokeStyle = '#2a2028'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); if (smile > .06) { mouth(); } else { c.moveTo(-w, y); c.lineTo(w, y); } c.stroke(); k.line('#57505c', 4, [-w - 9, y - up - 8], [-w - 3, y - up + 5]); k.line('#57505c', 4, [w + 9, y - up - 8], [w + 3, y - up + 5]);
-    // The dark that covers the rest.
-    const g = c.createLinearGradient(0, -40, 0, 34); g.addColorStop(0, '#05060b'); g.addColorStop(.62, 'rgba(5,6,11,.97)'); g.addColorStop(1, 'rgba(5,6,11,0)'); c.fillStyle = g; c.fillRect(-108, -160, 216, 196); k.poly('#05060b', [-112, -60], [-116, -170], [-60, -214], [30, -226], [104, -196], [134, -214], [118, -150], [112, -60]);
-    if (glint > 0) { c.globalAlpha = glint; for (const q of [-1, 1]) k.poly('#f4f8ff', [q * 18, -14], [q * 72, -24], [q * 66, -14], [q * 20, -6]); k.glow(-44, -16, 60, '220,235,255', .5); k.glow(44, -16, 60, '220,235,255', .5); c.globalAlpha = 1; }
-  }
-  const dark = (k, x0, x1) => { wash(k, x0, x1, -700, 440, '#0d0e18', '#2a2436'); for (let i = 0; i < 14; i++) k.poly('rgba(255,190,110,.075)', [x0, -380 + i * 74], [x1, -520 + i * 74], [x1, -488 + i * 74], [x0, -348 + i * 74]); };
-
-  /* ---------- the table ---------- */
-  // Where each thing stands, and when its Mento leaves the hand, touches the table and gets there.
-  const SPOTS = [300, 660, 1080, 1520], OFF = .55, TOUCH = .95, IN = 1.45, REACH = 172;
-  const way = (t, x, top) => { const h = [x - REACH + 8, 300], b = [x - REACH * .46, 424]; if (t < OFF) return null; if (t < TOUCH) return arc(h, b, 46, part(t, OFF, TOUCH)); return arc(b, [x, top], 92, part(t, TOUCH, IN)); };
-  function table(k, W, t, at, n, kept) {
-    const x = SPOTS[n], { c } = k, zoom = n === 2 ? hold(W / 480, .57, 1.15) : hold(W / 440, .7, 1.3), close = ease(part(t, IN - .3, IN + .9)), shake = n === 3 && t > 1.9 ? sin(t * 50) * 3 * part(t, 1.9, 3) : 0;
-    const from = n ? SPOTS[n - 1] : x - 190, cx = lerp(lerp(from, x - 92, ease(part(t, 0, .5))), x - 12, close);
-    look(k, W, cx + shake, lerp(286, n === 2 ? 300 : 318, close), zoom * (1 + close * (n === 2 ? .06 : .24)), 0, () => {
-      dark(k, -500, 2300);
-      // His shadow on the wall, following along.
-      shape(k, cx - 120, 640, 640 + sin(t) * 4, 'rgba(4,4,10,.6)');
-      k.box('#3a2018', -600, 430, 3000, 400); k.box('#6a3c28', -600, 428, 3000, 13); k.box('rgba(255,200,140,.25)', -600, 428, 3000, 3);
-      // More Mentos, lined up in rows.
-      for (let j = 0; j < 5; j++) { const Y = 474 + j * 42 + j * j * 5, gap = 50 + j * 12; for (let X = Math.floor((cx - 700) / gap) * gap; X < cx + 700; X += gap) mento(k, X, Y, 8 + j * 1.9); }
-      // More glasses in a row behind, all exactly as far apart.
-      c.globalAlpha = .45; for (let i = 0; i < 24; i++) { const X = 20 + i * 84; if (Math.abs(X - 1080) > 180 && Math.abs(X - 1520) > 120 && X < 1500) glass(k, X, 424, t + i, { w: 19, h: 62 }); } c.globalAlpha = 1;
-      kept.forEach((draw, i) => draw(k, n === i ? t : n > i ? 99 : -1, SPOTS[i], t));
-      const p = way(t, x, [332, 332, 228, 196][n]); let show = p && t < IN ? p : null;
-      // The second one hits the rim and goes up again before it drops in.
-      if (n === 1 && p) { if (t >= IN && t < IN + .62) show = arc([x - 31, 331], [x + 3, 338], 74, part(t, IN, IN + .62)); else if (t < IN) show = t < TOUCH ? p : arc([x - REACH * .46, 424], [x - 31, 331], 92, part(t, TOUCH, IN)); }
-      if (show) mento(k, show[0], show[1], 11, t * 13);
-      hand(k, x - REACH - ease(part(t, IN, IN + .6)) * 190, 300, part(t, OFF - .16, OFF + .24), t < OFF);
-    });
-    at(OFF, () => M.sound('flick')); at(TOUCH, () => M.sound('boing'));
-  }
-  const fade = (t, up, down) => ease(part(t, 0, up)) * (1 - ease(part(t, down, down + 1)));
-  const KEPT = [
-    (k, t, x, now) => { const q = t - IN; glass(k, x, 430, now, { head: q > 0 ? fade(q, .7, 1.1) * .9 : 0 }); },
-    (k, t, x, now) => { const q = t - IN - .62, over = q > 0 ? ease(part(q, .35, 1)) : 0; if (over) { k.oval('#8a5638', x, 434, 74 * over, 9 * over); foam(k, Array.from({ length: 9 }, (_, i) => [x - 60 * over + i * 15 * over, 434]), 8 * over, now); } glass(k, x, 430, now, { head: q > 0 ? fade(q, .4, 1.7) * 1.25 : 0, over: over * (1 - ease(part(q, 1.9, 2.8)) * .75) }); },
-    volcano, globe];
-  // A model volcano with a glass in the top. The foam comes down both sides and takes the houses with it.
-  function volcano(k, t, x, now) {
-    const { c } = k, q = t - IN, run = q > .25 ? Math.min(1.12, (q - .25) * .44) : 0, slope = (s, u) => [x + s * (34 + 156 * u ** 1.12), 246 + 184 * u];
-    k.oval('rgba(0,0,0,.4)', x + 8, 432, 214, 12); k.round('#4f7a44', x - 214, 422, 428, 12, 6); glass(k, x, 312, now, { head: q > 0 ? 1.2 * part(q, 0, .3) : 0, w: 25, h: 74 });
-    k.poly('#5a3a2e', [x - 190, 430], [x - 122, 356], [x - 70, 292], [x - 36, 246], [x - 24, 254], [x - 8, 249], [x + 10, 255], [x + 24, 249], [x + 36, 246], [x + 72, 296], [x + 120, 352], [x + 190, 430]); k.poly('#7a5240', [x - 190, 430], [x - 122, 356], [x - 70, 292], [x - 36, 246], [x - 26, 253], [x - 44, 330], [x - 66, 430]); k.poly('#4a2e26', [x + 190, 430], [x + 120, 352], [x + 96, 326], [x + 104, 380], [x + 130, 430]);
-    for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, [a, b] = slope(s, .2 + i * .085); k.poly('#3f7a48', [a - s * 24, b + 18], [a - s * 31, b + 2], [a - s * 38, b + 18]); }
-    if (run) { for (const s of [-1, 1]) foam(k, Array.from({ length: Math.ceil(run * 17) }, (_, i) => { const u = i / 16, [a, b] = slope(s, Math.min(u, 1)); return [a + (u > 1 ? s * (u - 1) * 250 : 0) - s * 5, b - 2]; }), 15 + run * 3, now, 7); foam(k, Array.from({ length: 6 }, (_, i) => [x - 30 + i * 12, 243 - sin(now * 9 + i) * 3]), 13, now); for (let i = 0; i < 14; i++) { const p = (now * 1.1 + hash(i, 8)) % 1; if (q < 3) k.oval('#fffaf0', x + (hash(i, 5) - .5) * 130 * p, 240 - sin(p * PI) * (50 + hash(i, 6) * 60), 5, 5); } }
-    for (const s of [-1, 1]) for (const [i, u] of [.27, .5, .72, .93].entries()) {
-      const [a, b] = slope(s, u), hit = (u + .02) / .44 + .25, h = q - hit, color = ['#e8b0a0', '#a8c8e0', '#f0d890', '#c0e0b0'][i], roll = h > 0 ? h : 0, X = a + s * (Math.min(roll, 1.3) * 62 + 6), Y = Math.min(428, b + Math.min(roll, 1.3) * 78 - sin(hold(roll * 2.4, 0, PI)) * 26);
-      c.save(); c.translate(X, Y); c.rotate(h > 0 ? s * Math.min(roll * 3.6, 2.5 + i * .2) : 0); k.round('#1c1830', -15, -26, 30, 28, 2); k.box(color, -13, -24, 26, 24); k.poly('#1c1830', [-20, -23], [0, -44], [20, -23]); k.poly(['#c04030', '#4060a8'][i % 2], [-16, -25], [0, -40], [16, -25]); k.box('#fff4c0', -8, -18, 7, 8); k.box('#6a4430', 3, -15, 7, 15); c.restore();
-    }
-  }
-  const LAND = [[-60, -34, 30, 22], [-40, 6, 15, 30], [14, -38, 24, 17], [22, 8, 22, 32], [74, -30, 38, 26], [96, 26, 17, 13], [150, -36, 30, 20], [-110, 30, 20, 15]];
-  function globe(k, t, x, now) {
-    const { c } = k, q = t - IN, mad = q > .25 ? ease(part(q, .25, 1.4)) : 0, tip = .4 + sin(now * 31) * .17 * mad + sin(now * 7) * .2 * mad, R = 84, cy = 284, move = now * 12 + (q > .25 ? (q - .25) ** 2 * 120 : 0);
-    k.oval('rgba(0,0,0,.4)', x + 6, 432, 84, 9); k.poly('#8a5a2c', [x - 62, 430], [x + 62, 430], [x + 44, 412], [x - 44, 412]); k.box('#c9a23c', x - 6, 380, 12, 34);
-    c.save(); c.translate(x + sin(now * 43) * 3 * mad, cy); c.strokeStyle = '#c9a23c'; c.lineWidth = 8; c.beginPath(); c.arc(0, 0, R + 15, .4 - .2, PI - .2 + .4); c.stroke(); c.rotate(tip); k.line('#e8c860', 7, [0, -R - 16], [0, R + 18]); k.oval('#1c1830', 0, 0, R + 4, R + 4); c.beginPath(); c.arc(0, 0, R, 0, 7); c.clip(); wash(k, -R, R, -R, R, '#58b0e0', '#2f78b8');
-    for (const [a, b, w, h] of LAND) { const X = ((a + move + 200) % 290 + 290) % 290 - 145, s = Math.sqrt(Math.max(0, 1 - (X / 120) ** 2)); if (s > .1) { k.oval('#3f8a50', X * .84, b, w * s, h); k.oval('#6ab860', X * .84 - 2, b - 3, w * s * .82, h * .8); } }
-    for (const a of [-50, 0, 50]) { c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, a, Math.sqrt(R * R - a * a), 7, 0, 0, 7); c.stroke(); } k.oval('rgba(255,255,255,.3)', -32, -36, 22, 14); k.oval('#14121f', 0, -R + 9, 19, 8); c.restore();
-    if (mad) for (let i = 0; i < 6; i++) { const a = -2.7 + i * .47 + sin(now * 20) * .05, r = R + 32 + (now * 40 + i * 9) % 18; k.line('#ffe28c', 5, [x + cos(a) * r, cy + sin(a) * r], [x + cos(a) * (r + 17), cy + sin(a) * (r + 17)]); }
-  }
 
   /* ---------- high up in the tower ---------- */
   // The whole city, tiny, outside a wall of glass.
   function view(k, x0, x1, y, t) { wash(k, x0, x1, -900, y, '#2f6cb0', '#5a9ad8', '#cfe2ee'); for (let j = 0; j < 4; j++) for (let x = x0; x < x1; x += 19 - j * 2) { const n = hash(x, j), h = (10 + n * 30) * (1 + j * .35); k.box(['#a8b8cc', '#8fa0b8', '#76889f', '#5c6c84'][j], x, y - 46 + j * 24 - h, 17 - j, h + 60); } k.box('#5c6c84', x0, y + 30, x1 - x0, 500); k.poly('#b8c0dc', [x0 + 90, y - 62], [x0 + 190, y - 122], [x0 + 216, y - 122], [x0 + 330, y - 62]); k.poly('#fff', [x0 + 163, y - 106], [x0 + 190, y - 122], [x0 + 216, y - 122], [x0 + 243, y - 106], [x0 + 218, y - 110], [x0 + 200, y - 102]); }
-  function office(k, W, t) {
-    look(k, W, 0, 290 - t * 4, hold(W / 560, .74, 1.1) * (1 + t * .06), sin(t * 1.25) * .045, () => {
-      view(k, -800, 800, 440, t); for (let x = -780; x <= 800; x += 195) k.box('#12131e', x - 7, -300, 14, 790); k.box('#12131e', -900, 120, 1800, 10); k.box('#12131e', -900, 476, 1800, 20); k.box('#1a1a28', -900, 490, 1800, 500); k.poly('rgba(200,220,240,.13)', [-170, 496], [170, 496], [330, 900], [-330, 900]);
-      shape(k, 0, 560, 390, '#07080f');
-      // A lamp hanging from the ceiling shows which way is down.
-      const a = -sin(t * 1.25) * .1; k.line('#12131e', 4, [150, -300], [150 + sin(a) * 430, 120]); k.poly('#12131e', [126 + sin(a) * 430, 146], [174 + sin(a) * 430, 146], [162 + sin(a) * 430, 116], [138 + sin(a) * 430, 116]);
-    });
-    k.vignette('4,4,12', .55);
-  }
-  // From the side: him at the left, the window at the right.
-  function sill(k, W, t, open, arm, thrown) {
-    look(k, W, 60, 300, hold(W / 470, .72, 1.15), sin(t * 1.25) * .03, () => {
-      k.box('#171824', -900, -400, 1000, 1200); dark(k, -900, 100); view(k, 108, 1100, 470, t); k.box('#171824', -900, 520, 1000, 500); k.box('#0c0d16', 84, 430, 30, 500); k.box('#0c0d16', 84, -400, 30, 520);
-      // The pane slides up and the wind comes in.
-      const y = 120 - open * 250; k.box('rgba(190,220,240,.4)', 94, y, 10, 312); k.box('#3a3c50', 90, y + 300, 18, 14); k.box('#3a3c50', 90, y, 18, 10);
-      if (open > .1) { for (let i = 0; i < 13; i++) { const q = (t * 1.9 + hash(i, 1)) % 1, yy = 130 + hash(i, 2) * 300, x = 420 - q * 900; k.line(`rgba(255,255,255,${.6 * open * (1 - Math.abs(q - .5) * 1.4)})`, 3, [x, yy], [x + 60, yy - 5], [x + 110, yy + 3]); } for (let i = 0; i < 9; i++) { const q = (t * .8 + hash(i, 5)) % 1, { c } = k; c.save(); c.translate(40 - q * 620, 470 - sin(q * 4 + i) * 190 * open - 60); c.rotate(t * 5 + i); c.scale(1, cos(t * 9 + i)); k.box('#d8d4c8', -15, -20, 30, 40); c.restore(); } }
-      const reach = Math.max(arm, open < 1 && open > 0 ? .7 : 0); shape(k, -20, 560, 420, '#06070d', { arm: reach, tie: open > .1 ? t : 0 });
-      if (thrown > 0) { const [x, yy] = arc([156, 240], [460, 600], 90, thrown); mento(k, x, yy, 10, t * 14); } else if (arm) mento(k, 158, 250 - arm * 36, 9);
-    });
-  }
 
   /* ---------- the man with the shopping ---------- */
   function street(k, W, t) {
@@ -269,7 +180,8 @@
   const POLE = [-12.6, 132], LEAP = .95, CAUGHT = 1.72;
 
   S.scene('opening', { chapter: 1, step: -1, name: 'The opening', async run(g) {
-    const people = everyone(g), world = W3.open(g.root, plan), bits = [], kept = KEPT; g.see = true; g.leave = () => { world?.close(); };
+    const people = everyone(g), world = W3.open(g.root, plan), bits = [], boss = S.openingBoss({ wash, look, mento, foam, glass, view, noise, fizz, howl, rush, ease, part, lerp, arc }, g); g.see = true; g.leave = () => { world?.close(); hush(); };
+    if (!muted()) for (const s of boss.before) if (s.line) clip(s.line[0].split('.')[1]);
     g.tools = null;
     const skip = M.button('Skip', 'small-button skip-scene', () => g.go('home')); g.layer.append(skip);
     const squirrel = () => g.ready({ id: SQUIRREL }), bird = () => g.ready({ id: BIRD });
@@ -278,15 +190,8 @@
     const SHOTS = [
       // Over the park and the shopping street to Shibuya, then up the tower.
       { len: 19, music: 'commute', cam(k, t, dt) { const [from, at] = ride(FLY, t); plan.fog = [lerp(190, 700, part(t, 12, 14)), lerp(620, 1500, part(t, 12, 14))]; people.draw(world, t, from[2], t > 14 ? 90 : 130); people.signs(world, k, from[2], false); model.tower(t); cam(dt, from, at); }, at: [[13.2, () => rush(1.6)], [17, () => M.sound('gong')]] },
-      { len: 3.6, music: 'interview', draw(k, t) { office(k, g.W, t); } },
-      { len: 2.7, draw(k, t) { k.box('#14141f', 0, 0, g.W, 600); look(k, g.W, 0, 20 - t * 5, hold(g.W / 330, .8, 1.5) * (1 + t * .05), sin(t * 1.25 + 1) * .03, () => { view(k, -900, 900, 420, t); k.box('rgba(10,11,20,.5)', -900, -600, 1800, 1500); face(k, 0, Math.max(0, sin(part(t, .9, 1.9) * PI)), t); }); k.vignette('4,4,12', .6); }, at: [[1, () => M.sound('chime')]] },
-      { len: 3.5, music: 'office', draw(k, t, dt, at) { table(k, g.W, t, at, 0, kept); }, at: [[IN, () => { M.sound('glug'); fizz(1.6); }]] },
-      { len: 4.9, draw(k, t, dt, at) { table(k, g.W, t, at, 1, kept); }, at: [[IN, () => M.sound('chime')], [IN + .62, () => { M.sound('glug'); fizz(2.6, .07); }]] },
-      { len: 5.4, draw(k, t, dt, at) { table(k, g.W, t, at, 2, kept); }, at: [[IN, () => { M.sound('glug'); fizz(3.6, .09); }], [IN + .4, () => M.sound('rumble')], ...[.27, .5, .72, .93].map(u => [IN + (u + .02) / .44 + .25, () => M.sound('punch')])] },
-      { len: 4.5, draw(k, t, dt, at) { table(k, g.W, t, at, 3, kept); }, at: [[IN, () => M.sound('clunk')], [IN + .4, () => M.sound('rumble')], [IN + 1.1, () => M.sound('zap')], [IN + 1.7, () => M.sound('zap')]] },
-      { len: 2.7, music: 'interview', draw(k, t) { sill(k, g.W, t, ease(part(t, .5, 1)), 0, 0); }, at: [[.5, () => { M.sound('clunk'); howl(); }]] },
-      { len: 2.9, draw(k, t) { k.box('#14141f', 0, 0, g.W, 600); look(k, g.W, 0, 42, hold(g.W / 300, .9, 1.75) * (1 + t * .05), 0, () => { dark(k, -900, 900); k.box('#1a1624', -900, 420, 1800, 400); face(k, ease(part(t, .7, 1.9)), 0, t); for (let i = 0; i < 9; i++) { const q = (t * 1.7 + hash(i, 1)) % 1; k.line(`rgba(255,255,255,${.35 * (1 - q)})`, 3, [300 - q * 700, -140 + hash(i, 2) * 380], [360 - q * 700, -146 + hash(i, 2) * 380]); } }); k.vignette('4,4,12', .6); }, at: [[.8, () => M.sound('gong')]] },
-      { len: 1.25, draw(k, t) { sill(k, g.W, t + 3, 1, ease(part(t, 0, .35)), part(t, .45, 1.2)); }, at: [[.45, () => { M.sound('flick'); howl(); }]] },
+      // The man up there. His shots are in pokemon-story-opening-boss.js; the one through the glass has the street behind it.
+      ...boss.before.map(o => o.glass ? { ...o, cam(k, t, dt, early) { if (!early) o.mirror(k, t); plan.fog = [190, 620]; people.draw(world, t, -62, 130); cam(dt, [lerp(-4, 4, t / o.len), 40, -50], [0, 0, 4], { wide: .95 }); if (!early) o.glass(k, t); } } : o),
       // Down the side of the tower, a bounce, and onto somebody's back.
       { len: 4.3, music: 'chase', cam(k, t, dt) { const q = part(t, 0, 3), a = [30, 396, 196], b = [1.5, .3, 68], drop_ = q * q * .55 + q * .45, p = t < 3 ? [lerp(a[0], b[0], q), lerp(a[1], b[1], drop_), lerp(a[2], b[2], q)] : arc3(b, [0, 2, 75], 7.5, part(t, 3, 3.85)), on = t > 3.85; if (on) { p[2] = 75 + (t - 3.85) * 22; p[1] = 2.1 + Math.abs(sin(t * 16)) * .5; }
         plan.fog = [500, 1400]; model.tower(t); people.draw(world, t, 50, 90, (x, z) => z < 82 && Math.abs(x) < 9); if (t > 2.6) { const Z = on ? p[2] : 75, y = on ? Math.abs(sin(t * 16)) * .5 : 0; world.shadow(0, .1, Z, .9); world.mon(squirrel(), 0, y, Z, 2.1, { flip: true }); }
@@ -313,18 +218,22 @@
       { len: 5.6, draw(k, t, dt, at) { bedroom(g, k, g.W, t, at, bits, dt); } }
     ];
     function ridden(p) { world.add(model.truck, place(p.x, 0, p.z, p.yaw)); const { man } = stand(p); world.shadow(p.x, .12, p.z, 5, .8); world.mon(collector('back'), man[0], 1.1, man[1], 5, { lean: -p.yaw * .1, front: .6 }); }
+    // What's being said: the voice, and the English along the bottom for as long as its shot lasts.
+    const under = M.make('p', { className: 'cine-line', hidden: true }); g.layer.append(under);
+    let said = '';
+    function speak(s, now) { const on = s.line && now >= s.line[1], text = on ? g.words(s.line[0], '') : ''; if (text === said) return; said = text; under.textContent = text; under.hidden = !text; if (text) say(s.line[0]); }
     const list = world ? SHOTS : SHOTS.filter(s => s.draw); let n = -1, t = 0, past = 0;
-    await Promise.race([Promise.all([...people.looks, { id: SQUIRREL }, { id: BIRD }, { id: g.hero, outfit: 'pajamas', color: 'blue' }].map(w => g.look(w))), g.wait(3000)]);
+    await Promise.race([Promise.all([...people.looks, ...boss.looks, { id: SQUIRREL }, { id: BIRD }, { id: g.hero, outfit: 'pajamas', color: 'blue' }].map(w => g.look(w))), g.wait(3000)]);
     // For trying one shot by itself.
     S.openingAt = (i, at) => { n = i; t = past = at; bits.length = 0; if (list[i].music) PokemonMusic.scene(list[i].music); };
     function next() { n++; t = past = 0; const s = list[n]; if (!s) return g.go('home'); if (s.music) PokemonMusic.scene(s.music, list.slice(n + 1).find(o => o.music)?.music); }
     next();
     g.stage((k, _, dt) => {
       let s = list[n]; t += dt; if (t >= s.len) { next(); s = list[n]; if (!s) return; }
-      const from = past, at = (when, f) => { if (when > from - 1e-6 && when <= t && dt) f(); }; past = t + 1e-6; s.at?.forEach(a => at(...a));
+      const from = past, at = (when, f) => { if (when > from - 1e-6 && when <= t && dt) f(); }; past = t + 1e-6; s.at?.forEach(a => at(...a)); speak(s, t);
       if (s.cam) { k.c.clearRect(-5, -5, g.W + 10, 610); s.cam(k, t, dt); }
       // What's next in the city gets built while the last flat shot is up.
-      else { s.draw(k, t, dt, at); const after = list[n + 1]; if (after?.cam && s.len - t < .9) { const signs = k.signs; k.signs = []; after.cam(k, 0, 0); k.signs = signs; } }
+      else { s.draw(k, t, dt, at); const after = list[n + 1]; if (after?.cam && s.len - t < .9) { const signs = k.signs; k.signs = []; after.cam(k, 0, 0, true); k.signs = signs; } }
       const edge = Math.min(t / .18, n === list.length - 1 ? (s.len - t) / .4 : 1); if (n === 0 ? t < 1 : edge < 1 && n === list.length - 1) k.box(`rgba(12,12,20,${1 - (n === 0 ? t : hold(edge, 0, 1))})`, 0, -5, g.W, 612);
     });
   } });
