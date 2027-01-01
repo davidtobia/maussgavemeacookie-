@@ -155,7 +155,7 @@
     }
 
     /* ---------- the window opens ---------- */
-    const BANG = 5.35;
+    const BANG = 2.05;
     // From the side. The globe is behind him on the table, and he doesn't turn around. boom: when it goes off, if it does.
     function sill(k, t, { open = 1, arm = 0, thrown = 0, boom = 99, gone = false, push = 0 }) {
       const W = g.W, b = t - boom, { c } = k, kick = b > 0 ? Math.max(0, 1 - b * 1.6) * 9 : 0; look(k, W, (W < 400 && !gone ? 4 : 52) + sin(t * 71) * kick, 322 + cos(t * 63) * kick, hold(W / 440, .73, 1.12) * (1 + push * (W < 400 ? .02 : .1)), sin(t * 1.25) * .03, () => {
@@ -184,6 +184,8 @@
     const ruin = (k, t) => { const W = g.W, q = ease(part(t, .1, 2.1)); k.box('#0d0e18', 0, 0, W, 600); look(k, W, lerp(0, -3, q), lerp(300, 262, q), hold(W / 300, .95, 1.6) * lerp(1, 1.75, q), 0, () => { beam(k, -900, 900, -500, 700); k.box('#0a0b14', -900, 426, 1800, 600); k.box('#6e3c2a', -900, 430, 1800, 15); k.box('#c87c50', -900, 430, 1800, 4); k.glow(0, 260, 240, '255,140,60', .28); globe(k, 0, 430, t + .4, { hole: true, spin: 98 }); for (let i = 0; i < 12; i++) { const X = (hash(i, 1) - .5) * 330, Y = 434 - hash(i, 2) * 5; k.poly(['#6cc060', '#3a8fd0', '#d8d0b8'][i % 3], [X - 9, Y], [X + 2, Y - 11], [X + 10, Y]); } }); k.vignette('3,3,10', .5); };
 
     /* ---------- his shots, in order ---------- */
+    // David took one line out for now, and it may come back later in the story. voice/miss.mp3 and voice/never.mp3 are still there:
+    // "I will make them miss a life" "and version of themselves that never existed."
     const at1 = 3.02, LAND2 = 1.6;
     return { looks: [{ id: PET }], before: [
       { len: 4.5, music: 'interview', line: ['opening.boss1', .7], draw(k, t) { office(k, t, ease(part(t, .4, 4.4))); }, at: [[2, () => { M.sound('clunk'); M.sound('chime'); }]] },
@@ -200,8 +202,8 @@
       { len: 5.5, line: ['opening.boss4', .4], draw(k, t) { close(k, t + 5, { smile: .2 + ease(part(t, .3, 2.4)) * .56, gleam: Math.max(0, sin(part(t, 4, 4.9) * PI)) * .9 }, { near: 1.05 + t * .035, y: 32 }); }, at: [[4.2, () => M.sound('chime')]] },
       { len: 4.75, line: ['opening.eyes', 1.6], draw(k, t) { toss(k, t, third, 1, 2); }, at: [[0, () => M.sound('flick')], [.42, () => M.sound('boing')], [1, () => { M.sound('glug'); fizz(3.6, .08); }], [1.3, () => M.sound('rumble')], ...[.27, .5, .72, .93].map(u => [1 + u / .5 + .19, () => M.sound('clunk')])] },
       { len: 4, line: ['opening.drain', .2], draw: edge, at: [[0, () => fizz(3, .03)], [OUT, () => M.sound('tick')]] },
-      { len: 2.3, line: ['opening.miss', 1], draw(k, t) { toss(k, t, fourth, .92, 3); }, at: [[0, () => M.sound('flick')], [.4, () => M.sound('boing')], [.92, () => { M.sound('clunk'); noise(4, .06, [2600, 5200, 7000], 'highpass'); }]] },
-      { len: 6.7, lines: [['opening.miss', -9], ['opening.never', 2.35]], draw(k, t) { sill(k, t, { open: ease(part(t, .5, 1.3)), boom: BANG, push: ease(part(t, 0, BANG)) }); }, at: [[.5, () => { M.sound('clunk'); howl(); }], [2.4, () => noise(3, .08, [4200, 9000], 'highpass')], [3.6, howl], [BANG, () => { M.sound('boom'); M.sound('punch'); }]] },
+      { len: 1.85, draw(k, t) { toss(k, t, fourth, .92, 3); }, at: [[0, () => M.sound('flick')], [.4, () => M.sound('boing')], [.92, () => { M.sound('clunk'); noise(3, .08, [2600, 5200, 8200], 'highpass'); }]] },
+      { len: 3.4, draw(k, t) { sill(k, t, { open: ease(part(t, .35, .95)), boom: BANG, push: ease(part(t, 0, BANG)) }); }, at: [[.35, () => { M.sound('clunk'); howl(); }], [.5, () => noise(1.6, .08, [4200, 9000], 'highpass')], [BANG, () => { M.sound('boom'); M.sound('punch'); }]] },
       { len: 2.3, draw(k, t) { ruin(k, t); }, at: [[.2, () => fizz(2, .04)]] },
       { len: 2.1, line: ['opening.boss5', .5], draw(k, t) { close(k, t + 9, { smile: .7 + ease(part(t, .1, .9)) * .3, wind: 1, gleam: Math.max(0, sin(part(t, .9, 1.9) * PI)) * .8 }, { near: 1.1 + t * .05, y: 36 }); }, at: [[0, howl], [.9, () => M.sound('gong')]] },
       { len: 1.45, line: ['opening.boss5', -9], draw(k, t) { sill(k, t + 4, { arm: ease(part(t, 0, .25)), thrown: part(t, .5, 1.45), gone: true }); }, at: [[.5, () => { M.sound('flick'); noise(.3, .18, [2400, 700]); }]] }
