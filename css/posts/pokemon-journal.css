@@ -100,7 +100,7 @@
 /* In the story, under the menu button. Not while a training or a ride is on: there it's the first thing in the menu. */
 .story-journal { position: absolute; z-index: 4; right: .5rem; top: calc(.4rem + 54px); width: 46px; height: 46px; padding: 0; border: 0; border-radius: 12px; background: var(--gloss), #e04848; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .28); color: #fff; }
 .story-journal:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-.held ~ .story-journal { display: none; }
+.held ~ .story-journal, .game-story:has(.race-card) .story-journal { display: none; }
 /* Something's done. */
 .journal-banner { position: fixed; z-index: 20; top: calc(3.9rem + env(safe-area-inset-top)); left: 50%; display: flex; align-items: center; gap: .6rem; width: max-content; max-width: min(94vw, 26rem); min-height: 54px; padding: .3rem .7rem; border: 3px solid #4a1418; border-radius: 13px; background: #fff9e8; box-shadow: 0 5px 12px rgb(10 14 34 / .45); color: #30303c; text-align: left; transform: translateX(var(--x, -50%)); animation: journal-drop .35s cubic-bezier(.2, 1.3, .4, 1); }
 @keyframes journal-drop { from { transform: translate(var(--x, -50%), -80px); opacity: 0; } }
