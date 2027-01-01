@@ -62,6 +62,9 @@
 .pocket { position: relative; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 2px solid rgb(255 255 255 / .45); border-radius: 11px; background: rgb(24 28 48 / .62); cursor: pointer; } .pocket:disabled { cursor: default; border-color: rgb(255 255 255 / .22); background: rgb(24 28 48 / .36); } .pocket canvas { width: 40px; height: 40px; } .pocket.held { border-color: #fff; background: #3f78d0; } .pocket.new { animation: pocket .5s ease-out 2; } @keyframes pocket { 40% { transform: scale(1.35); } }
 .pocket i { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .3); } .pocket i b { display: block; height: 100%; border-radius: 2px; background: #7fe0a0; }
 .pocket-name { position: absolute; left: 0; top: 52px; padding: .1rem .5rem; border-radius: 8px; background: rgb(24 28 48 / .8); color: #fff; font-size: 1rem; white-space: nowrap; pointer-events: none; }
+.tasks { position: absolute; left: .4rem; top: calc(3rem + 54px); max-width: min(19rem, 74vw); margin: 0; padding: .3rem .7rem .35rem .5rem; border-radius: 11px; background: rgb(24 28 48 / .78); color: #fff; font-size: 1rem; line-height: 1.25; list-style: none; pointer-events: none; opacity: 0; transition: opacity .4s; } .tasks.on { opacity: 1; } .tasks li { position: relative; padding-left: 1.5rem; } .tasks li + li { margin-top: .25rem; } .tasks li::before { content: ''; position: absolute; left: 0; top: .12rem; width: .8rem; height: .8rem; border: 2px solid #fff; border-radius: 4px; } .tasks li.done { opacity: .75; } .tasks li.done::before { background: #58c070; } .tasks li.done::after { content: ''; position: absolute; left: .32rem; top: .22rem; width: .25rem; height: .5rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+.story-hud:has(.stock) + .story-layer .tasks { top: calc(5.5rem + 54px); } .pockets:has(.pocket-name:not([hidden])) ~ .tasks { opacity: 0; }
+.story-layer:has(.talk, .ask-story, .race-card) .tasks, .held .tasks { display: none; }
 .story-layer:has(.talk, .ask-story, .race-card) .pockets, .held .pockets { display: none; }
 .flat-pad .run-button:first-child { visibility: visible !important; transform: none !important; opacity: .82; width: 84px !important; height: 84px !important; } .flat-pad .run-button:first-child.down { transform: scale(.93) !important; opacity: 1; } .flat-pad .run-button:nth-child(3) { width: 74px !important; height: 74px !important; animation: none !important; } .flat-pad.off, .held .flat-pad { display: none; }
 @media (max-width: 350px) { .pocket { width: 42px; height: 42px; } } @media (max-height: 460px) { .pockets { top: 2.9rem; } }`;
@@ -88,7 +91,7 @@
   const STEP = 1.5, G = 32, TALL = 2.7;
   const stretch = (m, y) => { for (const i of [4, 5, 6]) m[i] *= y; return m; }, ZERO = place(0, 0, 0);
   /* o: { sky, ground, edge: [x0, x1, z0, z1], top: the ceiling, solids, bags, wet, loose: things to kick, zones: [x0, x1, z0, z1, which way to look, up],
-       start: { d, y, z, yaw, near, drip }, aim(): what to do now, hint: show how to walk, spots(E), build(world, W), draw(E, t, dt), step(E, dt) }
+       start: { d, y, z, yaw, near, drip }, aim(): what to do now, tasks(): a list of [what, done] shown with it, hint: show how to walk, spots(E), build(world, W), draw(E, t, dt), step(E, dt) }
      solids: boxes { x0, x1, z0, z1, y0, y1, soft, on() }. bags: round hills { x, z, r, h, y0, soft }.
      spots: { name, at, r, on(), next(), dot, look: [camera, what it looks at], run() }. name can be a getter. */
   function explore(g, o) {
@@ -98,7 +101,8 @@
     Object.assign(b, { d: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: 1, ground: true, sq: 0, sv: 0, step: 0, air: 0, drip: 0 }, o.start); b.shown = b.y;
     let busy = 0, near = null, jump = 0, walked = 0, goTo = null, focus = null, zoom = o.start.near ? 0 : .35, kicked = 0, steps = 0, spare = null, told = 0, idle = 0, need = null;
     const cam = { yaw: o.start.yaw || 0, up: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, set: false };
-    const goals = () => { told = 6; g.goal(o.aim()); };
+    const goals = () => { told = 6; g.goal(o.aim()); if (tasks) tasks.replaceChildren(...o.tasks().map(([text, done]) => M.make('li', { className: done ? 'done' : '', textContent: text }))); };
+    const tasks = o.tasks && M.make('ul', { className: 'tasks' });
     const E = { g, A, world, R, b, cam, items, goals, all, under, push, W(name, make) { R[name] = made(world, make); }, add(n, m = ZERO, alpha = 1) { if (R[n].m) world.add(R[n].m, m, null, alpha); if (R[n].o && alpha >= 1) world.add(R[n].o, m, null, 1, true); }, use, leap: () => { jump = .18; }, need(key) { need = { key, t: 1.8 }; M.sound('bad'); }, get near() { return near; }, get busy() { return busy; }, get focus() { return focus; }, async busily(run) { busy++; near = null; label(); await run(); busy--; idle = 0; told = 6; label(); } };
 
     /* standing and bumping */
@@ -215,12 +219,12 @@
       if (need && s) { need.t -= dt; const x = s[0] * g.W, y = s[1] * 600 - size - 26 + sin(t * 30) * max(0, need.t - 1.4) * 8; c.globalAlpha = hold(need.t * 3, 0, 1); k.round('#262236', x - 35, y - 37, 70, 70, 18); k.round('#fff', x - 31, y - 33, 62, 62, 15); k.poly('#fff', [x - 9, y + 27], [x + 9, y + 27], [x, y + 41]); c.save(); c.translate(x, y - 2); c.globalAlpha *= .5; S.items[need.key].draw(k, g, 0); c.restore(); k.text('?', x + 20, y + 14, 30, '#e0483a', '#fff'); c.globalAlpha = 1; if (need.t <= 0) need = null; }
       if (walked < 1.2 && !busy && t > 1 && o.hint) { c.globalAlpha = hold(1.2 - walked, 0, 1); k.text(keyed ? 'Arrow keys to walk' : 'Slide to walk', g.W / 2, 440, 24); c.globalAlpha = 1; }
     }
-    o.build(world, E.W, R); const spots = E.spots = o.spots(E); bag.draw(); label(); goals();
+    if (tasks) bag.el.after(tasks); o.build(world, E.W, R); const spots = E.spots = o.spots(E); bag.draw(); label(); goals();
     g.stage((k, t, dt) => {
       if (dt > 0) for (let left = dt; left > .0001; left -= .017) { const d = min(.017, left); o.step?.(E, d); move(d); roll(d); }
       const was = near, name = near?.name; near = busy ? null : spots.filter(s => (!s.on || s.on()) && abs(b.y - s.at[1]) < 2.8 && hypot(b.d - s.at[0], b.z - s.at[2]) < s.r).sort((p, q) => hypot(b.d - p.at[0], b.z - p.at[2]) - hypot(b.d - q.at[0], b.z - q.at[2]))[0] || null; if (was !== near || near && near.name !== word(useB).textContent) label();
       bag.tick(dt); if (!busy) g.live(dt); if (told > 0 && !busy && (told -= dt) <= 0) g.goal(''); if (idle > 14) { idle = 0; goals(); }
-      look(dt); show(k, t, dt);
+      tasks?.classList.toggle('on', told > 0 && !busy); look(dt); show(k, t, dt);
     }, hands);
     S.course.now = { kind: o.kind, g, b, pad, cam, world, items, SPOTS: spots, T, use, bag, under, jump: E.leap, get near() { return near; }, get busy() { return busy; } };
     return E;

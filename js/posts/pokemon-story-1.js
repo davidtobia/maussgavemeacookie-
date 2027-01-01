@@ -78,6 +78,8 @@
   }
   S.home = home;
   // What happens in the flat, however it's drawn: here, or in 3D in pokemon-story-home.js. goals() runs when what to do next changes.
+  // What to do today, shown as a short list. The landlord stays on it until they're out of the building.
+  S.tasks = g => [['Figure out what you\u2019re supposed to do today', g.has('read')], ['Avoid your landlord', false]];
   S.homeBeats = (g, goals) => {
     async function closet() {
       if (g.has('fitted')) return g.say('home.ready', g.hero);
@@ -146,7 +148,7 @@
       ] });
     g.ironing = () => { if (!g.has('ironed') && place.x > 540 && place.x < 760) place.busy(closet); };
     g.tryOn = () => place.busy(closet);
-    if (!g.has('awake')) await place.busy(async () => { await g.wait(500); await g.say('home.wake', g.hero); g.flag('awake'); });
+    if (!g.has('awake')) await place.busy(async () => { await g.wait(500); await g.say('home.wake'); g.flag('awake'); });
   } });
 
   // Rub until every wrinkle is gone.

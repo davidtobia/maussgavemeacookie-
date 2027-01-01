@@ -15,6 +15,7 @@
     { id: 'futon', x0: -20.5, x1: -7, z0: 3, z1: 25, y1: 1.6 }, { x0: -21, x1: -7.8, z0: 3.4, z1: 17.8, y1: 2.75, soft: .3 }, { id: 'pillow', x0: -18, x1: -9.6, z0: 20, z1: 24.6, y1: 3, soft: .5 },
     { x0: -6.4, x1: -2.6, z0: 28, z1: 32, y1: 2.6 }, { x0: -6.2, x1: -2.4, z0: 32.4, z1: 36.4, y1: 5.1 },
     { id: 'table', x0: -2, x1: 12.5, z0: 22, z1: 35, y0: 6.2, y1: TABLE }, ...[[-1, 23], [11.5, 23], [-1, 34], [11.5, 34]].map(([x, z]) => ({ x0: x - .9, x1: x + .9, z0: z - .9, z1: z + .9, y1: 6.3 })),
+    { id: 'clock', x0: -15, x1: -10.2, z0: 25.7, z1: 28.5, y1: 3.2 },
     { id: 'chest', x0: -24, x1: -16, z0: 38.5, z1: 50, y1: 5 }, { id: 'sill', x0: -13, x1: 7, z0: 47.4, z1: 50, y1: 8 },
     { id: 'counter', x0: 10, x1: 24, z0: 42.6, z1: 50, y1: 9 }, { id: 'sponge', x0: 11, x1: 14.2, z0: 43.4, z1: 45.6, y0: 9, y1: 10.2, soft: 1 }, { x0: 19.9, x1: 22.1, z0: 46.9, z1: 49.1, y0: 17, y1: 19.9 }, { id: 'shelf', x0: 10, x1: 24, z0: 46.4, z1: 50, y0: 16.4, y1: 17 },
     { x0: 16, x1: 24, z0: 26, z1: 38, y1: 30 }, { x0: 16, x1: 24, z0: 11.2, z1: 12, y1: 30 },
@@ -85,6 +86,10 @@
     W('orange', b => { b.puff(0, 0, 0, 1, .9, 1, hex('#f49a2c'), { pow: 1, line: .07 }); b.box(.1, .8, 0, .5, .1, .3, H.green, { line: .04 }); });
     W('tv', b => { b.box(21.8, 0, 6.3, 4.6, 1.4, 7.2, H.wood2); b.box(21.9, 1.4, 6.3, 4.2, 6.2, 6.6, hex('#5a5470'), { line: .12 }); b.box(19.8, 2, 5.7, .3, 5, 4.6, H.ink, { line: 0 }); for (const y of [5.6, 4.2]) b.lathe(19.8, y, 8.9, [[.42, -.3], [.42, .1]], H.gold, { axis: 'x', n: 8, line: .05 }); for (let i = 0; i < 4; i++) b.box(19.75, 2.2 + i * .35, 8.9, .1, .14, .9, H.ink, { line: 0 }); for (const q of [-1, 1]) b.box(22, 7.6, 6.3, .14, 3.6, .14, H.steel, { a: PI / 2, tip: q * .5, line: .05 }); });
     R.tube = { m: world.model(() => {}) };
+    // The alarm clock on a crate by the pillow. Its numbers flash, like they do when the power has been out.
+    W('clock', b => { b.box(-12.6, 0, 27.1, 4.8, 3.2, 2.8, H.wood2, { top: H.wood }); for (const y of [.5, 1.9]) b.box(-12.6, y, 25.66, 4, .9, .1, mix(H.wood, H.ink, .55), { line: 0 }); });
+    W('alarm', b => { b.box(0, 0, 0, 4.4, 2.1, 1.7, hex('#4a3f5e'), { taper: .94, line: .1 }); b.box(0, .35, -.87, 3.7, 1.35, .1, hex('#1a1020'), { line: 0 }); b.box(0, 2.1, .1, 1.3, .25, .6, H.red, { line: .05 }); });
+    W('digits', b => { const SEG = { 1: 'bc', 2: 'abged', 0: 'abcdef' }, W = .28, T = .46, c = hex('#ff5038'), bar = (x, y, w, h) => b.box(x, y, -.94, w, h, .02, c, { glow: 1, line: 0 }); [[-1.25, 1], [-.48, 2], [.48, 0], [1.25, 0]].forEach(([x, n]) => { for (const q of SEG[n]) { const y = .55; if (q === 'a') bar(x, y + T * 2 - .05, W * 2, .1); if (q === 'g') bar(x, y + T - .05, W * 2, .1); if (q === 'd') bar(x, y - .05, W * 2, .1); if (q === 'b') bar(x + W, y + T, .1, T); if (q === 'c') bar(x + W, y, .1, T); if (q === 'f') bar(x - W, y + T, .1, T); if (q === 'e') bar(x - W, y, .1, T); } }); for (const y of [.75, 1.15]) bar(0, y, .11, .11); });
     W('remote', b => { b.box(0, 0, 0, 1.5, .5, 4.6, H.ink, { a: .9, top: hex('#454158') }); for (let i = 0; i < 6; i++) b.box(-1.3 + i * .46, .5, 1 - i * .36, .3, .12, .3, i ? H.steel : H.red, { a: .9, line: 0 }); });
     W('fridge', b => { b.box(21.5, 0, 40.4, 4.8, 7.4, 4, hex('#dfe8e4'), { line: .12 }); b.box(19.06, .5, 40.4, .1, 6.4, 3.4, hex('#fff6d8'), { glow: 1, line: 0 }); for (const y of [2.6, 4.8]) b.box(18.98, y, 40.4, .12, .16, 3.4, H.steel2, { line: 0 }); b.box(18.9, 2.76, 41.2, .3, 1.3, .8, H.white, { line: .05 }); b.box(18.9, .6, 39.6, .3, 1.2, 1.3, H.red, { line: .05 }); });
     W('fridgeDoor', b => { b.box(0, 0, -2, .5, 7.3, 4, hex('#eef4f0'), { line: .11 }); b.box(-.35, 3.6, -3.4, .3, 2.2, .35, H.steel2, { line: .05 }); b.box(-.27, 5.4, -1.3, .06, .9, .9, H.gold, { line: 0 }); b.box(-.27, 4, -1.8, .06, 1, .8, H.pink, { line: 0 }); });
@@ -170,11 +175,11 @@
   /* ---------- playing it ---------- */
   function room3d(g) {
     const sky = { s0: hex('#c9d0d6'), s1: hex('#a9b6c6'), s2: hex('#8b9bb2'), sun: hex('#30302c'), at: [.1, .2, -1], tint: [1, 1, 1], star: 0 };
-    const aim = () => !g.has('ironed') ? g.has('iron') ? 'Iron the shirt' : g.has('needsiron') ? 'Borrow an iron' : 'Get dressed' : !g.has('fitted') ? g.has('suit') ? 'Try on the suit' : 'Borrow a suit' : 'Go to the station';
+    const aim = () => !g.has('read') ? '' : !g.has('ironed') ? g.has('iron') ? 'Iron the shirt' : g.has('needsiron') ? 'Borrow an iron' : 'Get dressed' : !g.has('fitted') ? g.has('suit') ? 'Try on the suit' : 'Borrow a suit' : 'Go to the station';
     const wantsShirt = () => !g.has('ironed') && !g.has('iron'), wantsOut = () => g.has('fitted') || g.has('needsiron') && !g.has('iron') && !g.has('ironed') || g.has('ironed') && !g.has('suit') && !g.has('dressed'), wantsSuit = () => g.has('ironed') && !g.has('fitted') && (g.has('suit') || g.has('dressed')), owns = key => g.num('b' + key) > 0;
     const fresh = !g.has('awake'), inBed = fresh || !['needsiron', 'iron', 'ironed'].some(g.has), calendar = page();
     const vacSpot = { get name() { return on ? 'Stop' : 'Start'; }, at: [1.5, .9, 20], dot: [1.5, 1.6, 20], r: 2.9, async run() { on = !on; M.sound(on ? 'good' : 'tick'); } };
-    let beats, open = false, slid = 0, dark = false, night = 0, swing = 0, swingV = 0, pull = 0, water = 0, buzz = 0, tv = -1, tuned = -1, cold = false, chill = 0, drawn = false, toast = null, lever = 0, shove = 0, on = false, head = 1, stuck = 0;
+    let beats, open = false, slid = 0, dark = false, night = 0, swing = 0, swingV = 0, pull = 0, water = 0, buzz = 0, tv = -1, tuned = -1, cold = false, chill = 0, drawn = false, toast = null, beep = 0, lever = 0, shove = 0, on = false, head = 1, stuck = 0;
     const vac = { x: 1.5, z: 20 }, loose = [['canRed', 1.6, 20], ['canBlue', 5.6, 15.6], ['canGreen', 7.4, 31], ['canRed', 11.4, 39.4], ['canBlue', -9, 29.4], ['canRed', 4, 2], ['canGreen', -6, -2], ['canRed', -5, 20], ['cap', 0, 9.4], ['cap', 9, 5], ['cap', 3, 40.4], ['paper', 2.6, 24.4], ['paper', -11, 31], ['paper', 11.4, 2], ['paper', -5.4, 40.4], ['cup', 9.4, 26.4], ['cup', -14, 30], ['cup', 15, 1]].map(([kind, x, z], i) => item(kind, x, z, i * 1.9));
     function item(kind, x, z, yaw, more) { return { kind, x, z, y: 0, vx: 0, vy: 0, vz: 0, r: { cap: .18, paper: .6, ball: 1.7, nut: .35 }[kind] || 1, lift: { cap: 0, paper: .6, ball: 1.7, nut: .3 }[kind], yaw, roll: 0, flat: kind === 'cap', bounce: kind === 'ball' ? .78 : .4, ...more }; }
     const spill = burst => { loose.push(item('ball', -1.4, -4, 0, burst ? { x: -5.4, z: -6, y: 5, vx: 3, vy: 15, vz: 7 } : {})); for (let i = 0; i < 12; i++) loose.push(item('nut', -8 + hash(i, 1) * 7, -4.4 + hash(i, 2) * 3, i, burst ? { x: -5.4 + (say() - .5) * 3, z: -7, y: 4.6, vx: (say() - .5) * 9, vy: 7 + say() * 8, vz: 3 + say() * 7 } : {})); };
@@ -182,13 +187,14 @@
     Object.assign(VAC, { dx: 0, dz: 0 }); const park = () => Object.assign(VAC, { x0: vac.x - 1.9, x1: vac.x + 1.9, z0: vac.z - 1.9, z1: vac.z + 1.9 }); park();
     const zap = () => { tv = tv > 2 ? -1 : tv + 1; M.sound(tv < 0 ? 'tick' : 'zap'); }, cordEnd = () => [7.6 + sin(swing) * 12.6, 25.4 - cos(swing) * 12.8 - (pull > .45 ? .6 : 0), 28];
     const E = S.small.explore(g, {
-      kind: 'home', sky, edge: [-X, X, Z0, Z1], top: TOP, solids: SOLIDS, bags: BAGS, wet: WET, loose, hint: inBed, aim, build,
+      kind: 'home', sky, edge: [-X, X, Z0, Z1], top: TOP, solids: SOLIDS, bags: BAGS, wet: WET, loose, hint: inBed, aim, tasks: () => S.tasks(g), build,
       zones: [[13, 25, 11, 26.5, PI / 2], [13, 24, 27, 42.4, PI / 2], [5, 24, -10, -3.5, PI], [9, 24, 42.4, 50, .12], [-14, 8, 45, 50, 0, 3.4]],
       start: inBed ? { d: -14, z: 11.5, y: 2.75, yaw: .42, near: true, drip: 25 } : { d: 14, z: -5.4, y: 0 },
       does: { remote: 'TV', suit: () => wantsSuit() && 'Try on' },
       spots: E => [
-        { name: 'Read', at: [PHONE[0], 0, PHONE[1]], r: 2.6, on: () => !g.has('read'), next: () => true, look: [[-4, 4.5, 11], [PHONE[0], .2, PHONE[1]]], async run() { S.openMessages(g); await g.wait(60); } },
-        { name: 'Look', at: [19.4, 11.7, 16], r: 4, dot: [19.4, 17, 16], on: wantsShirt, next: () => !g.has('needsiron'), look: [[10.6, 15, 18], [20, 17, 16]], run: () => beats.closet() },
+        { name: 'Read', at: [PHONE[0], 0, PHONE[1]], r: 2.6, on: () => !g.has('read'), next: () => true, look: [[-4, 4.5, 11], [PHONE[0], .2, PHONE[1]]], async run() { S.openMessages(g); await new Promise(done => { const d = document.querySelector('dialog[open]'); d ? d.addEventListener('close', done, { once: true }) : done(); }); M.sound('good'); E.goals(); } },
+        { name: 'Press', at: [-12.6, 1.6, 23.6], r: 2.9, dot: [-12.6, 5.9, 27], async run() { beep = .5; M.sound('zap'); await g.wait(300); } },
+        { name: 'Look', at: [19.4, 11.7, 16], r: 4, dot: [19.4, 17, 16], on: wantsShirt, next: () => g.has('read') && !g.has('needsiron'), look: [[10.6, 15, 18], [20, 17, 16]], run: () => beats.closet() },
         { name: 'Iron', at: [7, 0, 11], r: 6, dot: [4, 4.6, 11], on: () => g.has('iron') && !g.has('ironed'), next: () => true, look: [[7, 8, 4], [7, 2, 11]], run: () => beats.closet() },
         { name: 'Try on', at: [13.6, 0, 32], r: 3.4, dot: [15.2, 5, 32], on: wantsSuit, next: () => true, look: [[6, 4.6, 32], [14, 3.4, 32]], run: () => beats.closet() },
         { name: 'Go out', at: [14, 0, -7.4], r: 4, dot: [18, 9.8, -8], next: wantsOut, look: [[14, 4, 4], [14, 7, -10]], run: () => { if (owns('remote')) g.lose('remote'); return beats.door(); } },
@@ -211,7 +217,7 @@
         vacSpot
       ],
       step(E, dt) {
-        const { b } = E; hasBoard = g.has('iron') || g.has('ironed'); pull -= dt; shove -= dt; water -= dt; lever = max(0, lever - dt * 3); swingV += (-swing * 9 - swingV * .7) * dt; swing += swingV * dt; out += ((drawn ? 1 : 0) - out) * min(1, dt * 7); chill += ((cold ? 1 : 0) - chill) * min(1, dt * 6);
+        const { b } = E; hasBoard = g.has('iron') || g.has('ironed'); pull -= dt; beep -= dt; shove -= dt; water -= dt; lever = max(0, lever - dt * 3); swingV += (-swing * 9 - swingV * .7) * dt; swing += swingV * dt; out += ((drawn ? 1 : 0) - out) * min(1, dt * 7); chill += ((cold ? 1 : 0) - chill) * min(1, dt * 6);
         DRAWERS[0].x1 = -16 + 4.6 * out; DRAWERS[1].x1 = -16 + 2.4 * out;
         if (toast && (toast.t += dt) > 1.6) toast = null;
         // The vacuum goes straight until it meets something, then picks another way. It pushes cans along, and carries whoever stands on it.
@@ -246,6 +252,7 @@
       add('fridge'); add('fridgeDoor', place(18.8, .05, 42.4, chill * 1.75)); if (!g.has('frsoda')) add('soda', place(18.7, 4.96, 40.2));
       add('drawer', place(-18.35 + 4.6 * out, .5, 40.4)); add('drawer', place(-18.35 + 2.4 * out, 2.7, 40.4));
       add('tv'); if (tv >= 0) { world.remake(R.tube.m, s => { let n = 0; CHANNELS[tv]((a, lo, z, hi, c) => { const x = 19.6 - n++ * .0015, P = (u, v) => [x, 2.2 + v * 4.6, 7.8 - u * 4.2]; s.quad(P(a, lo), P(a, hi), P(z, hi), P(z, lo), c, 1); }, t); }); world.add(R.tube.m, ZERO); world.dot(18, 4, 5.7, 9, hex('#a8d0ff'), .1 + sin(t * 9) * .02); }
+      add('clock'); { const hop = beep > 0 ? abs(sin(beep * 25)) * .35 : 0, at = place(-12.6, 3.2 + hop, 27, beep > 0 ? sin(t * 60) * .06 : 0); add('alarm', at); if (t % 1 < .55) { add('digits', at); world.dot(-12.6, 4.3 + hop, 25.6, 5, hex('#ff5038'), .22); } }
       add('radio', place(-22.2, 5, 40, 0, 0, tuned >= 0 ? sin(t * 9) * .05 : 0)); if (tuned >= 0) for (let i = 0; i < 3; i++) { const q = (t * .45 + i / 3) % 1; add('note', place(-20.6 + q * 1.5, 7.2 + q * 4, 40 + sin(t * 2 + i * 2) * 1.2, 0, sin(t * 3 + i) * .3, 0, .9 * sin(q * PI) + .05)); }
       add('toaster', place(21.5, 9, 44.3)); add('lever', place(19.9, 9.4 + (1 - lever) * .8, 44.3)); if (toast) for (const q of [-1, 1]) { const y = 18 * toast.t - 16 * toast.t ** 2; if (y > -1.6) add('toast', place(21.5 + q * toast.t * .6, 10.2 + y, 44.3 + q * .4, 0, toast.t * 7 * q)); } else for (const q of [-.4, .4]) add('toast', place(21.5, 9.9 - lever * .7, 44.3 + q));
       add('vac', place(vac.x, 0, vac.z, head)); if (on) { add('vacOn', place(vac.x, 0, vac.z)); if (say() < dt * 8) A.puff({ x: vac.x - sin(head) * 2, y: .3, z: vac.z - cos(head) * 2, vy: 1.5, r: .4, life: .5, color: H.cream, soft: true }); }
@@ -272,7 +279,7 @@
       world.add(R.cloth.m, ZERO);
     }
 
-    if (fresh) E.busily(async () => { await g.wait(700); await g.say('home.wake', g.hero); g.flag('awake'); });
+    if (fresh) E.busily(async () => { await g.wait(700); await g.say('home.wake'); g.flag('awake'); E.goals(); });
     return true;
   }
   S.scenes.home.run = async g => { if (!room3d(g)) return flat(g); };
