@@ -179,6 +179,7 @@ const PokemonJournal = (() => {
   let banner = null, before = null, timer = 0;
   const finished = () => { const k = known(); return new Map([...Object.keys(MAIN).flatMap(key => { const q = read(key, k); return [...q.steps.filter(s => s.done).map(s => [key + s.name, s.name]), ...(q.done ? [[key, q.name]] : [])]; }), ...SIDE.filter(x => { const [have, all] = x.of(k); return have >= all; }).map(x => ['side' + x.name, x.name])]); };
   function look() {
+    if (document.querySelector('.race-card')) { timer = setTimeout(look, 500); return; }   // it would cover the results
     const now = finished(), fresh = [...now].filter(([key]) => !before.has(key));
     now.forEach((name, key) => before.set(key, name));   // points go up and down: each thing is only said once
     drawWelcome();
