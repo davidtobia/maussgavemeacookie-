@@ -74,7 +74,7 @@
     key: s => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; s.box(Math.cos(a) * .36, .9 + Math.sin(a) * .36, 0, .22, .22, .16, C.gold, { glow: .8 }); } s.box(0, -.3, 0, .18, .95, .16, C.gold, { glow: .8 }); s.box(.2, -.28, 0, .3, .16, .16, C.gold, { glow: .8 }); s.box(.2, .02, 0, .24, .14, .16, C.gold, { glow: .8 }); },
     ring: s => { for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283, b = (i + 1) / 28 * 6.283, P = (q, r) => [Math.cos(q) * r, 0, Math.sin(q) * r]; s.quad(P(a, .93), P(a, 1), P(b, 1), P(b, .93), C.white, 1); } }
   };
-  S.how.sneak = { goal: 'Find 5 scrolls and reach the gate.', line: 'Steal 5 scrolls', rows: [
+  S.how.sneak = { score: [['Escape', 50], ['Alarms', 20, '\u22123 each'], ['Caught', 20, '\u22124 each'], ['Coins', 10, '+1 each']], goal: 'Find 5 scrolls and reach the gate.', line: 'Steal 5 scrolls', rows: [
     ['slide', 'Slide to walk. Slide far to run', '\u2190 \u2191 \u2193 \u2192', 'Walk. Hold Shift to run'], ['tap', 'Tap to throw a stone', 'Click', 'Throw a stone'],
     ['tap', 'Tap lanterns and gongs to hit them', 'Click', 'Hit lanterns and gongs'], [['button', 'Hide', '#3f78d0'], 'Hide in a barrel', 'X', 'Hide in a barrel']] };
 
@@ -277,6 +277,6 @@
     if (!learned && !S.still) teach(0);
     g.stage((k, t, dt) => { if (demo) { acted(dt); show(k, t, dt); return; } clock += dt; if (clock > 0 && !over) { pad.tick(dt); move(dt); if (dark <= 0) for (const f of guards) guard(f, dt); } if (over) { b.z += 4 * dt; } show(k, t, dt); if (!over) A.words(k, dt, clock, ['Don\u2019t be seen']); }, pad.hands);
     S.course.now = { kind: 'sneak', b, pad, T, guards, grid, get, at, cellOf, solid, blind, scrolls, holes, barrels, lamps, coins, open, bright, look, sight, spies, guard, hear, touch, world, hidden, piles, gongs, skip: taught, get demo() { return demo; }, get rocks() { return rocks; }, set rocks(v) { rocks = v; }, get act() { return act; }, get key() { return key; }, get hits() { return hits; }, get alarms() { return alarms; }, get got() { return got; }, get money() { return money; }, get clock() { return demo ? demo.n * 9 + demo.t - 40 : clock; }, set clock(v) { clock = v; } };
-    function finish() { if (over) return; over = true; const n = 92 - alarms * 4 - hits * 8 - Math.max(0, clock - 300) / 15 + Math.min(12, money); A.end(done, hits > 9 ? Math.min(28, n) : Math.max(32, n)); }
+    function finish() { if (over) return; over = true; A.end(done, S.tally([['Escape', '', 50, 50], ['Alarms', alarms, 20 - alarms * 3, 20], ['Caught', hits, 20 - hits * 4, 20], ['Coins', money, money, 10]])); }
   });
 })();

@@ -99,6 +99,6 @@
     g.stage((k, t, dt) => { clock += dt; if (clock > 0 && !over) { pad.tick(dt); move(dt); } if (over) { b.z += 5 * dt; b.y += (0 - b.y) * Math.min(1, dt * 9); } show(k, t, dt); }, pad.hands);
     S.course.now = { kind: 'ropes', b, pad, T, hang, where, foes, rocks, stones, solids, coins, birds, powers, punch, dash, attack, touch, world, get hits() { return hits; }, get got() { return got; }, get beaten() { return beaten; }, get clock() { return clock; }, set clock(v) { b.z = v; b.d = 0; } };
     // One path in three at every fork: the coins on it are about 27 in all.
-    function finish() { if (over) return; over = true; A.end(done, 100 - hits * 7 - Math.max(0, 24 - got) * 1.2 + Math.min(12, beaten * 1.2)); }
+    function finish() { if (over) return; over = true; A.end(done, S.tally([['Reach the end', '', 50, 50], ['Hits', hits, 20 - hits * 4, 20], ['Coins', got, got, 20], ['Enemies', beaten, beaten, 10]])); }
   });
 })();

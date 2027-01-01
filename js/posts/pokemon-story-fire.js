@@ -67,7 +67,7 @@
       '##v#X####', '##.....\\#', '#.\\T.#..#', '#.......#', '#.......#', '#......T#', '#~~~~~~~#', '#...O#..#', '#./...###', '#...@...#', '#########'] }
   ];
   S.fireRules = { read, hop, solve, beams };
-  S.how.fire = { goal: 'Get out of each room. The fire only moves when you do.', line: 'Puzzle rooms full of fire', rows: [['slide', 'Swipe to move one square', '← ↑ ↓ →', 'Move one square'], [['button', 'Undo', '#3f78d0'], 'Undo a move', 'Z', 'Undo a move'], [['button', 'Hint', '#c08a18'], 'Show the way', 'H', 'Show the way']] };
+  S.how.fire = { score: [['Rooms', 50], ['Moves', 30, 'Use few'], ['Burns', 10, '\u22122 each'], ['Hints', 10, '\u22122 each']], goal: 'Get out of each room. The fire only moves when you do.', line: 'Puzzle rooms full of fire', rows: [['slide', 'Swipe to move one square', '← ↑ ↓ →', 'Move one square'], [['button', 'Undo', '#3f78d0'], 'Undo a move', 'Z', 'Undo a move'], [['button', 'Hint', '#c08a18'], 'Show the way', 'H', 'Show the way']] };
 
   /* ---------- the game ---------- */
   const Q = 2, GAP = 40, PITCH = .98, UP = 1.75, WIDE = .5, TURN = { u: 0, r: Math.PI / 2, d: Math.PI, l: -Math.PI / 2 };
@@ -98,7 +98,7 @@
     function head(s, c) { const low = c.map(v => v * .62); s.box(0, 0, 0, 1.9, 1.2, 1.9, DARK, { top: hex('#544a6c') }); s.box(0, .5, .1, 1.5, 1.1, 1.5, low, { top: c, taper: .85 }); s.box(0, .3, 1, 1.05, .75, .9, low, { top: c, taper: .9 }); s.box(0, .42, 1.42, .75, .42, .1, HOT, { glow: 1 }); for (const x of [-.42, .42]) { s.box(x, 1.56, .42, .34, .16, .4, WHITE, { glow: 1 }); s.box(x, 1.7, .52, .16, .06, .18, DARK, { glow: 1 }); s.cone(x * 1.35, 1.4, -.45, .24, 1, PALE, { sides: 5 }); } }
     const built = rooms.map((R, i) => world.model(s => { [...R.cells].forEach((c, p) => { const x = xOf(p), z = zOf(p, 0), row = Math.floor(p / 9), n = hash(p, i); if (c === '~') return; s.box(x, -3, z, Q, 3, Q, DARK, { top: ((p % 9) + row) % 2 ? FLOOR : FLOOR2 }); if (c === '#') { const h = row === 10 ? .55 : row && p % 9 && p % 9 < 8 ? 1.15 : 1.3, k = .92 + n * .14; s.box(x, 0, z, 2, h - .22, 2, WALL.map(v => v * k)); s.box(x, h - .22, z, 1.94, .22, 1.94, WALL2.map(v => v * k), { taper: .94 }); } if (p === R.exit) { for (const q of [-1.15, 1.15]) s.box(x + q, 0, z, .5, 2.6, .9, hex('#d8b070')); s.box(x, 2.5, z, 3.2, .45, 1.1, GOLD); } if (p === R.start) s.box(x, .01, z, 1.5, .05, 1.5, GOLD, { top: hex('#8a7cac') }); }); for (const x of [-8, 8]) for (const z of [0, 20]) s.cone(x, z ? 1.3 : .55, z, .5, .6, GOLD, { sides: 7, top: .85 }); }));
 
-    let at = 0, R = rooms[0], s = R.first, n = 0, past = [], fires = beams(R, { ...s, b: [...s.b] }), clock = 0, over = false, move = null, queue = '', burnt = 0, jump = 0, hits = 0, burns = 0, hints = 0, tips = [], doors = 0, shake = 0, camZ = 0, stuck = false, ended = 0; const scores = [];
+    let at = 0, R = rooms[0], s = R.first, n = 0, past = [], fires = beams(R, { ...s, b: [...s.b] }), clock = 0, over = false, move = null, queue = '', burnt = 0, jump = 0, hits = 0, burns = 0, hints = 0, tips = [], doors = 0, shake = 0, camZ = 0, stuck = false, ended = 0; const scores = [], tallied = { n: 0, best: 0, burns: 0, hints: 0 };
     const dead = (q, o) => ({ ...o, b: [...o.b], w: o.w.map(v => ({ ...v })) }); // a copy that's safe to change
     const stand = () => { b.d = xOf(s.h); b.z = zOf(s.h, at); b.y = 0; }; stand();
     const look = () => { fires = beams(R, dead(0, s)); };
@@ -140,9 +140,9 @@
     }
     // Out of the gate: how good was it, then a long jump into the next room.
     function leave() {
-      const best = ROOMS[at].best, more = Math.max(0, n / best - 1.1 - g.num('ka') * .02); scores.push(Math.max(30, Math.max(45, 100 - more * 45) - burns * 3 - hints * 6));
+      const best = ROOMS[at].best, more = Math.max(0, n / best - 1.1 - g.num('ka') * .02); scores.push(Math.max(0, 30 - more * 18)); tallied.n += n; tallied.best += best; tallied.burns += burns; tallied.hints += hints;
       M.sound(at < LAST ? 'good' : 'crown'); A.burst(b.d, 1.5, b.z, 16, GOLD, 10); A.pop(n <= best ? 'Best possible' : `${n} moves`, '#f8d038');
-      if (at === LAST) { over = true; A.end(done, scores.reduce((p, q) => p + q, 0) / scores.length); return; }
+      if (at === LAST) { over = true; const all = scores.length || 1; A.end(done, S.tally([['Rooms', `${ROOMS.length} of ${ROOMS.length}`, 50, 50], ['Moves', `${tallied.n} (best ${tallied.best})`, scores.reduce((p, q) => p + q, 0) / all, 30], ['Burns', tallied.burns, 10 - tallied.burns * 2, 10], ['Hints', tallied.hints, 10 - tallied.hints * 2, 10]])); return; }
       jump = .001; queue = ''; tips = []; T.el.style.visibility = 'hidden';
     }
     function arrive() { at++; R = rooms[at]; s = R.first; n = 0; past = []; burns = hints = 0; doors = 0; jump = 0; look(); stand(); shake = .4; M.sound('clunk'); for (let i = 0; i < 10; i++) A.puff({ y: .2, vx: (say() - .5) * 9, vz: (say() - .5) * 9, r: .8, life: .5, color: hex('#c8b8d8'), soft: true }); T.el.style.visibility = ''; show(); }
