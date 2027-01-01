@@ -180,6 +180,7 @@ const PokemonStory = (() => {
         root.replaceChildren(el, hud, layer, open_, journal_);
         journal_.hidden = !CALM.includes(name);
         document.body.classList.add('campaign');
+        document.body.classList.remove('choosing');
         size();
         const later = scene.step > story.step;
         if (later) { story.step = scene.step; save(); }
@@ -426,7 +427,10 @@ const PokemonStory = (() => {
         g.num('top', most); save(); g.go('home'); });
       start.disabled = true;
       head();
-      root.replaceChildren(make('h2', { className: 'ask', textContent: 'Pick your main character' }), PokemonStory.whoPicker(0, id => { me = id; start.disabled = false; PokemonStory.whoNow(who, id); }), make('div', { className: 'panel who-foot' }, who, start, ...(story ? [button('Cancel', 'plain wide', menu)] : [])));
+      // The bars above and below go, so there's room to see everyone. What's picked shows along the bottom.
+      document.body.classList.add('choosing');
+      const foot = make('div', { className: 'panel who-foot', hidden: true }, who, start);
+      root.replaceChildren(make('div', { className: 'who-head' }, button('Back', 'small-button quiet', () => story ? menu() : quit()), make('h2', { textContent: 'Pick your main character' })), PokemonStory.whoPicker(0, id => { me = id; foot.hidden = start.disabled = false; PokemonStory.whoNow(who, id); }), foot);
     }
     // Parts open up as they're reached, and stay open after starting over (the number top).
     // #play=story.test opens all of them in this browser, for trying things out. story.testoff undoes that.
@@ -450,7 +454,7 @@ const PokemonStory = (() => {
     const latest = () => Object.entries(scenes).filter(([, s]) => s.step <= story.step).sort((a, b) => b[1].step - a[1].step)[0][0];
     function menu() {
       token++;
-      document.body.classList.remove('campaign');
+      document.body.classList.remove('campaign', 'choosing');
       PokemonMusic.scene('home');
       g.leave?.();
       g.leave = null;
@@ -480,7 +484,7 @@ const PokemonStory = (() => {
     if (level) part = 'floors';
     // Without a main character, or not that far yet, a link ends at the page before it.
     if (scenes[part] && (story ? open_to(scenes[part]) : testing())) { if (!story) { story = { hero: any(deck.who), step: 0, money: 1840, flags: [] }; save(); } chapters.find(ch => ch.n === scenes[part].chapter)?.ready?.(g, part); if (level) g.num('lv', level); g.go(part); }
-    return () => { live = false; token++; PokemonStory.still = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
+    return () => { live = false; token++; PokemonStory.still = null; removeEventListener('keydown', keys); document.body.classList.remove('campaign', 'choosing'); g.leave?.(); PokemonMusic.scene(null); cancelAnimationFrame(frame); watch.disconnect(); };
   }
 
   M.add('story', { name: 'Story', need: 0, color: '#5a4a8c', note: 'Under construction', how: ['Tap where you want to go.'], start: open,
