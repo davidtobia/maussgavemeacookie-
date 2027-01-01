@@ -106,9 +106,12 @@ const PokemonStory = (() => {
     const save = () => M.change(p => { p.story = JSON.parse(JSON.stringify(story)); });
     // Parts for others, always the same ones: kept as flags like n25 for the neighbor.
     function cast(part) {
-      const have = story.flags.find(f => new RegExp(`^${part}\\d+$`).test(f));
-      if (have) return +have.slice(part.length);
-      const taken = story.flags.filter(f => /^(n|i|r|c)\d+$/.test(f)).map(f => +f.slice(1)), id = any(deck.who.filter(id => id !== story.hero && !taken.includes(id))) || any(deck.who);
+      const have = story.flags.find(f => new RegExp(`^${part}\\d+$`).test(f)), lord = PokemonStory.landlord(story.hero);
+      if (have && +have.slice(part.length) !== lord) return +have.slice(part.length);
+      const taken = [lord, ...story.flags.filter(f => /^(n|i|r|c)\d+$/.test(f)).map(f => +f.slice(1))], id = any(deck.who.filter(id => id !== story.hero && !taken.includes(id)));
+      // Too few to choose from, so whoever had the part keeps it.
+      if (!id) { const same = have ? +have.slice(part.length) : any(deck.who); if (!have) { story.flags.push(part + same); save(); } return same; }
+      story.flags = story.flags.filter(f => f !== have);
       story.flags.push(part + id);
       save();
       return id;

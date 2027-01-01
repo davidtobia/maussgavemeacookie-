@@ -37,15 +37,17 @@
 
   /* ---------- paper to read ---------- */
   // lines: [japanese, english], each with its subtitle under it.
-  function paper(name, lines, { stamp, close = 'Close' } = {}) {
+  function paper(name, lines, { stamp, face, close = 'Close' } = {}) {
     return new Promise(done => {
-      const sheet = make('div', { className: 'sheet-ja' }, ...lines.map(([ja, en, big]) => make('p', { className: big ? 'big' : '' }, make('span', { lang: 'ja', textContent: ja }), make('small', { textContent: en })))); if (stamp) sheet.append(make('i', { lang: 'ja', textContent: stamp, ariaHidden: 'true' }));
+      const sheet = make('div', { className: 'sheet-ja' }, ...lines.map(([ja, en, big]) => make('p', { className: big ? 'big' : '' }, make('span', { lang: 'ja', textContent: ja }), make('small', { textContent: en })))); if (face) { const pic = M.art(face); pic.className = 'from'; sheet.append(pic); } if (stamp) sheet.append(make('i', { lang: 'ja', textContent: stamp, ariaHidden: 'true' }));
       const d = dialog(name, sheet, button(close, 'main-button', () => d.close())); d.classList.add('reading'); d.addEventListener('close', () => done(), { once: true });
     });
   }
-  const eviction = () => paper('On your door', [['退去通知書', 'Notice to vacate', true], ['令和8年10月31日', 'October 31, 2026'], ['201号室', 'Apartment 201'], ['本日より二か月以内に、部屋を明け渡してください。', 'You have two months from today to leave the apartment.'], ['退去期限　令和8年12月31日', 'Move out by December 31, 2026'], ['大家', 'The landlord']], { stamp: '大家' });
+  // Meowth owns the building. Persian does when Meowth is the main character.
+  const landlord = hero => hero === 52 ? 53 : 52;
+  const eviction = who => paper('On your door', [['退去通知書', 'Notice to vacate', true], ['令和8年10月31日', 'October 31, 2026'], ['201号室', 'Apartment 201'], ['本日より二か月以内に、部屋を明け渡してください。', 'You have two months from today to leave the apartment.'], ['退去期限　令和8年12月31日', 'Move out by December 31, 2026'], [`大家　${nameJa(who)}`, `${M.nameOf(who)}, landlord`]], { stamp: '大家', face: who });
 
   S.lines({ 'hall.notice': 'Reading the eviction notice. Today is the last day', 'home.calendar': 'It\u2019s December 31', 'street.closed': 'Everything is closed for New Year\u2019s', 'away.midnight': 'It\u2019s midnight. It\u2019s 2027', 'mentor.sun': 'Watching the first sunrise of the year', 'dojo.money': 'The mentor gives you New Year\u2019s money', 'dojo.mochi': 'Eating a rice cake', 'dojo.fortune': 'Drawing a fortune' });
-  Object.assign(S, { nameJa, kadomatsu, kagami, rope, wreath, calendar, notice, kite, paper, eviction, zigzag });
+  Object.assign(S, { nameJa, kadomatsu, kagami, rope, wreath, calendar, notice, kite, paper, landlord, eviction, zigzag });
   if (JA.length !== 151) console.error('names', JA.length);
 })();

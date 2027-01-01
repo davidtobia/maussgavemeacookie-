@@ -440,6 +440,7 @@ dialog .pack.pack, dialog .pack.pack:is(:hover, :active, :focus) { background: n
 .sheet-ja p { margin: 0 0 .7rem; line-height: 1.35; } .sheet-ja p:last-of-type { margin: 0; }
 .sheet-ja span { display: block; font-size: 1.15rem; } .sheet-ja .big span { font-size: 1.9rem; line-height: 1.2; color: #b02c28; } .sheet-ja small { display: block; font-size: .95rem; color: #50566a; }
 .sheet-ja i { position: absolute; right: 1rem; bottom: .8rem; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border: 3px solid #d02c2c; border-radius: 50%; font-style: normal; font-size: 1.1rem; color: #d02c2c; transform: rotate(-12deg); opacity: .8; }
+.sheet-ja .from { position: absolute; right: .6rem; top: .6rem; width: 5.4rem; height: 5.4rem; object-fit: contain; }
 .message.both span { display: block; } .message.both small { display: block; font-weight: 400; font-size: .92em; color: #50566a; }
 /* Playing the story: no bars, only the picture and one button. */
 .campaign { --dock: 0px; background: #0c0a14; } .campaign .top, .campaign > .dock, .campaign > .notice, .campaign #game > .mini-head { display: none; }
