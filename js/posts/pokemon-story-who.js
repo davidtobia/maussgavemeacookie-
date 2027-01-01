@@ -20,8 +20,8 @@
   S.whoPicker = (now, picked) => {
     const s = PokemonStore.load(), mine = M.current()?.who || [], lists = { top: tops(s), liked: liked(s), deck: mine };
     let tab = ['deck', 'top', 'liked'].find(key => lists[key].length) || 'find', me = now || 0;
-    const EMPTY = { top: 'Nobody here yet. Pok\u00e9mon in your top fives show up here.', liked: 'Nobody here yet. Pok\u00e9mon you give a thumbs up show up here.' };
-    const tabs = make('div', { className: 'who-tabs' }), tiles = make('div', { className: 'race-pick' }), find = make('input', { type: 'search', className: 'find', placeholder: 'Name, type or number', autocomplete: 'off', enterKeyHint: 'search' }), el = make('div', { className: 'who-picker' }, tabs, find, tiles);
+    const EMPTY = { top: 'Make a top five first.', liked: 'Give a Pok\u00e9mon a thumbs up first.' };
+    const tabs = make('div', { className: 'who-tabs' }), tiles = make('div', { className: 'race-pick' }), find = make('input', { type: 'search', className: 'find', placeholder: 'Name or type', autocomplete: 'off', enterKeyHint: 'search' }), el = make('div', { className: 'who-picker' }, tabs, find, tiles);
     find.setAttribute('aria-label', 'Search');
     const mark = () => [...tiles.children].forEach(b => b.dataset.id && b.setAttribute('aria-pressed', +b.dataset.id === me));
     const take = id => { me = id; mark(); M.sound('tap'); picked(id); };

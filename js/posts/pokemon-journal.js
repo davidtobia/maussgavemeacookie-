@@ -30,7 +30,7 @@ const PokemonJournal = (() => {
       steps: k => { const full = l => l.picks.length >= 5, has = test => k.s.lists.filter(l => test(l.key)), line = (name, test, go) => { const lists = has(test), best = Math.max(0, ...lists.map(l => Math.min(5, l.picks.length))); return { name, note: best && best < 5 ? `${best} of 5` : '', done: lists.some(full), go }; };
         return ['all', 'starters', 'legendary'].map(key => line(PokemonStore.listName(key), x => x === key, 'top.html#list=' + key)).concat(line('Any generation', x => x.startsWith('gen'), 'top.html'), line('Any type', x => x.startsWith('type'), 'top.html'), line('A list you name yourself', x => x.startsWith('my-'), 'top.html')); } },
     deck: { name: 'Build your deck', scene: 'felt', faces: k => k.s.decks?.[0]?.who.length > 2 ? k.s.decks[0].who.slice(0, 3) : [94, 131, 143],
-      steps: k => [[8, 'Memory, Higher or Lower and Party'], [24, 'Guess Who'], [52, 'Solitaire, Hearts and Crazy Eights']].map(([n, more]) => ({ name: `Add ${n} Pok\u00e9mon`, more, note: k.deck < n && k.deck ? `${k.deck} of ${n}` : '', done: k.deck >= n, go: 'minis.html#deck' })).concat({ name: 'Sort it into suits', done: k.suited, go: k.deck >= 52 ? 'minis.html#suits' : 'minis.html#deck' }) },
+      steps: k => [[8, 'Unlocks 3 games'], [24, 'Unlocks Guess Who'], [52, 'Unlocks 3 card games']].map(([n, more]) => ({ name: `Add ${n} Pok\u00e9mon`, more, note: k.deck < n && k.deck ? `${k.deck} of ${n}` : '', done: k.deck >= n, go: 'minis.html#deck' })).concat({ name: 'Sort it into suits', done: k.suited, go: k.deck >= 52 ? 'minis.html#suits' : 'minis.html#deck' }) },
     games: { name: 'Win every mini game', scene: 'party', faces: () => [54, 39, 104],
       steps: k => [['memory', 'Memory', 8], ['higher', 'Higher or Lower', 8], ['guess', 'Guess Who', 24], ['party', 'Party', 8], ['solitaire', 'Solitaire', 52], ['hearts', 'Hearts', 52], ['eights', 'Crazy Eights', 52]].map(([key, name, need]) => ({ name, more: k.deck < need ? `Needs a deck of ${need}` : '', done: (k.stats[key]?.[1] || 0) > 0, go: k.deck < need ? 'minis.html#deck' : need > 50 && !k.suited ? 'minis.html#suits' : 'minis.html#play=' + key })) }
   };
@@ -41,14 +41,14 @@ const PokemonJournal = (() => {
     const d = PokemonStore.dialog('Go to the dojo?', make('p', { textContent: 'This moves your story to Chapter 3.' }), button('Go to the dojo', 'main-button', () => { d.close(); follow('minis.html#play=story.dojo'); }), button('Play the story first', 'wide-button', () => { d.close(); follow(k.story ? 'minis.html#play=story.now' : 'minis.html#play=story'); }), button('Cancel', 'plain wide', () => d.close()));
   };
   const SIDE = [
-    { name: 'Rate with tiers', face: 65, of: k => [Object.keys(k.s.tiers).length, 1], more: 'A to F instead of thumbs', go: () => './#boxes' },
+    { name: 'Rate with tiers', face: 65, of: k => [Object.keys(k.s.tiers).length, 1], more: 'Use A to F', go: () => './#boxes' },
     { name: 'Make a category', face: 137, of: k => [k.s.groups.length, 1], more: 'With any name you like', go: () => () => seeProgress() },
-    { name: 'Go out', face: 113, of: k => [new Set(k.s.party.who.map(w => w.at)).size, 3], more: 'Take Pok\u00e9mon out', go: () => 'out.html' },
-    { name: 'Make a song', face: 441, of: k => [Object.keys(k.s.party.songs).length + (k.s.songs?.length || 0), 1], more: 'For the club, the rave or camping', go: () => 'out.html#studio=club' },
-    { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo in the story', go: toDojo },
+    { name: 'Go out', face: 113, of: k => [new Set(k.s.party.who.map(w => w.at)).size, 3], more: 'Visit all 3 places', go: () => 'out.html' },
+    { name: 'Make a song', face: 441, of: k => [Object.keys(k.s.party.songs).length + (k.s.songs?.length || 0), 1], more: 'Play it when you go out', go: () => 'out.html#studio=club' },
+    { name: 'Get an A in every training', face: 66, of: k => [k.best, TRAININGS], more: 'At the dojo', go: toDojo },
     { name: 'Have 1,000 points', face: 52, of: k => [k.num('pnt'), 1000], more: 'Earn them in the story', go: k => k.story ? 'minis.html#play=story.now' : 'minis.html#play=story' },
     { name: 'Win all 8 card styles', face: 80, of: k => [k.styles.size, STYLES], more: 'From card packs', go: k => k.story ? 'minis.html#play=story.points' : 'minis.html#play=story' },
-    { name: 'Save your progress with a link', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
+    { name: 'Make a save link', face: 16, of: () => [PokemonStore.linked() ? 1 : 0, 1], more: 'Works on any device', go: () => () => PokemonStore.openSave(PokemonStore.load(), drawSave) }
   ];
   // Categories are made on the Progress screen, which every page has.
   const seeProgress = () => document.querySelector('#see, #see-progress').click();
@@ -140,7 +140,7 @@ const PokemonJournal = (() => {
         const head = make('button', { type: 'button', className: 'journal-head' }, make('span', { className: `journal-round is-${x.scene}` }, make('img', { src: `art/${x.faces(k)[x.faces(k).length > 1 ? 1 : 0]}.webp`, alt: '' })), make('span', { className: 'journal-name' }, make('strong', { textContent: x.name }), ...(mine ? [make('small', { textContent: 'Primary quest' })] : []), ...(x.done ? [] : [far(x.have, x.all)])), ...(x.done ? [stamp()] : []));
         head.setAttribute('aria-expanded', isOpen);
         head.addEventListener('click', () => { wide = isOpen ? null : x.key; draw(); });
-        row.append(head, ...(isOpen ? [make('div', { className: 'journal-steps' }, ...x.steps.map(stepLine)), ...(mine ? [] : [button('Make this my primary quest', 'wide-button', () => { pick(x.key); draw(); (innerWidth < 740 ? book : now).scrollTop = 0; })])] : []));
+        row.append(head, ...(isOpen ? [make('div', { className: 'journal-steps' }, ...x.steps.map(stepLine)), ...(mine ? [] : [button('Make primary quest', 'wide-button', () => { pick(x.key); draw(); (innerWidth < 740 ? book : now).scrollTop = 0; })])] : []));
         return row;
       };
       const sideRow = x => line(x.to, 'journal-side' + (x.done ? ' finished' : ''), tick(x.done), make('img', { src: `art/${x.face}.webp`, alt: '', loading: 'lazy' }), make('span', { className: 'journal-name' }, make('strong', { textContent: x.name }), make('small', { textContent: x.more }), ...(x.all > 1 && !x.done ? [far(x.have, x.all)] : [])), ...(x.done ? [stamp()] : []));

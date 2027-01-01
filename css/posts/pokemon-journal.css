@@ -111,4 +111,4 @@
 /* First on the welcome page, with what's next. */
 #welcome-text #welcome-journal { --rim: var(--rim-gold); justify-content: space-between; } #welcome-journal strong { flex: none; } #welcome-journal small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 699px) and (min-height: 521px) { #welcome-text > div { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 699px) { #welcome-text .pair a { padding: 0 .4rem; font-size: clamp(.92rem, 4.4vw, 1.15rem); } }
+@media (max-width: 699px) { #welcome-text .pair a { padding: 0 .3rem; font-size: clamp(.85rem, 4.2vw, 1.15rem); } }
