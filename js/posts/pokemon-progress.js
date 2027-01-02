@@ -133,7 +133,7 @@ const PokemonProgress = (() => {
         if (!text) return;
         box.close();
         let made = id;
-        state = change(s => { if (group) s.groups.find(g => g.id === id).name = text; else made = PokemonStore.addGroup(s, text); });
+        state = change(s => { if (group) { const now = s.groups.find(g => g.id === id); if (now) now.name = text; } else made = PokemonStore.addGroup(s, text); });
         draw(true);
         panel.querySelector(`[data-drop="${made}"]`)?.scrollIntoView({ block: 'nearest' });
       });
@@ -146,8 +146,8 @@ const PokemonProgress = (() => {
         const was = s.groups.find(g => g.id === from), now = s.groups.find(g => g.id === to);
         if (was && (now || to === 'remove')) was.members = was.members.filter(n => n !== id);
         if (now) { if (!now.members.includes(id)) now.members.push(id); }
-        else if (to !== 'remove') marks(s)[id] = to;
-        else if (!was) delete marks(s)[id];
+        else if (Object.hasOwn(PokemonStore.labels(s), to)) marks(s)[id] = to;
+        else if (to === 'remove' && marks(s)[id] === from) delete marks(s)[id];
       }));
       draw(true);
       picked.forEach(([id]) => panel.querySelector(`[data-drop="${to}"] i[data-id="${id}"]`)?.classList.add('landed'));

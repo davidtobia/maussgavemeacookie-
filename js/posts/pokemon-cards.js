@@ -44,6 +44,16 @@ const PokemonCards = (() => {
     else if (icons) c.drawImage(icons, (id - 1) % 32 * PokemonPicture.CELL, Math.floor((id - 1) / 32) * PokemonPicture.CELL, PokemonPicture.CELL, PokemonPicture.CELL, -s / 2, -s / 2, s, s);
     c.restore();
   }
+  // The same, all black. Not with c.filter, which iPhones don't have.
+  function shade(c, id, x, y, s, p) {
+    const b = document.createElement('canvas'), d = b.getContext('2d');
+    b.width = b.height = s;
+    mon(d, id, s / 2, s / 2, s);
+    d.globalCompositeOperation = 'source-in';
+    d.fillRect(0, 0, s, s);
+    const k = pop(p) * s;
+    if (k > 0) c.drawImage(b, x - k / 2, y - k / 2, k, k);
+  }
   // Everyone in a space, as big as fits, one popping in after another.
   function crowd(c, ids, { x, y, w, h, most = ids.length < 4 ? 640 : ids.length < 10 ? 440 : 330 }, t, from = .2) {
     let best = { size: 0, across: 1 };
@@ -481,10 +491,7 @@ const PokemonCards = (() => {
         rise(c, part(t, .05, .4), () => { say(c, 'The Pok\u00e9mon', 80, 260, { size: 124, head: true }); say(c, 'most like you', 80, 390, { size: 124, head: true }); });
         // a silhouette first, then the reveal
         const lit = t > .55;
-        c.save();
-        if (!lit) c.filter = 'brightness(0)';
-        mon(c, twin, W / 2, 860, 820 + (lit ? 60 * (1 - ease(part(t, .55, .75))) : 0), part(t, .15, .45));
-        c.restore();
+        if (lit) mon(c, twin, W / 2, 860, 820 + 60 * (1 - ease(part(t, .55, .75))), part(t, .15, .45)); else shade(c, twin, W / 2, 860, 820, part(t, .15, .45));
         rise(c, part(t, .58, .8), () => { say(c, POKEMON[twin - 1][0], W / 2, 1340, { size: 150, head: true, align: 'center' }); say(c, like, W / 2, 1450, { size: 54, align: 'center', room: W - 100 }); if (said) say(c, said, W / 2, 1530, { size: 48, weight: 800, align: 'center' }); });
         rise(c, part(t, .72, .95), () => { c.fillStyle = NIGHT; c.fillRect(0, 1620, W, 400); say(c, 'Your opposite', 80, 1712, { size: 54, color: CREAM, room: 620 }); say(c, POKEMON[foe - 1][0], 80, 1812, { size: 96, head: true, color: CREAM, room: 640 }); }, 200);
         mon(c, foe, 890, 1765, 290, part(t, .8, 1));

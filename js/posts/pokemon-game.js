@@ -201,7 +201,7 @@
     current = 0;
     leaveScreen(rating);
     if (--hintLeft <= 0) $('hint').hidden = true;
-    undoList.push([id, marks(state)[id]]);
+    undoList.push([id, marks(state)[id], state.scale, rating]);
     if (rating === 'skip') skipped.add(id);
     else change(s => { marks(s)[id] = rating; });
     if (trip.again && rating !== 'skip') { trip.met.push(id); keepTrip(); }
@@ -230,11 +230,12 @@
   }
   function undo() {
     if (!undoList.length || !playing) return;   // only while the Pokemon it brings back can be seen
-    const [id, before] = undoList.pop();
+    const [id, before, scale, rating] = undoList.pop();
     if (current) queue.unshift(current);
     const passed = skipped.delete(id);
     if (trip.goal && !passed) trip.goal.left++;
-    if (!passed) change(s => { if (before) marks(s)[id] = before; else delete marks(s)[id]; });
+    // Only takes back what was chosen here, not a change made since in another tab or on another device.
+    if (!passed) change(s => { const on = scale === 'tiers' ? s.tiers : s.ratings; if (on[id] !== rating) return; if (before) on[id] = before; else delete on[id]; });
     trip.met = trip.met.filter(n => n !== id);
     keepTrip();
     show(id);

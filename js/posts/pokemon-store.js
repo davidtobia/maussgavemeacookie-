@@ -224,10 +224,13 @@ const PokemonStore = (() => {
       if (validId(+id) && Object.hasOwn(TIERS, t)) s.tiers[+id] = t;
     }
     if (raw.scale === 'tiers') s.scale = 'tiers';
+    // A category keeps its id, so a page that is open still means the same one after another is deleted.
+    const isId = id => /^g\d{1,4}$/.test(id), had = new Set(Array.isArray(raw.groups) ? raw.groups.map(g => g?.id).filter(isId) : []), used = new Set();
+    const idFor = id => { if (!isId(id) || used.has(id)) { let n = 1; while (had.has('g' + n) || used.has('g' + n)) n++; id = 'g' + n; } used.add(id); return id; };
     if (Array.isArray(raw.groups)) raw.groups.forEach(g => {
       if (!g || typeof g.name !== 'string' || !g.name.trim() || !Array.isArray(g.members)) return;
       s.groups.push({
-        id: 'g' + (s.groups.length + 1),
+        id: idFor(g.id),
         name: g.name.trim().slice(0, 24),
         color: COLORS.includes(g.color) ? g.color : COLORS[s.groups.length % COLORS.length],
         members: [...new Set(g.members.filter(validId))]
@@ -398,7 +401,12 @@ const PokemonStore = (() => {
   function cloud() {
     try { const c = JSON.parse(read(CLOUD_KEY)); return c && /^[\w-]{22}$/.test(c.id) && c.base ? c : null; } catch { return null; }
   }
-  const setCloud = (id, version, base) => write(CLOUD_KEY, JSON.stringify({ id, version, base }));
+  /* Call this after storing what the record describes. If the browser had no room for that, the record isn't stored
+     either: beside older picks it would make them look like new changes, and the next sync would undo the real ones. */
+  function setCloud(id, version, base) {
+    const value = JSON.stringify({ id, version, base });
+    if ([KEY, LISTS_KEY, PARTY_KEY, SONGS_KEY, DECKS_KEY, PLAY_KEY].some(key => key in memory)) memory[CLOUD_KEY] = value; else write(CLOUD_KEY, value);
+  }
   // The code of this browser's save: { id, code, own, name, pin, seen }. pin is only there if it was typed here, seen once it's been shown.
   function myCode() {
     try { const n = JSON.parse(read(CODE_KEY)); return n?.code && n.id === cloud()?.id ? n : null; } catch { return null; }
@@ -442,9 +450,21 @@ const PokemonStore = (() => {
         return pick(was, m.members.includes(n), t.members.includes(n));
       }) });
     });
+    // A category goes by its name here. Keep the id this browser knows it by.
+    groups.forEach((g, i) => { groups[i] = { ...g, id: find(mine, g.name)?.id }; });
     const list = (s, key) => s.lists.find(l => l.key === key);
+    // One top list changed on both sides: everything added stays and everything taken out goes. This browser's order is used, unless only the other one moved things.
+    const joinList = (b, m, t) => {
+      if (JSON.stringify(m) === JSON.stringify(b)) return t;
+      if (JSON.stringify(t) === JSON.stringify(b)) return m;
+      if (!m || !t) return m || t;
+      const was = b?.picks || [], stays = id => pick(was.includes(id), m.picks.includes(id), t.picks.includes(id));
+      const moved = l => was.filter(id => l.picks.includes(id)).join() !== l.picks.filter(id => was.includes(id)).join();
+      const [first, second] = !moved(m) && moved(t) ? [t, m] : [m, t];
+      return { ...m, name: pick(b?.name, m.name, t.name), size: pick(b?.size, m.size, t.size), picks: [...new Set([...first.picks, ...second.picks])].filter(stays) };
+    };
     const lists = [...new Set([...mine.lists, ...theirs.lists].map(l => l.key))]
-      .map(key => pick(list(base, key), list(mine, key), list(theirs, key))).filter(Boolean);
+      .map(key => joinList(list(base, key), list(mine, key), list(theirs, key))).filter(Boolean);
     const saved = (s, name) => s.views.find(v => v.name === name);
     const views = [...new Set([...mine.views, ...theirs.views].map(v => v.name))]
       .map(name => pick(saved(base, name), saved(mine, name), saved(theirs, name))).filter(Boolean);
@@ -470,8 +490,10 @@ const PokemonStore = (() => {
   function takeIn(id, theirs) {
     const c = cloud(), before = encode(load());
     const merged = merge(decode(c.base), load(), decode(theirs.data));
+    const news = encode(merged) !== before;
+    if (news) { keep(merged); keepLists(merged.lists); keepParty(merged.party); keepSongs(merged.songs); keepDecks(merged.decks); keepPlay(merged.play); }
     setCloud(id, theirs.version, theirs.data);
-    if (encode(merged) !== before) { keep(merged); keepLists(merged.lists); keepParty(merged.party); keepSongs(merged.songs); keepDecks(merged.decks); keepPlay(merged.play); changed(merged); }
+    if (news) changed(merged);
   }
 
   let timer, busy = false, again = false, lastPull = 0;
@@ -592,6 +614,8 @@ const PokemonStore = (() => {
     const t = make('div', { className: 'toast', textContent: message });
     t.setAttribute('role', 'status');
     document.body.append(t);
+    // Above any open dialog, which would otherwise cover it.
+    if (t.showPopover) { t.popover = 'manual'; t.showPopover(); }
     setTimeout(() => t.remove(), 3500);
   }
   const sorted = state => {
@@ -819,8 +843,8 @@ const PokemonStore = (() => {
       state.songs = addSongs(theirs.songs, mine.songs);
       state.decks = joinDecks(theirs.decks, mine.decks);
       state.play = joinPlay(theirs.play, mine.play);
-      if (found) { setCloud(code, found.version, found.data); keepCode(code, found); }
       if (![save(state), saveLists(state.lists), saveParty(state.party), saveSongs(state.songs), saveDecks(state.decks), savePlay(state.play)].every(Boolean)) message = 'This browser isn\u2019t saving. Keep your link.';
+      if (found) { setCloud(code, found.version, found.data); keepCode(code, found); }
       markSaved(theirs);
       loaded(state);
       toast(message);

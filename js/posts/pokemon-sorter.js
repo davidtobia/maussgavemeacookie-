@@ -94,8 +94,8 @@
 
   // Which icons are on screen. Not re-run on each tap, so icons never jump under a thumb.
   const plainText = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  function refreshGrid() {
-    arrange();
+  function refreshGrid(order = true) {
+    if (order) arrange();   // typing in the search box only hides and shows
     const q = plainText($('search').value.trim()), passes = PokemonViews.passes(state.look), chips = PokemonViews.chips(state.look);
     let shown = 0;
     POKEMON.forEach(([name], i) => {
@@ -502,7 +502,7 @@
     tool = b.dataset.tool;
     refreshBars();
   });
-  $('search').addEventListener('input', refreshGrid);
+  $('search').addEventListener('input', () => refreshGrid(false));
   $('order').addEventListener('change', e => {
     sortBy(e.target.value, PokemonViews.startsDown(e.target.value));
     scrollTo(0, 0);
