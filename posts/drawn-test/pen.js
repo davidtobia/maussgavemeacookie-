@@ -19,7 +19,7 @@ window.Pen = (() => {
     // One stroke. It's thicker where the hand is slow, and it goes past its ends a little.
     p.line = (pts, wide = .03, color = C.ink, { over = .012, wob = 1, closed = false } = {}) => {
       const a = drift(same), b = drift(same), c = drift(mine), d = drift(mine), e = drift(same), q = dots(pts, closed), n = q.length; if (n < 2) return p; g.strokeStyle = color;
-      const k = .011 * wob, s = .0055 * wob, o = q.map(([x, y, t]) => [x + a(t) * k + c(t) * s, y + b(t) * k + d(t) * s, t]);
+      const k = .015 * wob, s = .0055 * wob, o = q.map(([x, y, t]) => [x + a(t) * k + c(t) * s, y + b(t) * k + d(t) * s, t]);
       if (over && !closed) for (const [i, j] of [[0, 1], [n - 1, n - 2]]) { const L = Math.hypot(o[i][0] - o[j][0], o[i][1] - o[j][1]) || 1, v = over * (same() * 1.5 - .2); o[i][0] += (o[i][0] - o[j][0]) / L * v; o[i][1] += (o[i][1] - o[j][1]) / L * v; }
       for (let i = 1; i < n; i++) { const end = closed ? 1 : Math.min(1, .45 + Math.min(i, n - i) * .14); g.lineWidth = wide * (.78 + e(o[i][2] * .8) * .36) * end; g.beginPath(); g.moveTo(o[i - 1][0], o[i - 1][1]); g.lineTo(o[i][0], o[i][1]); g.stroke(); }
       return p;
@@ -27,7 +27,7 @@ window.Pen = (() => {
     // Color, laid down a little to one side, in strokes you can see.
     p.fill = (pts, color, { miss = 1, page = null, way = .5, wash = 1, alpha = 1, under = true } = {}) => {
       if (under) { trace(pts); g.closePath(); g.fillStyle = C.paper; g.fill(); }
-      const ox = (same() - .5) * .034 * miss, oy = (same() - .5) * .034 * miss, a = drift(same), b = drift(same), q = dots(pts, true).map(([x, y, t]) => [x + ox + a(t * 1.4) * .012 * miss, y + oy + b(t * 1.4) * .012 * miss]);
+      const ox = (same() - .5) * .05 * miss, oy = (same() - .5) * .05 * miss, a = drift(same), b = drift(same), q = dots(pts, true).map(([x, y, t]) => [x + ox + a(t * 1.4) * .012 * miss, y + oy + b(t * 1.4) * .012 * miss]);
       g.save(); g.globalAlpha = alpha; trace(q); g.closePath(); g.fillStyle = color; g.fill(); g.clip();
       let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of q) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
       if (pages[page]) { const t = pages[page], s = 1.6 / t.width; g.globalCompositeOperation = 'multiply'; for (let x = x0; x < x1; x += 1.6) for (let y = y0; y < y1; y += t.height * s) g.drawImage(t, x, y, 1.6, t.height * s); }

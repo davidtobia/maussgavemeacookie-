@@ -87,7 +87,7 @@
   const low = solid('carton', -2.72, -.5, .85, .55, .5); solid('carton', -2.66, -.5, .85, .55, .5, { y: .5, order: low + 1, wall: false });
   for (const [x, z] of [[-.62, -5.5], [-.5, -6.05]]) { stand('comics', x, z); disc(x, z, .16); } stand('shoes', 2.35, -.5); stand('glass', .12, -1.75);
   const bags = [[-2.5, -6.25, 1.05, 0], [-1.5, -7.45, .95, 0], [.45, -7.65, .62, 1], [1.02, -7.3, .88, 0], [-1.65, -.6, .9, 1], [-2.75, -1.35, .6, 1], [-.75, -.45, .72, 0]].map(([x, z, k, white]) => { disc(x, z, .34 * k); return Object.assign(stand(white ? 'bag:white' : 'bag', x, z, { k }), { x, z, r: .34 * k, q: 0, qv: 0 }); });
-  const cans = [[.55, -1.3, 0], [.75, -2.35, 1], [-.35, -4.6, 2], [.2, -6.5, 0], [1.75, -5.95, 1], [-1.05, -5.2, 0], [1.1, -3.75, 2], [-.1, -2.95, 0], [1.9, -1.15, 1], [-.7, -1.15, 2], [-1.5, -6.6, 1], [2.1, -6.3, 0]].map(([x, z, c], i) => Object.assign(stand(['can', 'can:slate', 'can:moss'][c], x, z), { x, z, vx: 0, vz: 0, turn: (i * 1.7) % 1 - .5 }));
+  const cans = [[.55, -1.3, 0], [.75, -2.35, 1], [-.35, -4.6, 2], [.2, -6.5, 0], [1.75, -5.95, 1], [-1.05, -5.2, 0], [1.5, -3.9, 2], [-.1, -2.95, 0], [1.9, -1.15, 1], [-.7, -1.15, 2], [-1.5, -6.6, 1], [2.1, -6.3, 0]].map(([x, z, c], i) => Object.assign(stand(['can', 'can:slate', 'can:moss'][c], x, z), { x, z, vx: 0, vz: 0, turn: (i * 1.7) % 1 - .5 }));
   const lamp = stand('lamp', -2.95, -5.2); disc(-2.95, -5.2, .18); const chair = stand('chair', .9, -3.95); disc(.9, -3.95, .24);
   // The light that comes in through the hole.
   const beam = (() => { const g = new T.BufferGeometry(), a = [.28, 1.79, -7.98], b = [-.45, 0, -3.75]; g.setAttribute('position', new T.Float32BufferAttribute([a[0] - .1, a[1], a[2], a[0] + .1, a[1], a[2], b[0] - .48, 0, b[2], b[0] + .48, 0, b[2]], 3)); g.setIndex([0, 2, 1, 1, 2, 3]); const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { c: { value: new T.Color().setStyle(mix(C.lamp, C.paper, .6), T.LinearSRGBColorSpace) } }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform vec3 c; void main() { gl_FragColor = vec4(c, .2); }', transparent: true, depthTest: false, depthWrite: false, side: T.DoubleSide })); m.renderOrder = 2500; scene.add(m); return m; })();
@@ -121,7 +121,7 @@
   }
   // spot: where to stand. tap: what to touch to go there. word: what the button says.
   const uses = [
-    { spot: [-.35, -7.3], far: .75, tap: [[-.4, 1.4, -8, 62], [.28, 1.79, -8, 40]], word: () => 'Look', go() { mode = 'look'; } },
+    { spot: [-.9, -7.3], far: .8, tap: [[-.4, 1.4, -8, 62], [.28, 1.79, -8, 40]], word: () => 'Look', go() { mode = 'look'; } },
     { spot: [-2.45, -5], far: .75, tap: [[-2.95, .4, -5.2, 24], [-2.95, 1.1, -5.6, 30]], word: () => lit ? 'Light off' : 'Light on', go() { lit = !lit; sound.click(); } },
     { spot: [.9, -3.5], far: .62, tap: [[.9, .4, -3.95, 28]], word: () => 'Sit', go() { mode = 'sit'; sound.sit(); } }
   ];
@@ -144,7 +144,7 @@
   const look3 = new T.Vector3(0, .4, -3), eye = { w: 6.9, pitch: 54, go: 1, mode: 'walk' }; let lead = [0, 0];
   function camera(dt, now) {
     lead[0] = damp(lead[0], me.dx * me.v * .32, 3, dt); lead[1] = damp(lead[1], me.dz * me.v * .32, 3, dt); let x = clamp(me.x + lead[0], -.35, .35), y = .4, z = clamp(me.z + lead[1], -5.3, -2), w = 6.9, pitch = 54, k = 4.2;
-    if (mode === 'look') { x = -.2; y = 1.35; z = -8; w = 3.3; pitch = 27; k = 2.6; }
+    if (mode === 'look') { x = -.2; y = cam.aspect < 1 ? .6 : 1.3; z = -8; w = 3.3; pitch = 27; k = 2.6; }
     if (now) { look3.set(x, y, z); eye.w = w; eye.pitch = pitch; } look3.x = damp(look3.x, x, k, dt); look3.y = damp(look3.y, y, 3, dt); look3.z = damp(look3.z, z, k, dt);
     eye.go = eye.mode === mode ? Math.min(1, eye.go + dt * 1.6) : 0; eye.mode = mode; const q = 2.6 * eye.go; eye.w = damp(eye.w, w, q, dt); eye.pitch = damp(eye.pitch, pitch, q, dt);
     const half = Math.tan(cam.fov * PI / 360), far = Math.max(eye.w / 2 / (half * cam.aspect), eye.w * 1.3 / 2 / half), a = eye.pitch * PI / 180; cam.position.set(look3.x, look3.y + Math.sin(a) * far, look3.z + Math.cos(a) * far); cam.lookAt(look3); cam.updateMatrixWorld();
@@ -167,7 +167,7 @@
 
     for (const c of cans) {
       const dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz) || .01; if (d < .26 && me.v > .6 && mode === 'walk') { const s = me.v * (.9 + Math.random() * .7); c.vx = (dx / d * .7 + me.dx * .6) * s; c.vz = (dz / d * .7 + me.dz * .6) * s; c.x = me.x + dx / d * .27; c.z = me.z + dz / d * .27; sound.can(); }
-      const v = Math.hypot(c.vx, c.vz); if (v > .03) { let nx = c.x + c.vx * dt, nz = c.z + c.vz * dt; if (grid.shut[grid.at(nx, c.z)]) { c.vx *= -.5; nx = c.x; } if (grid.shut[grid.at(nx, nz)]) { c.vz *= -.5; nz = c.z; } c.x = nx; c.z = nz; c.turn -= Math.sign(c.vx || 1) * v * dt * 5; const f = Math.exp(-2.3 * dt); c.vx *= f; c.vz *= f; c.mesh.position.set(c.x, 0, c.z); c.mesh.renderOrder = at(c.z); c.shade.mesh.position.set(c.x + .03, 0, c.z); }
+      const v = Math.hypot(c.vx, c.vz); if (v > .03) { const stuck = grid.shut[grid.at(c.x, c.z)]; let nx = clamp(c.x + c.vx * dt, -3.1, 3.1), nz = clamp(c.z + c.vz * dt, -7.8, -.15); if (!stuck && grid.shut[grid.at(nx, c.z)]) { c.vx *= -.5; nx = c.x; } if (!stuck && grid.shut[grid.at(nx, nz)]) { c.vz *= -.5; nz = c.z; } c.x = nx; c.z = nz; c.turn -= Math.sign(c.vx || 1) * v * dt * 5; const f = Math.exp(-2.3 * dt); c.vx *= f; c.vz *= f; c.mesh.position.set(c.x, 0, c.z); c.mesh.renderOrder = at(c.z); c.shade.mesh.position.set(c.x + .03, 0, c.z); }
     }
     for (const b of bags) { const touch = Math.hypot(b.x - me.x, b.z - me.z) < b.r + .27; if (touch && !b.was && me.v > .6) { b.qv = -3.4; sound.bag(); } b.was = touch; b.qv += (-b.q * 170 - b.qv * 9) * dt; b.q += b.qv * dt; b.sy = 1 + b.q; b.sx = 1 - b.q * .6; }
 
